@@ -1,8 +1,11 @@
-import { lstat, realpath, stat } from "node:fs/promises"
+import { constants } from "node:fs"
+import { lstat, open, realpath, stat, type FileHandle } from "node:fs/promises"
 import { basename, dirname, join } from "node:path"
 import { throwIfAborted } from "../abort"
+import { isAbortError } from "../errors"
 import { deskFolderIds, listProjects, type Desk } from "./desk"
-import { folderAt, isGone } from "./folders"
+import { readAtMost } from "./file"
+import { folderAt, folderId, isDenied, isGone } from "./folders"
 import { nameKey } from "./names"
 
 export const GUIDE_STATES = ["there", "none", "refused", "unreadable"] as const
@@ -13,11 +16,26 @@ export const GUIDE_STATES = ["there", "none", "refused", "unreadable"] as const
  */
 export type GuideState = (typeof GUIDE_STATES)[number]
 
+/** `file` is the real path of the regular file in the end, `id` what tells it from another: its device and number. */
+type JudgedGuide = { state: "there"; file: string; id: string }
+
+export type FoundGuide = JudgedGuide | { state: Exclude<GuideState, "there"> }
+
+export type GuideReading =
+  | { state: "there"; text: string; bytes: number }
+  | { state: "too_long"; bytes: number }
+  | { state: Exclude<GuideState, "there"> }
+
+const REFUSED = { state: "refused" } as const
+
+const UNREADABLE = { state: "unreadable" } as const
+
 /** The regular file a link leads to in the end, or `undefined` when it leads to none. */
-async function fileAtEnd(link: string): Promise<string | undefined> {
+async function fileAtEnd(link: string): Promise<JudgedGuide | undefined> {
   try {
     const file = await realpath(link)
-    return (await stat(file)).isFile() ? file : undefined
+    const stats = await stat(file, { bigint: true })
+    return stats.isFile() ? { state: "there", file, id: folderId(stats) } : undefined
   } catch {
     return undefined
   }
@@ -54,30 +72,86 @@ async function isSeenPlace(desk: Desk, id: string, signal: AbortSignal | undefin
  * project holds. A way that does not pass the root can still pass a folder of
  * the desk that is mounted a second time, and then leads nowhere allowed.
  */
-async function linkState(desk: Desk, link: string, signal: AbortSignal | undefined): Promise<GuideState> {
-  const file = await fileAtEnd(link)
-  if (file === undefined || nameKey(basename(file)) !== nameKey(desk.layout.guide)) return "refused"
+async function findLinked(desk: Desk, link: string, signal: AbortSignal | undefined): Promise<FoundGuide> {
+  const target = await fileAtEnd(link)
+  if (target === undefined || nameKey(basename(target.file)) !== nameKey(desk.layout.guide)) return REFUSED
   const root = await folderAt(desk.layout.root)
-  if (root === undefined) return "refused"
-  if (!(await liesBelow(file, new Set([root])))) {
+  if (root === undefined) return REFUSED
+  if (!(await liesBelow(target.file, new Set([root])))) {
     const places = await deskFolderIds(desk, signal)
-    return places !== undefined && !(await liesBelow(file, places)) ? "there" : "refused"
+    return places !== undefined && !(await liesBelow(target.file, places)) ? target : REFUSED
   }
-  const folder = await folderAt(dirname(file))
-  if (folder === root) return "there"
-  return folder !== undefined && (await isSeenPlace(desk, folder, signal)) ? "there" : "refused"
+  const folder = await folderAt(dirname(target.file))
+  if (folder === root) return target
+  return folder !== undefined && (await isSeenPlace(desk, folder, signal)) ? target : REFUSED
 }
 
-/** What lies under the guide's name in the root, an area or a project. Nothing is opened. */
-export async function guideState(desk: Desk, folder: string, signal?: AbortSignal): Promise<GuideState> {
+/** What lies under the guide's name in the root, an area or a project, and which file it is. Nothing is opened. */
+export async function findGuide(desk: Desk, folder: string, signal?: AbortSignal): Promise<FoundGuide> {
   throwIfAborted(signal)
   const path = join(folder, desk.layout.guide)
   let stats
   try {
-    stats = await lstat(path)
+    stats = await lstat(path, { bigint: true })
   } catch (error) {
-    return isGone(error) ? "none" : "unreadable"
+    return isGone(error) ? { state: "none" } : UNREADABLE
   }
-  if (stats.isSymbolicLink()) return linkState(desk, path, signal)
-  return stats.isFile() ? "there" : "refused"
+  if (stats.isSymbolicLink()) return findLinked(desk, path, signal)
+  return stats.isFile() ? { state: "there", file: path, id: folderId(stats) } : REFUSED
+}
+
+export async function guideState(desk: Desk, folder: string, signal?: AbortSignal): Promise<GuideState> {
+  return (await findGuide(desk, folder, signal)).state
+}
+
+function textOf(bytes: Buffer): GuideReading {
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+    return { state: "there", text, bytes: bytes.length }
+  } catch {
+    return UNREADABLE
+  }
+}
+
+/**
+ * The text of a guide that was judged, read from one handle. The file is opened
+ * without following a link and without blocking, and taken only when it is the
+ * very file that was judged: what changed in between was not. No more is read
+ * than tells that it is longer than `maxBytes`.
+ */
+export async function readFound(
+  { file, id }: JudgedGuide,
+  maxBytes: number,
+  signal?: AbortSignal,
+): Promise<GuideReading> {
+  let handle: FileHandle
+  try {
+    handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+  } catch (error) {
+    return isDenied(error) ? UNREADABLE : REFUSED
+  }
+  try {
+    const stats = await handle.stat({ bigint: true })
+    if (!stats.isFile() || folderId(stats) !== id) return REFUSED
+    const size = Number(stats.size)
+    if (size > maxBytes) return { state: "too_long", bytes: size }
+    const bytes = await readAtMost(handle, maxBytes + 1, signal)
+    return bytes.length > maxBytes ? { state: "too_long", bytes: bytes.length } : textOf(bytes)
+  } catch (error) {
+    if (isAbortError(error)) throw error
+    return UNREADABLE
+  } finally {
+    await handle.close()
+  }
+}
+
+/** The guide of a place with its text, without a byte order mark. Text that is no UTF-8 is `unreadable`. */
+export async function readGuide(
+  desk: Desk,
+  folder: string,
+  maxBytes: number,
+  signal?: AbortSignal,
+): Promise<GuideReading> {
+  const found = await findGuide(desk, folder, signal)
+  return found.state === "there" ? readFound(found, maxBytes, signal) : found
 }
