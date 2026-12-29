@@ -1,0 +1,150 @@
+import { lstat, realpath, stat } from "node:fs/promises"
+import { homedir } from "node:os"
+import { isAbsolute, join, resolve } from "node:path"
+import { throwIfAborted } from "../abort"
+import { hasSystemCode } from "../grant/store"
+import type { Audience } from "./audience"
+import type { CheckedArea, CheckedLayout, ProjectForm } from "./check"
+import { isDotName, isPlainName } from "./names"
+import { layoutProblem, type LayoutProblem } from "./problems"
+
+const HOME_MARK = "~"
+
+/** What holds for one project that the layout names; `name` is as the file spells it. */
+export type ProjectMark = { name: string; audience: Audience; form: ProjectForm }
+
+export type LayoutArea = {
+  name: string
+  /** Absolute. */
+  path: string
+  /** Whether the folder exists. */
+  there: boolean
+  audience: Audience
+  form: ProjectForm
+  /** The projects the file names, by `folderId`, since two spellings can be one folder. */
+  marks: ReadonlyMap<string, ProjectMark>
+}
+
+/** What lies at a path, a link there not followed: a folder, nothing, or anything else, also what cannot be looked at. */
+type Found = { id: string } | "nothing" | "other"
+
+/** What tells one folder from another, from `lstat` with `{ bigint: true }`. */
+export function folderId(stats: { dev: bigint; ino: bigint }): string {
+  return `${stats.dev}:${stats.ino}`
+}
+
+/**
+ * The absolute path the file's root stands for, found without looking at the
+ * disk, so that a root that is not there yet has one too; `undefined` when it
+ * stands for none. `~` stands for `home`, which is a parameter because not
+ * every runtime follows a change of `HOME` while it runs.
+ */
+export function rootPath(root: string, home?: string): string | undefined {
+  try {
+    if (root !== HOME_MARK && !root.startsWith(`${HOME_MARK}/`)) return isAbsolute(root) ? resolve(root) : undefined
+    const base = home ?? homedir()
+    return isAbsolute(base) ? resolve(join(base, root.slice(HOME_MARK.length))) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** The real path of the root the file names, or `undefined` when no folder is there. */
+export async function resolveRoot(root: string, home?: string): Promise<string | undefined> {
+  const path = rootPath(root, home)
+  if (path === undefined) return undefined
+  try {
+    const real = await realpath(path)
+    return (await stat(real)).isDirectory() ? real : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Whether an error says that nothing is at a path: it, or a folder on the way, is gone or no folder. */
+export function isGone(error: unknown): boolean {
+  return hasSystemCode(error, "ENOENT") || hasSystemCode(error, "ENOTDIR")
+}
+
+async function lookAt(path: string): Promise<Found> {
+  try {
+    const stats = await lstat(path, { bigint: true })
+    return stats.isDirectory() ? { id: folderId(stats) } : "other"
+  } catch (error) {
+    return hasSystemCode(error, "ENOENT") ? "nothing" : "other"
+  }
+}
+
+/** The `folderId` of the folder at a path, or `undefined` where none of its own is. */
+export async function folderAt(path: string): Promise<string | undefined> {
+  const found = await lookAt(path)
+  return typeof found === "string" ? undefined : found.id
+}
+
+/**
+ * The projects an area names, each found as a folder of its own and marked by
+ * that folder. `marked` holds the folders that any area has an entry for, since
+ * two areas can show one folder.
+ */
+async function findMarks(
+  path: string,
+  area: CheckedArea,
+  at: number,
+  marked: Set<string>,
+  problems: LayoutProblem[],
+  signal: AbortSignal | undefined,
+): Promise<Map<string, ProjectMark>> {
+  const marks = new Map<string, ProjectMark>()
+  for (const [index, { name, audience, form }] of area.projects.entries()) {
+    throwIfAborted(signal)
+    if (!isPlainName(name) || isDotName(name)) continue
+    const found = await lookAt(join(path, name))
+    const where = ["areas", at, "projects", index, "name"]
+    if (typeof found === "string") {
+      const detail = `"${name}" in "${area.name}" is not there, or is no folder of its own.`
+      problems.push(layoutProblem("project_folder", where, detail, area.name))
+    } else if (marked.has(found.id)) {
+      const detail = `"${name}" in "${area.name}" is the folder of another entry.`
+      problems.push(layoutProblem("same_project", where, detail, area.name))
+    } else {
+      marked.add(found.id)
+      marks.set(found.id, { name, audience, form })
+    }
+  }
+  return marks
+}
+
+/**
+ * The areas and their projects as they lie below the root, and what is wrong
+ * with them there. A name that is no plain name is not looked up, since it
+ * could lead anywhere.
+ */
+export async function findAreas(
+  root: string,
+  areas: CheckedLayout["areas"],
+  signal: AbortSignal | undefined,
+): Promise<{ areas: LayoutArea[]; problems: LayoutProblem[] }> {
+  const problems: LayoutProblem[] = []
+  const seen = new Set<string>()
+  const marked = new Set<string>()
+  const result: LayoutArea[] = []
+  for (const [at, area] of areas.entries()) {
+    throwIfAborted(signal)
+    const { name, audience, form } = area
+    if (!isPlainName(name)) continue
+    const path = join(root, name)
+    const found = await lookAt(path)
+    const where = ["areas", at, "name"]
+    if (found === "other") {
+      problems.push(layoutProblem("area_folder", where, `"${name}" at the root is no folder of its own.`, name))
+    } else if (found !== "nothing") {
+      if (seen.has(found.id)) {
+        problems.push(layoutProblem("same_area", where, `"${name}" is the folder of another area.`, name))
+      }
+      seen.add(found.id)
+    }
+    const marks = await findMarks(path, area, at, marked, problems, signal)
+    result.push({ name, path, there: typeof found !== "string", audience, form, marks })
+  }
+  return { areas: result, problems }
+}
