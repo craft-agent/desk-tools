@@ -1192,6 +1192,26 @@ and every entry point checks them the same way.
   deeper in the desk than these.
 - **No tool writes into a guide.** An agent changes one with its harness's own
   tools, after the person has seen the old text beside the new.
+- **The check of a guide gives hints, and only what is certain.** It names a path
+  that is not there, a passage that a guide above it has as well or that several
+  projects' guides have in common, the name of a restricted project in a guide
+  that others get too, and a length above the limit that a person has set.
+  Whether the text tells an agent what to do it cannot judge, and its result
+  says so.
+- **Its advice takes no rule away.** A line with a path that is gone can hold a
+  rule that still stands, and a passage that is said twice can belong to an
+  exception. So the advice is to ask, and to show the person the old text beside
+  the new one. A passage goes up into a guide above only where everybody who
+  gets that one may know it.
+- **A path that a guide names is followed only where the caller may go**, and
+  never off the desk. It counts as missing where every place that it can mean
+  may be looked at and holds nothing. Where one may not, the check is silent: a
+  finding that rests on what the caller may not know would tell it. What only
+  looks like a path, such as `owner/name`, is passed over, since a check that is
+  often wrong is soon ignored.
+- **What a finding quotes from a guide is data.** The same words are
+  instructions where the tool that opens a job hands them over, and a quotation
+  here.
 
 ## Records
 
@@ -1244,18 +1264,20 @@ These are first values, set before any tool was built. A change that finds one
 wrong changes it here first, with what was measured. A walk over 55,000 files
 took a little over a second on a laptop.
 
-| What                                                | Limit                                                    |
-| --------------------------------------------------- | -------------------------------------------------------- |
-| what a read walks in one call                       | 500,000 entries and 30 seconds                           |
-| what a write looks through, each time it is checked | 50,000 entries and 5 seconds                             |
-| the items of one write                              | 50, in a list of at most 2000 characters                 |
-| the rows of a page                                  | 50, and 200 when asked for                               |
-| the levels of an item that `view` shows             | 2, and 8 when asked for                                  |
-| the entries that `view` shows of them               | 200, in at most 64 KiB, with the number of all           |
-| the largest files that `view` names                 | 10                                                       |
-| the paths of one kind that stand beside a result    | 50, in at most 16 KiB, with the number of all            |
-| the guides that come with a job's folder            | 32 KiB together, the nearest first; one past it is named |
-| the layout file                                     | 256 KiB                                                  |
+| What                                                | Limit                                                      |
+| --------------------------------------------------- | ---------------------------------------------------------- |
+| what a read walks in one call                       | 500,000 entries and 30 seconds                             |
+| what a write looks through, each time it is checked | 50,000 entries and 5 seconds                               |
+| the items of one write                              | 50, in a list of at most 2000 characters                   |
+| the rows of a page                                  | 50, and 200 when asked for                                 |
+| the levels of an item that `view` shows             | 2, and 8 when asked for                                    |
+| the entries that `view` shows of them               | 200, in at most 64 KiB, with the number of all             |
+| the largest files that `view` names                 | 10                                                         |
+| the paths of one kind that stand beside a result    | 50, in at most 16 KiB, with the number of all              |
+| the guides that come with a job's folder            | 32 KiB together, the nearest first; one past it is named   |
+| what the check reads of one guide                   | 400,000 bytes; one past it is too long without a limit too |
+| the passages that an area's guides have in common   | 10, with the number of all                                 |
+| the layout file                                     | 256 KiB                                                    |
 
 - **A write looks through less than a read**, because a prompt has 10 seconds to
   describe a call, and the call is checked again before it runs. One that would
