@@ -3,7 +3,7 @@ import { ToolError } from "../errors"
 import { hasSystemCode } from "../grant/store"
 import type { Layout } from "../layout/load"
 import { compareNames } from "../layout/names"
-import { countSchema, itemKindSchema, pathIn } from "./fields"
+import { countSchema, itemKindSchema, MAX_TREE_PATH_BYTES, pathIn, withinPathBytes } from "./fields"
 import { GIT_TIE_KINDS } from "./git-ties"
 import { itemSpellings, type ItemNoun, type ItemPlace } from "./places"
 import { isSystemFile, keepFirst, measure, READ_LIMITS, walkBudget, type Measure, type Met } from "./walk"
@@ -153,23 +153,25 @@ export async function viewItem(
   })
   const { newest, linksCut, gitTies, instructions, unread, ended } = measured
   const fromRoot = (inItem: string) => pathIn(item.path, inItem)
+  const paths = (named: readonly string[]) => withinPathBytes(named.map(fromRoot))
+  const ranked = tree.map(({ path: inItem, kind, bytes, files }) => ({
+    path: fromRoot(inItem),
+    kind,
+    bytes,
+    ...(kind === "folder" && { files }),
+  }))
   const fields = {
     changed: isoTime(newest),
-    tree: tree.sort(byTreePlace).map(({ path: inItem, kind, bytes, files }) => ({
-      path: fromRoot(inItem),
-      kind,
-      bytes,
-      ...(kind === "folder" && { files }),
-    })),
+    tree: withinPathBytes(ranked, MAX_TREE_PATH_BYTES).sort(byTreePlace),
     tree_total: treeTotal,
-    largest: largest.map((met) => ({ path: fromRoot(met.path), bytes: met.bytes })),
-    links_cut: linksCut.items.map(fromRoot),
+    largest: withinPathBytes(largest.map((met) => ({ path: fromRoot(met.path), bytes: met.bytes }))),
+    links_cut: paths(linksCut.items),
     links_cut_total: linksCut.total,
-    git_ties: gitTies.items.map((tie) => ({ path: fromRoot(tie.path), kind: tie.kind })),
+    git_ties: withinPathBytes(gitTies.items.map((tie) => ({ path: fromRoot(tie.path), kind: tie.kind }))),
     git_ties_total: gitTies.total,
-    instruction_files: instructions.items.map(fromRoot),
+    instruction_files: paths(instructions.items),
     instruction_files_total: instructions.total,
-    unread: unread.items.map(fromRoot),
+    unread: paths(unread.items),
     unread_total: unread.total,
     ...(ended && { limit_reached: true as const }),
   }

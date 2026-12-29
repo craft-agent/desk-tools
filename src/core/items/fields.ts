@@ -9,6 +9,14 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /** The most days a read can be asked about, as for the settings that give days. */
 const MAX_DAYS = 3650
 
+/**
+ * The most path text in the tree of a result and in each other list of paths,
+ * as docs/conventions.md gives them: a name from outside can be long, and a
+ * harness cuts a long answer wherever it happens to.
+ */
+export const MAX_TREE_PATH_BYTES = 64 * 1024
+export const MAX_LIST_PATH_BYTES = 16 * 1024
+
 export const countSchema = z.number().int().min(0)
 
 export const itemKindSchema = z.enum(ITEM_KINDS)
@@ -83,6 +91,23 @@ export function marksOf(measured: Measure) {
     ...(measured.instructions.total > 0 && { holds_instructions: true as const }),
     ...(isIncomplete(measured) && { incomplete: true as const }),
   }
+}
+
+/**
+ * The entries from the start of a list whose paths fit into `most` bytes
+ * together, so that what falls away is the end of the order it is kept in. They
+ * count as an answer writes them, in which a control character takes six.
+ */
+export function withinPathBytes<T extends string | { path: string }>(
+  entries: readonly T[],
+  most = MAX_LIST_PATH_BYTES,
+): T[] {
+  let bytes = 0
+  const end = entries.findIndex((entry) => {
+    bytes += Buffer.byteLength(JSON.stringify(typeof entry === "string" ? entry : entry.path))
+    return bytes > most
+  })
+  return entries.slice(0, end < 0 ? entries.length : end)
 }
 
 /** The path from the desk's root of what a measure names by its path in an item. */

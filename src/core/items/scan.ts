@@ -1,6 +1,6 @@
 import type { Layout } from "../layout/load"
 import { compareNames } from "../layout/names"
-import { pathIn } from "./fields"
+import { pathIn, withinPathBytes } from "./fields"
 import { itemSpellings, type ItemPlace } from "./places"
 import { hasReplacedBytes, isSpent, MAX_NAMED, measure, READ_LIMITS, walkBudget } from "./walk"
 import type { Measure, WalkBudget } from "./walk"
@@ -75,7 +75,7 @@ export async function scanItems<T extends ItemPlace>(
 /** What a list says of what it could not read; `above` are folders over its items that could not be listed. */
 export function unreadOf<T>({ found, unread, unreadTotal, stopped }: Scan<T>, above: readonly string[] = []) {
   return {
-    unread: [...above, ...unread].sort(compareNames).slice(0, MAX_NAMED),
+    unread: withinPathBytes([...above, ...unread].sort(compareNames).slice(0, MAX_NAMED)),
     unread_total: above.length + unreadTotal,
     ...((stopped || found.some(({ measured }) => measured.ended)) && { limit_reached: true as const }),
   }
