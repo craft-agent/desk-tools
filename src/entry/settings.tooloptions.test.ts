@@ -104,7 +104,9 @@ describe("parseTargetSettings", () => {
     expect(parseTargetSettings([], env, typedProfile).options).toEqual(envOptions)
     expect(parseTargetSettings(flags, env, typedProfile).options).toEqual(flagOptions)
     expect(parseTargetSettings([], {}, typedProfile).options).toEqual({})
-    expect(parseTargetSettings([], {}).options).toEqual({})
+    expect(parseTargetSettings([], {}).options).toEqual({
+      layout_file: join(homedir(), ".config", "desk-tools", "layout.json"),
+    })
   })
 
   test.each(["--toolsets=alpha", "--confirm=harness", "--read-only", "--tools=a", "--exclude-tools=a", "--nope"])(

@@ -1,4 +1,3 @@
-import { homedir } from "node:os"
 import { isAbsolute, join, resolve as resolvePath, sep } from "node:path"
 import {
   ToolError,
@@ -11,6 +10,7 @@ import {
   type Toolsets,
 } from "../core"
 import { PROJECT } from "../project"
+import { homeOf, withLayoutFile, type Environment } from "./layout-file"
 import { PROJECT_PROFILE, type EntryProfile } from "./profile"
 
 /** Who asks the person before an administrative tool acts: the harness, or the tool through the client's form. */
@@ -162,13 +162,6 @@ function parseNumber(value: string, source: string): number {
 
 /** A setting given as text, and where it came from, for error messages. */
 type SettingText = { text: string; source: string }
-
-type Environment = Record<string, string | undefined>
-
-/** The home directory: `env.HOME` when absolute, else the user's. */
-function homeOf(env: Environment): string {
-  return env.HOME !== undefined && isAbsolute(env.HOME) ? env.HOME : homedir()
-}
 
 /** The path a `path` setting names: `~` stands for the home directory, the result must be absolute and is normalized. */
 function absolutePath(text: string, source: string, env: Environment): string {
@@ -364,7 +357,8 @@ function grantsFromText(flags: Record<string, string>, env: Environment, profile
 /**
  * Reads the values of the package's own settings and the grants' context from
  * the command line and environment of a command that takes no other setting
- * (`target`): any other flag is `invalid_argument`.
+ * (`target`): any other flag is `invalid_argument`. `layout_file` is filled in
+ * when the profile has it.
  */
 export function parseTargetSettings(
   argv: string[],
@@ -379,14 +373,18 @@ export function parseTargetSettings(
   if (other !== undefined) {
     throw new ToolError("invalid_argument", `Unknown option "${settingOptions(profile)[other]!.flag}".`)
   }
-  return { options: optionsFrom(flags, env, profile), grants: grantsFromText(flags, env, profile) }
+  return {
+    options: withLayoutFile(optionsFrom(flags, env, profile), env, profile),
+    grants: grantsFromText(flags, env, profile),
+  }
 }
 
 /**
  * Reads the settings every entry point takes from its command line and
  * environment (`<envPrefix>_<SETTING>` variables). A flag wins over its
  * environment variable; an empty list item is dropped. A mistake is
- * `invalid_argument` naming the culprit.
+ * `invalid_argument` naming the culprit. `layout_file` is filled in when the
+ * profile has it.
  */
 export function parseSettings(
   argv: string[],
@@ -398,7 +396,7 @@ export function parseSettings(
 
   const settings: EntrySettings = {
     confirm: "harness",
-    options: optionsFrom(flags, env, profile),
+    options: withLayoutFile(optionsFrom(flags, env, profile), env, profile),
     grants: grantsFromText(flags, env, profile),
   }
   const toolsets = value("toolsets")
@@ -549,7 +547,7 @@ function toolOptionOfType(
  * list); an option of the wrong type, or one this function does not know, is
  * `invalid_argument` naming it. `confirm` is not an option here: the harness
  * asks. `unattended` and `grants_dir` are, and the grant key is read from its
- * variable alone.
+ * variable alone. `layout_file` is filled in when the profile has it.
  */
 export function settingsFromOptions(
   options: Record<string, unknown> | undefined,
@@ -594,7 +592,10 @@ export function settingsFromOptions(
     (value) => pathOption("grants_dir", value, env),
     (text) => pathText(text, env),
   )
-  const settings: PluginSettings = { options: parsedOptions, grants: grantContext(unattended, grantsDir, env, profile) }
+  const settings: PluginSettings = {
+    options: withLayoutFile(parsedOptions, env, profile),
+    grants: grantContext(unattended, grantsDir, env, profile),
+  }
   const toolsets = resolve(
     "toolsets",
     (value) => toolsetsOption(value, profile.toolsets),
