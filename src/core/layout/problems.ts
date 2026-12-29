@@ -67,16 +67,25 @@ export function layoutProblem(
   return { kind, ...named, where: wherePath(path), detail }
 }
 
+type PublicProblem = Pick<LayoutProblem, "kind" | "area">
+
 /**
  * What a caller may be told of problems: the kind and the area, each pair once,
  * in the order of first appearance. Where and why could name a project the
  * caller must not know of.
  */
-export function publicProblems(problems: readonly LayoutProblem[]): { kind: ProblemKind; area?: string }[] {
-  const pairs = new Map<string, { kind: ProblemKind; area?: string }>()
+export function publicProblems(problems: readonly LayoutProblem[]): PublicProblem[] {
+  const pairs = new Map<string, PublicProblem>()
   for (const { kind, area } of problems) {
     const key = JSON.stringify([kind, area ?? null])
     if (!pairs.has(key)) pairs.set(key, area === undefined ? { kind } : { kind, area })
   }
   return [...pairs.values()]
+}
+
+/** The part of a sentence that tells a caller of these problems; pass it what `publicProblems` gives. */
+export function publicSummary(problems: readonly PublicProblem[]): string {
+  return problems
+    .map(({ kind, area }) => `${PROBLEM_PARTS[kind]}${area === undefined ? "" : ` (in ${area})`}`)
+    .join("; ")
 }

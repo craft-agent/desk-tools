@@ -5,7 +5,7 @@ import { layoutProblem, wherePath, type LayoutProblem } from "./problems"
 import type { LayoutFile } from "./schema"
 
 /** The only version of the layout format that is read. */
-const LAYOUT_VERSION = 1
+export const LAYOUT_VERSION = 1
 const DEFAULT_GUIDE = "AGENTS.md"
 
 /** What a project needs and may hold; `free` says that it keeps a form of its own. */

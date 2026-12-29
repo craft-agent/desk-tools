@@ -4,7 +4,7 @@ import { readLayoutFile } from "./file"
 import { findAreas, resolveRoot, type LayoutArea } from "./folders"
 import { areaNameAt, layoutProblem, type LayoutProblem } from "./problems"
 import { repeatedKeys } from "./same-keys"
-import { layoutFileSchema, schemaProblems } from "./schema"
+import { layoutFileSchema, schemaProblems, type LayoutFile } from "./schema"
 
 export type Layout = {
   file: string
@@ -16,11 +16,12 @@ export type Layout = {
   areas: readonly LayoutArea[]
 }
 
+/** `shape` is what the file says, there as soon as it has the right shape, for what makes a layout's folders. */
 export type LayoutReading =
   | { state: "missing" }
   | { state: "unreadable"; detail: string }
-  | { state: "invalid"; problems: LayoutProblem[] }
-  | { state: "ready"; layout: Layout }
+  | { state: "invalid"; problems: LayoutProblem[]; shape?: LayoutFile }
+  | { state: "ready"; layout: Layout; shape: LayoutFile }
 
 function sameKeyProblems(text: string, value: unknown): LayoutProblem[] {
   return repeatedKeys(text).map((path) => {
@@ -40,19 +41,21 @@ async function judgeContent(
   const shaped = layoutFileSchema.safeParse(value)
   if (!shaped.success) return { state: "invalid", problems: [...repeated, ...schemaProblems(shaped.error, value)] }
 
-  const { drafts, inbox, trash } = shaped.data
-  const checked = checkLayout(shaped.data)
+  const shape = shaped.data
+  const { drafts, inbox, trash } = shape
+  const checked = checkLayout(shape)
   const judged = [...repeated, ...checked.problems]
-  const root = await resolveRoot(shaped.data.root)
+  const root = await resolveRoot(shape.root)
   if (root === undefined) {
-    const detail = `"${shaped.data.root}" is no absolute path to a folder that is there.`
-    return { state: "invalid", problems: [...judged, layoutProblem("root", ["root"], detail)] }
+    const detail = `"${shape.root}" is no absolute path to a folder that is there.`
+    return { state: "invalid", problems: [...judged, layoutProblem("root", ["root"], detail)], shape }
   }
   const found = await findAreas(root, checked.areas, signal)
   const problems = [...judged, ...found.problems]
-  if (problems.length > 0) return { state: "invalid", problems }
+  if (problems.length > 0) return { state: "invalid", problems, shape }
   return {
     state: "ready",
+    shape,
     layout: {
       file,
       root,

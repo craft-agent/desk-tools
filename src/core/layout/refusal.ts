@@ -2,13 +2,24 @@ import { isAbsolute } from "node:path"
 import { ToolError } from "../errors"
 import type { ToolContext } from "../tool"
 import { loadLayout, type Layout, type LayoutReading } from "./load"
-import { PROBLEM_PARTS, publicProblems } from "./problems"
+import { publicProblems, publicSummary } from "./problems"
+
+/** The flag that names the layout file. */
+export const LAYOUT_FILE_FLAG = "--layout-file"
 
 /** A path that a shell reads as one word without quotes. */
 const SHELL_SAFE = /^[A-Za-z0-9_/.,:=@%+-]+$/
 
 function shellWord(text: string): string {
   return SHELL_SAFE.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`
+}
+
+/**
+ * The command for one layout file, as a person pastes it into a shell. The
+ * file is always named: the shell may not have the settings of the harness.
+ */
+export function layoutCommand(initCommand: string, file: string): string {
+  return `${initCommand} ${LAYOUT_FILE_FLAG} ${shellWord(file)}`
 }
 
 /**
@@ -20,7 +31,7 @@ function layoutError(
   file: string,
   initCommand: string,
 ): ToolError {
-  const command = `${initCommand} --layout-file ${shellWord(file)}`
+  const command = layoutCommand(initCommand, file)
   if (reading.state === "missing") {
     return new ToolError(
       "layout_error",
@@ -36,10 +47,9 @@ function layoutError(
     )
   }
   const problems = publicProblems(reading.problems)
-  const parts = problems.map(({ kind, area }) => `${PROBLEM_PARTS[kind]}${area === undefined ? "" : ` (in ${area})`}`)
   return new ToolError(
     "layout_error",
-    `The layout at ${file} is not valid: ${parts.join("; ")}. A person sees all of it with \`${command} --check\`.`,
+    `The layout at ${file} is not valid: ${publicSummary(problems)}. A person sees all of it with \`${command} --check\`.`,
     { details: { reason: reading.state, problems } },
   )
 }
