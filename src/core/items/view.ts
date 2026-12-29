@@ -1,11 +1,12 @@
 import { z } from "zod"
 import { ToolError } from "../errors"
 import { hasSystemCode } from "../grant/store"
+import { isDenied } from "../layout/folders"
 import type { Layout } from "../layout/load"
 import { compareNames } from "../layout/names"
 import { countSchema, itemKindSchema, MAX_TREE_PATH_BYTES, pathIn, withinPathBytes } from "./fields"
 import { GIT_TIE_KINDS } from "./git-ties"
-import { itemSpellings, type ItemNoun, type ItemPlace } from "./places"
+import { itemSpellings, noPermission, type ItemNoun, type ItemPlace } from "./places"
 import { isSystemFile, keepFirst, measure, READ_LIMITS, walkBudget, type Measure, type Met } from "./walk"
 
 /** How deep a tree is shown unless asked, and the most when asked, as docs/conventions.md gives them. */
@@ -15,8 +16,6 @@ const MAX_DEPTH = 8
 const MAX_TREE_ENTRIES = 200
 
 const MAX_LARGEST = 10
-
-const NO_PERMISSION_CODES = ["EACCES", "EPERM"] as const
 
 /** The latest and earliest times a Date can hold, in milliseconds from 1970. */
 const MAX_DATE_MS = 8.64e15
@@ -104,11 +103,6 @@ function noItem(noun: ItemNoun, path: string): ToolError {
   return new ToolError("not_found", `There is no ${noun} "${path}".`, { details: { reason: "unknown_item" } })
 }
 
-function noPermission(path: string): ToolError {
-  const details = { reason: "unreadable" }
-  return new ToolError("forbidden", `There is no permission to look at "${path}".`, { details })
-}
-
 /** A call of `view`: the item by the path it was asked by, and the levels of the tree. */
 export type ViewRequest = { path: string; depth?: number }
 
@@ -127,7 +121,7 @@ async function measureViewed(
     const options = { signal, onMet, spellings: itemSpellings(layout, own) }
     measured = await measure(at, walkBudget(READ_LIMITS), options)
   } catch (error) {
-    if (NO_PERMISSION_CODES.some((code) => hasSystemCode(error, code))) throw noPermission(path)
+    if (isDenied(error)) throw noPermission(path)
     if (!hasSystemCode(error, "ENAMETOOLONG")) throw error
   }
   if (measured === undefined || isSystemFile(name, measured.kind === "file")) throw noItem(noun, path)

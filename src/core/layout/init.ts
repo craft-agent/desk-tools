@@ -5,7 +5,7 @@ import { ToolError } from "../errors"
 import { hasSystemCode } from "../grant/store"
 import { DEFAULT_AUDIENCE, type Audience } from "./audience"
 import { LAYOUT_VERSION } from "./check"
-import { rootPath } from "./folders"
+import { mayNotMake, OWNER_FOLDER_MODE, rootPath } from "./folders"
 import { layoutFileSchema, type LayoutFile } from "./schema"
 
 /** The folder names a new layout gets: a person reads them in the file before it is written, and changes them there. */
@@ -16,14 +16,8 @@ const PROPOSED_FOLDERS = {
   kept: ["docs", "data", "assets"],
 } as const
 
-/** The mode of a folder that only its owner's account may open. */
-const OWNER_FOLDER_MODE = 0o700
-
 /** The mode of a new layout file, which holds names that only its owner's account may read. */
 const OWNER_FILE_MODE = 0o600
-
-/** The codes by which the system says that the account may not make something. */
-const NO_PERMISSION_CODES = ["EACCES", "EPERM", "EROFS"] as const
 
 /** The codes by which making a folder says that something else now lies in its way. */
 const CHANGED_CODES = ["EEXIST", "ENOTDIR", "ENOENT"] as const
@@ -134,7 +128,7 @@ function changed(path: string): ToolError {
 
 /** What a failure to make something at a path is told as; one of another kind stays as it is. */
 function makingError(error: unknown, path: string): unknown {
-  if (NO_PERMISSION_CODES.some((code) => hasSystemCode(error, code))) {
+  if (mayNotMake(error)) {
     return new ToolError("forbidden", `There is no permission to make "${path}".`)
   }
   return CHANGED_CODES.some((code) => hasSystemCode(error, code)) ? changed(path) : error
