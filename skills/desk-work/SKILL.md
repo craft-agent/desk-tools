@@ -85,15 +85,19 @@ Never guess a path, and never use a project the call did not give.
 `desk_layout_read` with `{"method":"check"}` names what has slipped, for every
 project you may see or for the one in `project`. It changes nothing.
 
-- `places` has an entry for each project where something is to be put right: what
-  it lacks (`missing`), what the layout does not know there (`unknown`), and what
-  is no folder and should be one (`no_folder`). `fixes` says for each kind what
-  puts it right.
+- `places` has an entry for each place where something is to be put right: what
+  a project lacks (`missing`), what the layout does not know there (`unknown`),
+  what is no folder and should be one (`no_folder`), and what was found in its
+  guide (`guide_findings`). `fixes` says for each kind what puts it right.
 - **A finding is a hint.** Look at the place before you act on it, and put
   nothing right that the person has not agreed to.
-- `free` names the projects that keep a form of their own, which are not checked.
-- Where `unread` or `left_out` names something, say so to the person: of what lies
-  there nothing is known, also not that it is in order.
+- `free` names the projects that keep a form of their own. Only their guides are
+  checked.
+- Where `unread` or `left_out` names something, or `limit_reached` is set, say
+  so to the person: of what lies there nothing is known, also not that it is in
+  order.
+- **No finding does not mean that a guide is good.** The check cannot tell
+  whether a text says what to do.
 
 ## Where a job's files go
 
