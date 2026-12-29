@@ -20,6 +20,8 @@ const MAX_LARGEST = 10
 /** The latest and earliest times a Date can hold, in milliseconds from 1970. */
 const MAX_DATE_MS = 8.64e15
 
+const MINUTE_MS = 60 * 1000
+
 export const depthArg = z
   .number()
   .int()
@@ -28,9 +30,19 @@ export const depthArg = z
   .optional()
   .describe(`view: how many levels of the tree to show, ${DEFAULT_DEPTH} unless given.`)
 
-/** A time of a file as ISO text; one beyond what a Date holds is given as the nearest that it does. */
+/**
+ * A time of a file as ISO text by the machine's own clock, so that its day is
+ * the one a person sees there. One beyond what a Date holds is given as the
+ * nearest that it does, by UTC where that has no time of the machine's.
+ */
 export function isoTime(time: number): string {
-  return new Date(Math.min(Math.max(time, -MAX_DATE_MS), MAX_DATE_MS)).toISOString()
+  const date = new Date(Math.min(Math.max(time, -MAX_DATE_MS), MAX_DATE_MS))
+  const ahead = -Math.round(date.getTimezoneOffset())
+  const local = new Date(date.getTime() + ahead * MINUTE_MS)
+  if (Number.isNaN(local.getTime())) return date.toISOString()
+  const twoDigits = (part: number) => String(Math.trunc(part)).padStart(2, "0")
+  const offset = `${ahead < 0 ? "-" : "+"}${twoDigits(Math.abs(ahead) / 60)}:${twoDigits(Math.abs(ahead) % 60)}`
+  return local.toISOString().replace("Z", offset)
 }
 
 const pathSchema = z.string().describe("Where it lies, from the desk's root.")
@@ -45,7 +57,10 @@ const treeEntrySchema = z.object({
 /** What `view` gives of any item beside what both methods of its tool do. */
 export function viewShape(noun: ItemNoun) {
   return {
-    changed: z.string().optional().describe(`view: when the ${noun}'s newest file changed.`),
+    changed: z
+      .string()
+      .optional()
+      .describe(`view: when the ${noun}'s newest file changed, by the machine's own clock.`),
     tree: z
       .array(treeEntrySchema)
       .optional()
