@@ -602,3 +602,208 @@ and every entry point checks them the same way.
   against a fake of that program on `PATH`.
 - A test file stays within about 300 lines, split by topic
   (`<name>.<topic>.test.ts`), so one commit can carry a change and its test.
+
+## Neutral by default
+
+- **The package holds no rule of a consumer.** After how many days a draft
+  counts as left behind, which agent may file or discard, what a project needs
+  and what its folders are called are the person's to say, and they differ
+  from desk to desk. The order of authority is the request, then the layout,
+  then the package's settings. Where none of them settles a choice, a tool
+  gives the fact and no verdict, and a skill asks.
+- **No caller, harness or agent is named** in a tool, its descriptions, its
+  messages or a skill. What one caller may do and another may not follows from
+  the toolsets and settings each is given.
+- **No tool guesses where a person's files are.** Without a layout there is no
+  desk, and nothing stands in for one. A default root would be right on one
+  machine; on the next it would file a person's work into a folder nobody
+  looks into.
+
+## The desk
+
+| Word         | Means                                                                          |
+| ------------ | ------------------------------------------------------------------------------ |
+| desk         | the folder tree that the agents on one machine share                           |
+| area         | a top-level folder of the desk that groups projects                            |
+| project      | a folder directly in an area                                                   |
+| draft        | the one folder of one job                                                      |
+| kept folders | the folders of a project whose files stay, such as `docs`, `data` and `assets` |
+| guide        | the `AGENTS.md` at the desk's root, in an area or in a project                 |
+| inbox        | where incoming files wait, in a folder per source                              |
+| audience     | who may see what lies in a project, in the inbox or in the drafts at the root  |
+| trash        | where discarded items lie, each with a record of where it lay before           |
+| item         | what a call moves: a file, a folder with everything in it, or a link           |
+
+- **Where a file lies is its status.** What lies in a drafts folder is a
+  draft, and what lies in a kept folder is kept. No database, state file or
+  log stands beside the files: two records of one fact come to disagree, and a
+  person who moves a file by hand would have to tell the tools.
+- **One job has one draft**, whatever the number of days, sessions, agents and
+  revisions that work on it. Its folder is named `<YYYYMMDD>-<name>`: the
+  local day the job started, and a name of lowercase letters and digits with
+  single hyphens between them, at most 60 characters. Drafts sorted by name
+  are then sorted by age, and the name reads the same on every file system. An
+  entry of a drafts folder with another name is listed all the same and
+  marked, and so is an inbox entry that lies in no source's folder: what a
+  list leaves out is taken for gone.
+- **A draft lies in the project that owns the job**, or at the desk's root
+  when no single project does. It never lies in a kept folder or in a
+  repository, where it would be taken for something that stays.
+- **A project is a folder directly in an area**, and needs no record to be
+  one. A folder whose name starts with a dot is none, since tools keep their
+  own things there, and neither is a link, which would let one project stand
+  in two places.
+- **What the system leaves in a folder is no item**: `.DS_Store`,
+  `.localized`, `Thumbs.db` and `desktop.ini`. Lists, counts and checks pass
+  over them, since nobody put them there.
+
+## The layout
+
+- **One file says what a desk is**: its root, its areas, who may see what (see
+  "Audiences"), the names of its folders, what a project needs and what else it
+  may hold. Every harness on the machine reads the same file, so no two of
+  them work on different desks. A harness's own settings say only what its
+  caller may reach.
+- **It is read on every call**, so a change applies at once, also to a session
+  that has been running for days.
+- **A layout that cannot be read refuses the call.** A missing file, one that
+  cannot be opened, one that is not valid and a link whose target is gone fail
+  as `layout_error`, with what is wrong. None is replaced by a default: the
+  layout bounds what a tool moves, so a guess could move the wrong files. A
+  missing file is told from a broken one, since the first takes the command
+  that makes one and the second takes a correction.
+- **The folders' names come from the layout**, so a tree that exists is
+  described as it is and nothing in it has to move. No folder may be called
+  `.agents`: harnesses look for skills there and would load whatever
+  `SKILL.md` a job holds.
+- **The root may be a link, and an area may not.** The root is resolved once
+  for a call. An area that is a link, and two areas that are one folder, make
+  the layout invalid: one project could otherwise be reached under two names,
+  with two audiences.
+- **What the layout says of a project belongs to its folder, not to a
+  spelling.** The folder is found once and then known by its device and number.
+  On a volume that folds case or normalizes letters, `Acme` and `ACME` are one
+  folder, and a comparison of names would miss that it is marked. Two entries
+  for one folder make the layout invalid.
+- **An entry for a project that is not there makes it invalid too**, and so does
+  one for a link. Somebody has renamed the folder: under its new name the
+  project would take the audience of its area, which may be a wider one.
+- **A refusal for the layout gives nothing away.** It names the kind of problem
+  and the area, each once, but no project and not a word of the file, since the
+  caller may be one that must not know them. The error of a JSON parser is no
+  exception: it can quote the text around the mistake. The command
+  `init --check` shows the person all of it, on a terminal alone.
+- **What a project needs can differ by area**, and the layout can let a
+  project keep a form of its own. A rule without exceptions would be switched
+  off for the sake of one folder.
+- **The format is public.** It is documented and carries a version, because a
+  person's own guards and scripts have to judge a path by the same file. A
+  change that an older reader would misread raises the version.
+- **Only a person writes it**, by hand or with the command `init`. No tool
+  does, since an agent must not widen what it reaches.
+
+## What a tool reaches
+
+- **A tool reaches these places, and nothing else on the desk**:
+
+  | Place                                               | What a read gives   | What takes from it              | What puts into it                                 |
+  | --------------------------------------------------- | ------------------- | ------------------------------- | ------------------------------------------------- |
+  | a drafts folder                                     | names, sizes, times | a promotion, a discard          | opening a draft, a move from the inbox, a restore |
+  | the inbox                                           | names, sizes, times | a move, a discard               | a restore                                         |
+  | a kept folder                                       | nothing             | a replacement, and nothing else | a promotion, a move from the inbox, a restore     |
+  | a trash                                             | names, sizes, times | a restore                       | a discard, a replacement                          |
+  | a guide                                             | its text            | nothing                         | nothing                                           |
+  | an entry of a project that the layout does not know | its name            | a discard                       | a restore                                         |
+
+  What is kept is read with the harness's own tools, under the permissions a
+  person gave them. The last row is there so that a stray folder can be
+  cleared with the same prompt and the same way back as a draft.
+
+- **Any other path is refused as `forbidden`, in the same words whatever is
+  there**: a folder at the root that the layout does not name, the inside of a
+  repository, a way through a link. A refusal that told a hidden file from a
+  missing one would answer a question the caller may not ask.
+- **Reach is decided for every path of a call before anything at any of them is
+  looked at**: by how the path is spelled, by the layout and by the caller's
+  settings, and then name by name from the root down, where a link or a
+  repository on the way ends it. The last name may be either, since both can be
+  moved. The trash that a call uses is checked the same way. A call that looked
+  at a destination first would answer that a name is taken in a project the
+  caller may not see.
+- **A repository is a folder inside a draft, the inbox or a kept folder that
+  holds a `.git`.** It moves whole or not at all: git keeps track of what lies
+  in it, so no tool takes a file out of one or puts one in. The desk, its areas,
+  its projects and a draft's own folder are none in this sense, also where
+  somebody keeps them under git: a result is promoted out of a draft in which an
+  agent ran `git init` like out of any other.
+- **An item is named by its path from the desk's root**, with `/` between the
+  names, as every result gives it, so what one call returned the next one
+  takes. A result gives the root once, for a caller that opens a file with
+  its harness's own tools. A path that is absolute, holds a `..` or has an
+  empty part is refused as `invalid_argument`.
+- **A project is named by its folder**, without regard to case, and with its
+  area in front (`Projects/Acme`) where two areas hold the same name. Nothing
+  is matched by guess: a part of a name is no name, and a name that several
+  projects have is refused with all of them. Only the projects that the caller
+  may see are looked through, so a name shared with a hidden one is not
+  ambiguous.
+- **What a caller may reach is a setting, never an argument.** A model
+  chooses the arguments, so a bound it could widen would be none.
+
+## Audiences
+
+- **Each project has an audience, and so have the inbox and the drafts at the
+  root**: who may see what lies there. A flag for what is sensitive would draw
+  one line, and a person needs several. What only one agent may see, what a
+  client may see and what a public issue may name are three questions.
+
+  | Audience     | Who may see it                                                         |
+  | ------------ | ---------------------------------------------------------------------- |
+  | `public`     | everyone; it may be published                                          |
+  | `shared`     | those who work on the project as well, such as a team or a client      |
+  | `private`    | the person and their agents, with the services that these work with    |
+  | `restricted` | the person and the callers they name; it is sent to no further service |
+
+- **The layout marks it**, and the nearest mark holds: a project's own, else
+  that of its area. What has none is `private`. An area is thereby a shelf with
+  a default, and no tool reads anything into its name. A mark holds for the
+  whole project, with its drafts and its trash. What needs another audience is a
+  project of its own.
+- **What is `restricted` stays closed until a caller's own settings open it.**
+  `clearance` is the narrowest audience that a caller sees, `private` where it
+  is not set. `open_places` lists what is open to it all the same: areas,
+  projects, the inbox or the drafts at the root, each by its path from the
+  desk's root. Closed is the default because the harness a person adds next
+  month should not see what nobody thought of. A `clearance` that is none of the
+  four and a path that the desk does not have refuse every call, since a
+  misspelt one would look like something that is still closed.
+- **A caller that speaks with other people gets a wider `clearance`.** One that
+  answers the people of a single project takes `public` and lists that project
+  in `open_places`. With `shared` it would see the projects of every other
+  client.
+- **What a caller may not see is not there for it.** No tool lists, measures,
+  moves, restores or hands over anything of it. The name of a project and every
+  path into it get the answer of one that nobody has, word for word: a name can
+  be what has to stay hidden, such as that of a client before there is a
+  contract. That the inbox and the drafts at the root exist is no secret, so a
+  path into one is refused as out of reach, whatever lies there.
+- **A result says where something was left out**: it names the area, the inbox
+  or the root, and nothing else, not even a count. Without that line a list
+  would read as the whole desk.
+- **An item reaches a wider audience only when the call names it**, since the
+  name of a file does not tell what the file gives away. The item says
+  `wider_audience: "public"`, and the call is refused where that is missing or is
+  not the audience it would reach. A person then reads it in every client, and a
+  mark that changes before the run stops the call.
+- **Which audience is wider is decided from the marks alone**: every step up the
+  table, and every way between two places that are both `shared` or both
+  `restricted`, since each has people or callers of its own. What other callers
+  have open is not known to this one.
+- **The tool that opens a job's folder says who may see what lies there**, in
+  the words of the table, beside the guides. It holds for the project's name
+  too.
+- **What other tools do is out of this package's hands.** It holds back neither
+  what they send or publish nor what a harness's own file tools read, the layout
+  included. So the skills teach an agent to look at the audience first, and the
+  layout's public format lets a person's guards and a harness's permissions
+  follow the same marks.
