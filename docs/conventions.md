@@ -930,3 +930,94 @@ and every entry point checks them the same way.
   to keep is not discarded by a tool in passing.
 - **A discard frees no space.** Its result says so and names the command that
   does, or a person who clears a full disk waits for room that does not come.
+
+## Writes and their prompts
+
+- **Every write goes through the approval of the harness**, and one call can
+  carry many items, so that a backlog takes a few answers and not a hundred.
+  Where a harness runs a write unless a rule says otherwise,
+  [`permissions.md`](permissions.md) gives the rule.
+
+  | Tool                 | Class             | Target                                      |
+  | -------------------- | ----------------- | ------------------------------------------- |
+  | `desk_draft_ensure`  | idempotent change | the drafts folder that the draft is made in |
+  | `desk_draft_promote` | administrative    | `*`                                         |
+  | `desk_inbox_move`    | administrative    | `*`                                         |
+  | `desk_trash_add`     | administrative    | `*`                                         |
+  | `desk_trash_restore` | administrative    | `*`                                         |
+
+- **Only the opening of a draft can be answered once and for all.** It makes an
+  empty folder in the place that the answer names, and no later call can carry
+  anything else. A saved answer to a move would say where files go and nothing
+  of which files they are. So the moves give `*`, which a native plugin never
+  stores, and they are administrative, the class that Claude Code asks about
+  even under an allow rule. For the same reason `claude -p`, where nobody can
+  answer, denies them, a grant or not. Another MCP client is told no target and
+  may store an answer for the whole tool, which no tool can keep it from.
+- **What a person has to know stands in the arguments.** An MCP client draws its
+  prompt from them alone. So each item says where it comes from and where it
+  goes. One that reaches a wider audience names it in `wider_audience`. One that
+  replaces a file says `replace`, and one that brings a file harnesses take for
+  instructions into a draft or a project says `instruction_files`. Where one is
+  missing the call is refused, naming what was found.
+- **A native plugin's prompt adds what the call found.** The headline says how
+  many items go where. The facts say, in this order, the old and the new
+  audience where the new one is wider, how many files are replaced, which items
+  hold files that harnesses take for instructions, which links will no longer
+  lead where they did, the size and the number of files. The text lists every
+  item, grouped by the folder it comes from. A line break in a name is shown
+  there as `<U+000A>`: the text of a prompt keeps its line breaks, so a name
+  could otherwise draw a line of its own. The form that `confirm: "elicitation"`
+  adds for an MCP client says the same.
+- **Nobody is asked about a list they cannot read whole.** A call whose list is
+  longer than the text of a prompt is refused, so that the caller splits it.
+  Some chats cut a prompt much earlier. There a person sets `prompt_max_chars`
+  to what the chat shows, and the headline, the facts and the list together have
+  to stay within it.
+- **No move runs on a prompt that could not show it.** Elsewhere a call is asked
+  about without a description when that one fails or takes too long, which suits
+  a call whose arguments say everything. The tools that move files declare
+  theirs required: without it the call is refused, before the question and again
+  before the run. The contract learns this before the first of them is built.
+- **What was shown is what moves.** The pin is one digest over every entry of
+  every item, with its path, its kind, its device and number, its size, and the
+  times at which its content and its entry last changed, and over what lies at
+  each destination. The time of the last access stays out, since looking at a
+  folder can change it. Where the pin differs at the run, the call fails as
+  `stale` and nothing has moved. What changes after the first item has moved is
+  an entry of `errors`. From there on the time of an entry is no longer
+  compared, because a hard link changes it for every name of a file. An MCP
+  client pins nothing, so there a call is held to its arguments alone.
+- **A call that cannot succeed is refused before anyone is asked**: by the
+  tool's `gate` where a look at the paths tells, and with its description where
+  the items have to be walked. Hard links alone are tried at the run, since
+  nothing else tells whether a volume makes them. A refusal names nothing that
+  the caller may not see. Its `details.reason` says why, for a caller to act on:
+
+  | `details.reason`    | Code               | Means                                                                                          |
+  | ------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
+  | `unknown_project`   | `not_found`        | no project of that name is there, or the caller may not see it                                 |
+  | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                    |
+  | `not_writable`      | `forbidden`        | a folder that the move would change may not be written                                         |
+  | `wider_audience`    | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it        |
+  | `taken`             | `invalid_argument` | the name at the destination is taken, by neither the item itself nor a file it says to replace |
+  | `instruction_files` | `invalid_argument` | an item holds files harnesses take for instructions, in `details.files`, and does not say so   |
+  | `overlap`           | `invalid_argument` | two items touch each other, or an item and its destination do                                  |
+  | `other_volume`      | `invalid_argument` | the item, its destination and its trash do not lie on one volume                               |
+  | `no_hard_links`     | `invalid_argument` | the volume makes no hard link to the file, which a move without overwriting needs              |
+  | `linked_worktree`   | `invalid_argument` | git has tied the item to its place by the worktrees in `details.worktrees`                     |
+  | `too_many`          | `invalid_argument` | the list of items is longer than a person can read in the prompt                               |
+  | `too_large`         | `invalid_argument` | the items hold more entries than a write looks through                                         |
+  | `ambiguous`         | `invalid_argument` | several projects have the name, listed in `details.projects`                                   |
+
+- **A grant can say what a move may do.** One that names targets never covers a
+  call whose target is `*`, and one for any target would allow everything. So
+  each of these tools declares bounds: the folders its items may come `from` and
+  go `to`, the number of `items`, the `wider_audience` one may name, and whether
+  one may say `replace` or `instruction_files`. The grant tools show these
+  folders whatever the caller may see, so they are for one that may see them.
+
+- **A refusal for the layout is `layout_error`**, whose `details.reason` is
+  `missing`, `unreadable` or `invalid`. For an invalid file `details.problems`
+  gives what "The layout" allows, and `init --check` the rest at once, so that a
+  person corrects the file in one go.
