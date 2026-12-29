@@ -1092,3 +1092,28 @@ and every entry point checks them the same way.
   leads.
 - **No tool writes into a guide.** An agent changes one with its harness's own
   tools, after the person has seen the old text beside the new.
+
+## Records
+
+- **Projects and people can have records, and no file tool needs one.** The
+  file tools work by the names of folders. The two toolsets for records are off
+  by default, and apart from each other.
+- **A record is one JSON file**, written whole or not at all. The move, the
+  restore and the pin of the file tools then serve it as they serve a file, and
+  one that is broken breaks nothing but itself.
+- **A reference goes one way**: a person's record may name projects, and a
+  project's record its folder. The other way round a project's record would
+  carry personal data, and the file tools would need records to work.
+- **Where projects have records, the file tools take any name a record gives
+  its project**, also with `projects` off. A name should not stop working
+  because a caller may not edit records.
+- **A project's record has the audience of its project.** A caller that may not
+  see the one gets nothing of the other, none of its names included. Where a
+  person's record names such a project, it is left out as well.
+- **What is recorded of a person stays with the `people` tools.** No other tool
+  opens such a file, and none of their results, messages and errors holds
+  anything of it or says that it is there, the list of the trash included. A
+  caller gets a person's data by being given the tools for it, and in no other
+  way.
+- **What a record holds, where it lies and how it is changed** is settled with
+  the tools that build it, and is added here with them.
