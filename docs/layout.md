@@ -128,12 +128,12 @@ to write the same accent.
 
 ## Who may see what
 
-| Audience     | Who may see it                                                         |
-| ------------ | ---------------------------------------------------------------------- |
-| `public`     | everyone; it may be published                                          |
-| `shared`     | those who work on the project as well, such as a team or a client      |
-| `private`    | the person and their agents, with the services that these work with    |
-| `restricted` | the person and the callers they name; it is sent to no further service |
+| Audience     | Who may see it                                                                          |
+| ------------ | --------------------------------------------------------------------------------------- |
+| `public`     | everyone; it may be published                                                           |
+| `shared`     | the person, their agents, and those who work on the project, such as a team or a client |
+| `private`    | the person and their agents, with the services that these work with                     |
+| `restricted` | the person and the callers they name; it is sent to no further service                  |
 
 A project's own mark holds, else that of its area. The drafts at the root and
 the inbox have marks of their own. What has none is `private`.

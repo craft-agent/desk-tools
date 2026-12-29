@@ -772,12 +772,12 @@ and every entry point checks them the same way.
   one line, and a person needs several. What only one agent may see, what a
   client may see and what a public issue may name are three questions.
 
-  | Audience     | Who may see it                                                         |
-  | ------------ | ---------------------------------------------------------------------- |
-  | `public`     | everyone; it may be published                                          |
-  | `shared`     | those who work on the project as well, such as a team or a client      |
-  | `private`    | the person and their agents, with the services that these work with    |
-  | `restricted` | the person and the callers they name; it is sent to no further service |
+  | Audience     | Who may see it                                                                          |
+  | ------------ | --------------------------------------------------------------------------------------- |
+  | `public`     | everyone; it may be published                                                           |
+  | `shared`     | the person, their agents, and those who work on the project, such as a team or a client |
+  | `private`    | the person and their agents, with the services that these work with                     |
+  | `restricted` | the person and the callers they name; it is sent to no further service                  |
 
 - **The layout marks it**, and the nearest mark holds: a project's own, else
   that of its area. What has none is `private`. An area is thereby a shelf with
