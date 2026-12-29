@@ -1,13 +1,15 @@
 import { z } from "zod"
 import { ToolError } from "../errors"
 import { hasSystemCode } from "../grant/store"
+import { countSchema, daysThatApply, itemKindSchema, pathIn } from "../items/fields"
 import { GIT_TIE_KINDS } from "../items/git-ties"
+import { itemSpellings } from "../items/places"
 import { isSystemFile, keepFirst, measure, READ_LIMITS, walkBudget, type Measure, type Met } from "../items/walk"
 import { openDesk, type Desk } from "../layout/desk"
 import { compareNames } from "../layout/names"
 import type { ToolContext } from "../tool"
-import { countSchema, describeDraft, idleAfterDays, isoTime, itemKindSchema, pathIn } from "./draft"
-import { draftAt, draftSpellings, type DraftEntry } from "./places"
+import { describeDraft, isoTime } from "./draft"
+import { draftAt, type DraftEntry } from "./places"
 
 /** How deep a tree is shown unless asked, and the most when asked, as docs/conventions.md gives them. */
 export const DEFAULT_DEPTH = 2
@@ -102,7 +104,7 @@ async function measureViewed(
 ): Promise<Measure> {
   let measured: Measure | undefined
   try {
-    const options = { signal, onMet, spellings: draftSpellings(desk, entry) }
+    const options = { signal, onMet, spellings: itemSpellings(desk.layout, entry.path) }
     measured = await measure(entry.at, walkBudget(READ_LIMITS), options)
   } catch (error) {
     if (NO_PERMISSION_CODES.some((code) => hasSystemCode(error, code))) throw noPermission(path)
@@ -126,7 +128,7 @@ export async function viewDraft({ path, depth = DEFAULT_DEPTH }: ViewArgs, ctx: 
     }
     if (met.kind === "file") keepFirst(largest, met, MAX_LARGEST, bySize)
   })
-  const idleAfter = idleAfterDays(undefined, ctx.options)
+  const idleAfter = daysThatApply(undefined, ctx.options, "draft_idle_days")
   const { newest, linksCut, gitTies, instructions, unread, ended } = measured
   const fromRoot = (inDraft: string) => pathIn(entry.path, inDraft)
   return {

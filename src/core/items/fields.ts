@@ -1,0 +1,64 @@
+import { z } from "zod"
+import type { ToolOptions } from "../tool"
+import { ITEM_KINDS } from "./kind"
+import type { Measure } from "./walk"
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export const countSchema = z.number().int().min(0)
+
+export const itemKindSchema = z.enum(ITEM_KINDS)
+
+/** What every read says beside its items. */
+export const readShape = {
+  root: z.string().describe("The desk's folder, as an absolute path; every other path is relative to it."),
+  unread: z.array(z.string()).describe("Folders that could not be read, the first ones by name."),
+  unread_total: countSchema.describe("How many folders could not be read."),
+  limit_reached: z
+    .literal(true)
+    .optional()
+    .describe("The call stopped at what it may look through, so the numbers are too small."),
+}
+
+/** What every read says of any item. */
+export const itemFields = {
+  bytes: countSchema.describe("The size of everything in it."),
+  files: countSchema.describe("The number of everything in it that is no folder."),
+  holds_instructions: z
+    .literal(true)
+    .optional()
+    .describe("It holds files that harnesses take for instructions or settings, whoever wrote them."),
+}
+
+/** The number of days a call applies: its own, else the one of the setting. */
+export function daysThatApply(
+  asked: number | undefined,
+  options: ToolOptions | undefined,
+  setting: string,
+): number | null {
+  const set = options?.[setting]
+  return asked ?? (typeof set === "number" ? set : null)
+}
+
+/** The whole days since a time, none for one that is still to come. */
+export function daysSince(time: number, now: number): number {
+  return Math.max(0, Math.floor((now - time) / DAY_MS))
+}
+
+/** Whether something in an item was not read, so that its numbers can be too small. */
+export function isIncomplete({ unread, ended }: Measure): boolean {
+  return ended || unread.total > 0
+}
+
+/** The marks that a row of any item ends with. */
+export function marksOf(measured: Measure) {
+  return {
+    ...(measured.instructions.total > 0 && { holds_instructions: true as const }),
+    ...(isIncomplete(measured) && { incomplete: true as const }),
+  }
+}
+
+/** The path from the desk's root of what a measure names by its path in an item. */
+export function pathIn(item: string, path: string): string {
+  return path === "." ? item : `${item}/${path}`
+}

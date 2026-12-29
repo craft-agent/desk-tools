@@ -1,14 +1,7 @@
 import { z } from "zod"
-import { ITEM_KINDS } from "../items/kind"
+import { countSchema, daysSince, isIncomplete, itemFields, itemKindSchema, marksOf, readShape } from "../items/fields"
 import type { Measure } from "../items/walk"
-import type { ToolOptions } from "../tool"
 import type { DraftEntry } from "./places"
-
-const DAY_MS = 24 * 60 * 60 * 1000
-
-export const countSchema = z.number().int().min(0)
-
-export const itemKindSchema = z.enum(ITEM_KINDS)
 
 /** What both methods say of a draft. */
 export const draftSchema = z.object({
@@ -17,14 +10,11 @@ export const draftSchema = z.object({
   kind: itemKindSchema.describe("What lies there; a draft is a folder."),
   started: z.string().nullable().describe("The day its job started, from its name, or null."),
   idle_days: countSchema.describe("The whole days since its newest file changed."),
-  bytes: countSchema.describe("The size of everything in it."),
-  files: countSchema.describe("The number of everything in it that is no folder."),
+  bytes: itemFields.bytes,
+  files: itemFields.files,
   idle: z.literal(true).optional().describe("It has been without a change for as many days as idle_after_days."),
   misnamed: z.literal(true).optional().describe("It is no folder, or its name is not <YYYYMMDD>-<name>."),
-  holds_instructions: z
-    .literal(true)
-    .optional()
-    .describe("It holds files that harnesses take for instructions or settings, whoever wrote them."),
+  holds_instructions: itemFields.holds_instructions,
   incomplete: z
     .literal(true)
     .optional()
@@ -35,29 +25,15 @@ export type Draft = z.infer<typeof draftSchema>
 
 /** What both methods say beside their drafts. */
 export const resultShape = {
-  root: z.string().describe("The desk's folder, as an absolute path; every other path is relative to it."),
+  root: readShape.root,
   idle_after_days: z
     .number()
     .int()
     .nullable()
     .describe("After how many days without a change a draft is marked idle; null when no number applies."),
-  unread: z.array(z.string()).describe("Folders that could not be read, the first ones by name."),
-  unread_total: countSchema.describe("How many folders could not be read."),
-  limit_reached: z
-    .literal(true)
-    .optional()
-    .describe("The call stopped at what it may look through, so the numbers are too small."),
-}
-
-/** The number of days a call applies: its own, else the setting's. */
-export function idleAfterDays(asked: number | undefined, options: ToolOptions | undefined): number | null {
-  const set = options?.draft_idle_days
-  return asked ?? (typeof set === "number" ? set : null)
-}
-
-/** The path from the desk's root of what a measure names by its path in a draft. */
-export function pathIn(draft: string, path: string): string {
-  return path === "." ? draft : `${draft}/${path}`
+  unread: readShape.unread,
+  unread_total: readShape.unread_total,
+  limit_reached: readShape.limit_reached,
 }
 
 /** The latest and earliest times a Date can hold, in milliseconds from 1970. */
@@ -71,12 +47,12 @@ export function isoTime(time: number): string {
 /** An incomplete draft is never idle: what was not read may be what changed last. */
 export function describeDraft(
   { path, project, draft }: DraftEntry,
-  { kind, bytes, files, newest, instructions, unread, ended }: Measure,
+  measured: Measure,
   now: number,
   idleAfter: number | null,
 ): Draft {
-  const idleDays = Math.max(0, Math.floor((now - newest) / DAY_MS))
-  const incomplete = ended || unread.total > 0
+  const { kind, bytes, files, newest } = measured
+  const idleDays = daysSince(newest, now)
   return {
     path,
     project,
@@ -85,9 +61,8 @@ export function describeDraft(
     idle_days: idleDays,
     bytes,
     files,
-    ...(idleAfter !== null && !incomplete && idleDays >= idleAfter && { idle: true as const }),
+    ...(idleAfter !== null && !isIncomplete(measured) && idleDays >= idleAfter && { idle: true as const }),
     ...((kind !== "folder" || draft === undefined) && { misnamed: true as const }),
-    ...(instructions.total > 0 && { holds_instructions: true as const }),
-    ...(incomplete && { incomplete: true as const }),
+    ...marksOf(measured),
   }
 }

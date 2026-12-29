@@ -1,13 +1,15 @@
 import { z } from "zod"
 import { ToolError } from "../errors"
+import { countSchema, daysThatApply, pathIn } from "../items/fields"
+import { itemSpellings } from "../items/places"
 import { hasReplacedBytes, MAX_NAMED, measure, READ_LIMITS, walkBudget } from "../items/walk"
 import type { Measure, WalkBudget } from "../items/walk"
 import { leftOut, openDesk, type Desk } from "../layout/desk"
 import { compareNames } from "../layout/names"
 import { pageRequest, type Order, type Place } from "../page"
 import type { ToolContext } from "../tool"
-import { countSchema, describeDraft, draftSchema, idleAfterDays, pathIn, type Draft } from "./draft"
-import { draftEntries, draftsFolders, draftSpellings, type DraftEntry, type DraftsFolder } from "./places"
+import { describeDraft, draftSchema, type Draft } from "./draft"
+import { draftEntries, draftsFolders, type DraftEntry, type DraftsFolder } from "./places"
 
 export const SORTS = ["recent", "idle", "size", "name", "started"] as const
 
@@ -91,7 +93,7 @@ async function measureListed(
   signal: AbortSignal | undefined,
 ): Promise<Measure | "gone" | "unseen"> {
   try {
-    const measured = await measure(entry.at, budget, { signal, spellings: draftSpellings(desk, entry) })
+    const measured = await measure(entry.at, budget, { signal, spellings: itemSpellings(desk.layout, entry.path) })
     return measured ?? (hasReplacedBytes(entry.name) ? "unseen" : "gone")
   } catch (error) {
     if (!isSystemError(error)) throw error
@@ -149,7 +151,7 @@ export async function listDrafts(args: ListArgs, ctx: ToolContext, initCommand: 
   const now = Date.now()
   const { folders, areas } = await draftsFolders(desk, { project, rootOnly }, ctx.signal)
   const found = await findDrafts(desk, folders, ctx.signal)
-  const idleAfter = idleAfterDays(min_idle_days, ctx.options)
+  const idleAfter = daysThatApply(min_idle_days, ctx.options, "draft_idle_days")
   const rows: Row[] = found.drafts.map(({ entry, measured }) => ({
     draft: describeDraft(entry, measured, now, idleAfter),
     name: entry.name,
