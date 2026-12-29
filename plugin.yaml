@@ -40,6 +40,9 @@ config_schema:
   inbox_wait_days:
     type: int
     description: "After how many days an inbox item is flagged as waiting too long, 1 to 3650; unset, none is."
+  guide_max_chars:
+    type: int
+    description: "The most characters a guide may have before the check flags it, 500 to 100000; unset, none is."
   tools:
     type: list
     description: Single tools to add by id, whatever their toolset.

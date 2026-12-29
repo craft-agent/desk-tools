@@ -72,6 +72,7 @@ class OptionFlagsTest(unittest.TestCase):
                 "open_places": "list",
                 "draft_idle_days": days,
                 "inbox_wait_days": days,
+                "guide_max_chars": {"type": "number", "integer": True, "min": 500, "max": 100000},
             },
         )
 
