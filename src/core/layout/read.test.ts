@@ -128,7 +128,9 @@ describe("desk_layout_read", () => {
       ["Projects/Acme", { ...PROJECTS, projects: [ACME] }],
       ["Key", { ...VAULT, projects: [KEY] }],
     ] as const) {
-      expect(await view(file, {}, { project })).toStrictEqual({ ...head(root), areas: [area] })
+      const { inbox: _inbox, drafts, ...desk } = head(root)
+      const alone = { ...desk, drafts: { folder: drafts.folder }, areas: [area] }
+      expect(await view(file, {}, { project })).toStrictEqual(alone)
     }
   })
 

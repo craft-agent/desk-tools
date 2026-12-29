@@ -53,7 +53,9 @@ export const viewSchema = z.object({
   drafts: z
     .object({
       folder: z.string().describe("The name of a drafts folder, at the root and in every project."),
-      audience: audienceSchema.describe("Who may see what lies in the drafts at the root."),
+      audience: audienceSchema
+        .optional()
+        .describe("Who may see what lies in the drafts at the root, there only when the whole desk is asked for."),
     })
     .describe("The drafts folders."),
   inbox: z
@@ -61,7 +63,8 @@ export const viewSchema = z.object({
       folder: z.string().describe("The name of the inbox, at the root."),
       audience: audienceSchema.describe("Who may see what lies in the inbox."),
     })
-    .describe("Where incoming files wait."),
+    .optional()
+    .describe("Where incoming files wait, there only when the whole desk is asked for."),
   trash: z
     .object({ folder: z.string().describe("The name of a trash folder.") })
     .describe("Where discarded items lie."),
@@ -129,16 +132,20 @@ async function selection(
   return { areas: shownAreas(desk, listed), left_out: leftOut(desk, listed) }
 }
 
-/** The desk as this caller may see it, or one project of it. */
+/**
+ * The desk as this caller may see it. One project is shown without what holds
+ * for the desk's root alone: an audience there reads as the project's own.
+ */
 export async function viewDesk(desk: Desk, project: string | undefined, signal: AbortSignal | undefined) {
   const { root, guide, folders, audiences } = desk.layout
   const { areas, left_out } = await selection(desk, project, signal)
+  const whole = project === undefined
   return {
     root,
     guide_file: guide,
     guide: await guideState(desk, root, signal),
-    drafts: { folder: folders.drafts, audience: audiences.drafts },
-    inbox: { folder: folders.inbox, audience: audiences.inbox },
+    drafts: { folder: folders.drafts, ...(whole && { audience: audiences.drafts }) },
+    ...(whole && { inbox: { folder: folders.inbox, audience: audiences.inbox } }),
     trash: { folder: folders.trash },
     areas: await Promise.all(areas.map((area) => areaView(desk, area, signal))),
     ...(left_out && { left_out }),
