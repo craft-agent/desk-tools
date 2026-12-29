@@ -4,12 +4,6 @@ The rules every tool in this package follows, so tools read alike across
 domains and harnesses. Each rule carries the reason it was chosen; a change
 to a rule changes this file first, with its reason.
 
-<!-- starter -->
-
-A project made from the starter keeps these rules and adds its own below them.
-
-<!-- /starter -->
-
 ## Names
 
 - **Tool IDs are `<prefix>_<domain>_<verb>`**: `<prefix>_note_read` and
@@ -98,6 +92,7 @@ says what to do next.
 | `unauthenticated`  | the service or program the tool calls is not logged in                     |
 | `rate_limited`     | the service refused the call for its rate limit                            |
 | `declined`         | the person declined a confirmation the tool asked for                      |
+| `layout_error`     | the file that says what the desk is, is missing, unreadable or invalid     |
 | `upstream_error`   | the service or program the tool calls failed; the message carries its text |
 | `internal_error`   | a bug in a tool or an entry point, such as a result off its schema         |
 
@@ -607,3 +602,609 @@ and every entry point checks them the same way.
   against a fake of that program on `PATH`.
 - A test file stays within about 300 lines, split by topic
   (`<name>.<topic>.test.ts`), so one commit can carry a change and its test.
+
+## Neutral by default
+
+- **The package holds no rule of a consumer.** After how many days a draft
+  counts as left behind, which agent may file or discard, what a project needs
+  and what its folders are called are the person's to say, and they differ
+  from desk to desk. The order of authority is the request, then the layout,
+  then the package's settings. Where none of them settles a choice, a tool
+  gives the fact and no verdict, and a skill asks.
+- **No caller, harness or agent is named** in a tool, its descriptions, its
+  messages or a skill. What one caller may do and another may not follows from
+  the toolsets and settings each is given.
+- **No tool guesses where a person's files are.** Without a layout there is no
+  desk, and nothing stands in for one. A default root would be right on one
+  machine; on the next it would file a person's work into a folder nobody
+  looks into.
+
+## The desk
+
+| Word         | Means                                                                          |
+| ------------ | ------------------------------------------------------------------------------ |
+| desk         | the folder tree that the agents on one machine share                           |
+| area         | a top-level folder of the desk that groups projects                            |
+| project      | a folder directly in an area                                                   |
+| draft        | the one folder of one job                                                      |
+| kept folders | the folders of a project whose files stay, such as `docs`, `data` and `assets` |
+| guide        | the `AGENTS.md` at the desk's root, in an area or in a project                 |
+| inbox        | where incoming files wait, in a folder per source                              |
+| audience     | who may see what lies in a project, in the inbox or in the drafts at the root  |
+| trash        | where discarded items lie, each with a record of where it lay before           |
+| item         | what a call moves: a file, a folder with everything in it, or a link           |
+
+- **Where a file lies is its status.** What lies in a drafts folder is a
+  draft, and what lies in a kept folder is kept. No database, state file or
+  log stands beside the files: two records of one fact come to disagree, and a
+  person who moves a file by hand would have to tell the tools.
+- **One job has one draft**, whatever the number of days, sessions, agents and
+  revisions that work on it. Its folder is named `<YYYYMMDD>-<name>`: the
+  local day the job started, and a name of lowercase letters and digits with
+  single hyphens between them, at most 60 characters. Drafts sorted by name
+  are then sorted by age, and the name reads the same on every file system. An
+  entry of a drafts folder with another name is listed all the same and
+  marked, and so is an inbox entry that lies in no source's folder: what a
+  list leaves out is taken for gone.
+- **A draft lies in the project that owns the job**, or at the desk's root
+  when no single project does. It never lies in a kept folder or in a
+  repository, where it would be taken for something that stays.
+- **A project is a folder directly in an area**, and needs no record to be
+  one. A folder whose name starts with a dot is none, since tools keep their
+  own things there, and neither is a link, which would let one project stand
+  in two places.
+- **What the system leaves in a folder is no item**: `.DS_Store`,
+  `.localized`, `Thumbs.db` and `desktop.ini`. Lists, counts and checks pass
+  over them, since nobody put them there.
+
+## The layout
+
+- **One file says what a desk is**: its root, its areas, who may see what (see
+  "Audiences"), the names of its folders, what a project needs and what else it
+  may hold. Every harness on the machine reads the same file, so no two of
+  them work on different desks. A harness's own settings say only what its
+  caller may reach.
+- **It is read on every call**, so a change applies at once, also to a session
+  that has been running for days.
+- **A layout that cannot be read refuses the call.** A missing file, one that
+  cannot be opened, one that is not valid and a link whose target is gone fail
+  as `layout_error`, with what is wrong. None is replaced by a default: the
+  layout bounds what a tool moves, so a guess could move the wrong files. A
+  missing file is told from a broken one, since the first takes the command
+  that makes one and the second takes a correction.
+- **The folders' names come from the layout**, so a tree that exists is
+  described as it is and nothing in it has to move. No folder may be called
+  `.agents`: harnesses look for skills there and would load whatever
+  `SKILL.md` a job holds.
+- **The root may be a link, and an area may not.** The root is resolved once
+  for a call. An area that is a link, and two areas that are one folder, make
+  the layout invalid: one project could otherwise be reached under two names,
+  with two audiences.
+- **What the layout says of a project belongs to its folder, not to a
+  spelling.** The folder is found once and then known by its device and number.
+  On a volume that folds case or normalizes letters, `Acme` and `ACME` are one
+  folder, and a comparison of names would miss that it is marked. Two entries
+  for one folder make the layout invalid.
+- **An entry for a project that is not there makes it invalid too**, and so does
+  one for a link. Somebody has renamed the folder: under its new name the
+  project would take the audience of its area, which may be a wider one.
+- **A refusal for the layout gives nothing away.** It names the kind of problem
+  and the area, each once, but no project and not a word of the file, since the
+  caller may be one that must not know them. The error of a JSON parser is no
+  exception: it can quote the text around the mistake. The command
+  `init --check` shows the person all of it, on a terminal alone.
+- **What a project needs can differ by area**, and the layout can let a
+  project keep a form of its own. A rule without exceptions would be switched
+  off for the sake of one folder.
+- **The format is public.** It is documented and carries a version, because a
+  person's own guards and scripts have to judge a path by the same file. A
+  change that an older reader would misread raises the version.
+- **Only a person writes it**, by hand or with the command `init`. No tool
+  does, since an agent must not widen what it reaches.
+
+## What a tool reaches
+
+- **A tool reaches these places, and nothing else on the desk**:
+
+  | Place                                               | What a read gives   | What takes from it              | What puts into it                                 |
+  | --------------------------------------------------- | ------------------- | ------------------------------- | ------------------------------------------------- |
+  | a drafts folder                                     | names, sizes, times | a promotion, a discard          | opening a draft, a move from the inbox, a restore |
+  | the inbox                                           | names, sizes, times | a move, a discard               | a restore                                         |
+  | a kept folder                                       | nothing             | a replacement, and nothing else | a promotion, a move from the inbox, a restore     |
+  | a trash                                             | names, sizes, times | a restore                       | a discard, a replacement                          |
+  | a guide                                             | its text            | nothing                         | nothing                                           |
+  | an entry of a project that the layout does not know | its name            | a discard                       | a restore                                         |
+
+  What is kept is read with the harness's own tools, under the permissions a
+  person gave them. The last row is there so that a stray folder can be
+  cleared with the same prompt and the same way back as a draft.
+
+- **Any other path is refused as `forbidden`, in the same words whatever is
+  there**: a folder at the root that the layout does not name, the inside of a
+  repository, a way through a link. A refusal that told a hidden file from a
+  missing one would answer a question the caller may not ask.
+- **Reach is decided for every path of a call before anything at any of them is
+  looked at**: by how the path is spelled, by the layout and by the caller's
+  settings, and then name by name from the root down, where a link or a
+  repository on the way ends it. The last name may be either, since both can be
+  moved. The trash that a call uses is checked the same way. A call that looked
+  at a destination first would answer that a name is taken in a project the
+  caller may not see.
+- **A repository is a folder inside a draft, the inbox or a kept folder that
+  holds a `.git`.** It moves whole or not at all: git keeps track of what lies
+  in it, so no tool takes a file out of one or puts one in. The desk, its areas,
+  its projects and a draft's own folder are none in this sense, also where
+  somebody keeps them under git: a result is promoted out of a draft in which an
+  agent ran `git init` like out of any other.
+- **An item is named by its path from the desk's root**, with `/` between the
+  names, as every result gives it, so what one call returned the next one
+  takes. A result gives the root once, for a caller that opens a file with
+  its harness's own tools. A path that is absolute, holds a `..` or has an
+  empty part is refused as `invalid_argument`.
+- **A project is named by its folder**, without regard to case, and with its
+  area in front (`Projects/Acme`) where two areas hold the same name. Nothing
+  is matched by guess: a part of a name is no name, and a name that several
+  projects have is refused with all of them. Only the projects that the caller
+  may see are looked through, so a name shared with a hidden one is not
+  ambiguous.
+- **What a caller may reach is a setting, never an argument.** A model
+  chooses the arguments, so a bound it could widen would be none.
+
+## Audiences
+
+- **Each project has an audience, and so have the inbox and the drafts at the
+  root**: who may see what lies there. A flag for what is sensitive would draw
+  one line, and a person needs several. What only one agent may see, what a
+  client may see and what a public issue may name are three questions.
+
+  | Audience     | Who may see it                                                         |
+  | ------------ | ---------------------------------------------------------------------- |
+  | `public`     | everyone; it may be published                                          |
+  | `shared`     | those who work on the project as well, such as a team or a client      |
+  | `private`    | the person and their agents, with the services that these work with    |
+  | `restricted` | the person and the callers they name; it is sent to no further service |
+
+- **The layout marks it**, and the nearest mark holds: a project's own, else
+  that of its area. What has none is `private`. An area is thereby a shelf with
+  a default, and no tool reads anything into its name. A mark holds for the
+  whole project, with its drafts and its trash. What needs another audience is a
+  project of its own.
+- **What is `restricted` stays closed until a caller's own settings open it.**
+  `clearance` is the narrowest audience that a caller sees, `private` where it
+  is not set. `open_places` lists what is open to it all the same: areas,
+  projects, the inbox or the drafts at the root, each by its path from the
+  desk's root. Closed is the default because the harness a person adds next
+  month should not see what nobody thought of. A `clearance` that is none of the
+  four and a path that the desk does not have refuse every call, since a
+  misspelt one would look like something that is still closed.
+- **A caller that speaks with other people gets a wider `clearance`.** One that
+  answers the people of a single project takes `public` and lists that project
+  in `open_places`. With `shared` it would see the projects of every other
+  client.
+- **What a caller may not see is not there for it.** No tool lists, measures,
+  moves, restores or hands over anything of it. The name of a project and every
+  path into it get the answer of one that nobody has, word for word: a name can
+  be what has to stay hidden, such as that of a client before there is a
+  contract. That the inbox and the drafts at the root exist is no secret, so a
+  path into one is refused as out of reach, whatever lies there.
+- **A result says where something was left out**: it names the area, the inbox
+  or the root, and nothing else, not even a count. Without that line a list
+  would read as the whole desk.
+- **An item reaches a wider audience only when the call names it**, since the
+  name of a file does not tell what the file gives away. The item says
+  `wider_audience: "public"`, and the call is refused where that is missing or is
+  not the audience it would reach. A person then reads it in every client, and a
+  mark that changes before the run stops the call.
+- **Which audience is wider is decided from the marks alone**: every step up the
+  table, and every way between two places that are both `shared` or both
+  `restricted`, since each has people or callers of its own. What other callers
+  have open is not known to this one.
+- **The tool that opens a job's folder says who may see what lies there**, in
+  the words of the table, beside the guides. It holds for the project's name
+  too.
+- **What other tools do is out of this package's hands.** It holds back neither
+  what they send or publish nor what a harness's own file tools read, the layout
+  included. So the skills teach an agent to look at the audience first, and the
+  layout's public format lets a person's guards and a harness's permissions
+  follow the same marks.
+
+## Moves
+
+- **A move is a rename on one volume.** It takes no longer for a large folder
+  than for a small one, keeps times and modes, and has no moment in which half
+  of a folder has arrived. An item whose destination or whose trash lies on
+  another volume is refused: a copy and a delete is neither quick, nor whole
+  when it is interrupted.
+- **Nothing is overwritten, and nothing is taken away unseen.** `node:fs` has no
+  rename that keeps what already has the new name, so each kind of item gets
+  there by a way of its own:
+  - A file gets its new name by a hard link, which fails where the name is
+    taken.
+  - A link is made anew at its new place, which fails where the name is taken. A
+    hard link to it would lead to its target on macOS.
+  - A folder is renamed once a look has found its new name free. Whatever
+    another process puts there between the look and the rename is safe all the
+    same: a rename replaces an empty folder, and fails on a file or on a folder
+    that holds something.
+  - What goes into a trash is renamed into an empty folder that the call has
+    just made for it.
+
+- **The old name of a file or a link is given up in the trash.** It is renamed
+  into a folder of its own there, with a record. It is removed once it has
+  proved to be what lay at the old name right before the move, by its device and
+  its number there, and only while the new name still holds the same. An editor
+  may have saved a new file under the old name in between: that one goes back to
+  where it lay, and the result names it. A discarded item proves itself the same
+  way and then stays. In a restore the old name lies in the trash already, and
+  is checked and removed there.
+- **What a volume refuses is found out before anything has left its place.**
+  Only making a hard link tells whether one can be made, and a restore needs one
+  too. So a file that is to be discarded or replaced, and one that takes
+  another's place, first get a second name, in the trash of where they lie.
+  Where that fails, as on a volume without hard links, the item has not moved,
+  and the call says why. No other way of moving stands in, since it would give
+  up a promise where nobody sees it.
+
+- **Two paths are two names only when their folders differ**, by device and
+  number. On a volume that folds case or normalizes letters, two spellings can
+  be one name, and taking the old one away would take the file with it. A move
+  within one folder is therefore refused.
+- **A step that fails takes back the ones before it.** A file that was to be
+  replaced returns from the trash when the new one does not arrive, and a new
+  name is taken back the way an old one is given up. Where that fails as well,
+  `errors` says where each file lies now.
+- **An interruption loses nothing.** At worst it leaves a file under two names,
+  one of them perhaps in the trash. A call that finds the very same file at the
+  destination, or a link with the same target, gives up the old name and counts
+  the item as moved.
+- **What a move leaves in the trash is told from a discard.** Its record says
+  that a move gave it up. While the file has a second name, by its number of
+  links, the entry is a leftover: a read reports it as one, and no restore takes
+  it. One file would otherwise come back under a second name, and a change to
+  one would change the other.
+- **Only a file is replaced, only by a file, and only the one that the check
+  found**, by its device and its number there. A folder that meets one of its
+  name is a taken name: a merge would mix what is kept with what was drafted,
+  and nobody could take the two apart again.
+- **A link is moved and never followed**, as an item and inside one: what it
+  leads to is not the item's. A relative link that leads out of its item no
+  longer leads where it did, so the prompt and the result name it.
+- **An item that git has tied to a place is refused**: one that holds a linked
+  worktree, and one that holds a `.git` with linked worktrees, at its top or
+  anywhere below. Each side keeps the path of the other, and neither finds it
+  after a move by hand. The refusal names the worktrees as git's own folder
+  lists them, and git moves or removes them first.
+- **The items of one call do not touch each other.** The same item twice, an
+  item inside another, two items for one name and a destination inside an item
+  are refused: what the second one does would depend on the first.
+- **Every item is checked before the first one moves**, and looked at again
+  right before its own move. One that fails on the way does not hold up the
+  others, since each was shown by itself. The result lists what moved, with
+  its old and its new path, and under `errors`, by path, what did not and why. A
+  call that moved nothing at all fails, with the code of the first error and all
+  of them in its `details`: an empty list would read as a success.
+- **What another process does in the same moment cannot be kept out
+  altogether.** `node:fs` has no call that works from a folder it holds open, so
+  a folder on the way can become a link between a look and the step after it.
+  Even then no name that is taken is overwritten.
+
+## The trash
+
+- **A discard is a move, and no tool deletes a file.** Only the command
+  `trash empty` does, which a person runs. It shows what goes, asks on a
+  terminal, and deletes what it showed and nothing that came later. Without a
+  terminal to ask on, as in a script or in most agents' shells, it deletes
+  nothing. Nothing leaves a trash because of its age, since nobody would be
+  told.
+- **Each project has a trash of its own, and so have the inbox and the root**,
+  the root for the drafts that lie there. An item goes into the trash of where
+  it came from, so a discard neither shows it to a wider audience nor takes it
+  off its volume. A project that is renamed takes its trash along, and so does
+  one that a person deletes by hand. A read shows them as one.
+- **A trash is no project, no source, no draft and no unknown entry.** The tools
+  for the trash alone list it and take from it. It is made with a `.gitignore`
+  that holds `*`, because a project can lie under git, where `git add` would
+  commit what was discarded. `git clean -x` still deletes it.
+- **The system's own trash is not used.** To read it back takes a right that
+  the program an agent runs in often lacks, such as Full Disk Access on macOS.
+  A machine without a desktop may have none, and what a restore needs would lie
+  in another program's format.
+- **Each discarded item lies in a folder of its own, with a record**: where it
+  lay, when it was discarded, its kind, its size and its number of files, and
+  whether it was replaced or given up by a move. By what, or where to, it does
+  not say: a path into another project would tell of it to those who may see
+  only this one. The item lies in a subfolder beside the record, so no file can
+  take the record's place by its name. The record is written before the item
+  moves. An interruption can then leave a record without an item, which a read
+  reports, and never an item whose place nobody knows.
+- **Where an item goes back to is read from its record, and the record is
+  checked as an argument is.** It gives the way from the project or the inbox
+  that the trash belongs to, so it still holds after a rename and leads nowhere
+  else. The trash at the root leads back into the drafts there alone. A trash is
+  a folder like any other, and whoever can write there could name any place.
+- **A restore puts an item back where it lay**, and makes a folder on the way
+  that is gone. A name that is taken is refused, unless a file lies there and
+  the item says to replace it. That file goes into the trash first, so a
+  replacement can be undone, and so can the undoing.
+- **A kept file reaches a trash only by being replaced.** What a person decided
+  to keep is not discarded by a tool in passing.
+- **A discard frees no space.** Its result says so and names the command that
+  does, or a person who clears a full disk waits for room that does not come.
+
+## Writes and their prompts
+
+- **Every write goes through the approval of the harness**, and one call can
+  carry many items, so that a backlog takes a few answers and not a hundred.
+  Where a harness runs a write unless a rule says otherwise,
+  [`permissions.md`](permissions.md) gives the rule.
+
+  | Tool                 | Class             | Target                                      |
+  | -------------------- | ----------------- | ------------------------------------------- |
+  | `desk_draft_ensure`  | idempotent change | the drafts folder that the draft is made in |
+  | `desk_draft_promote` | administrative    | `*`                                         |
+  | `desk_inbox_move`    | administrative    | `*`                                         |
+  | `desk_trash_add`     | administrative    | `*`                                         |
+  | `desk_trash_restore` | administrative    | `*`                                         |
+
+- **Only the opening of a draft can be answered once and for all.** It makes an
+  empty folder in the place that the answer names, and no later call can carry
+  anything else. A saved answer to a move would say where files go and nothing
+  of which files they are. So the moves give `*`, which a native plugin never
+  stores, and they are administrative, the class that Claude Code asks about
+  even under an allow rule. For the same reason `claude -p`, where nobody can
+  answer, denies them, a grant or not. Another MCP client is told no target and
+  may store an answer for the whole tool, which no tool can keep it from.
+- **What a person has to know stands in the arguments.** An MCP client draws its
+  prompt from them alone. So each item says where it comes from and where it
+  goes. One that reaches a wider audience names it in `wider_audience`. One that
+  replaces a file says `replace`, and one that brings a file harnesses take for
+  instructions into a draft or a project says `instruction_files`. Where one is
+  missing the call is refused, naming what was found.
+- **A native plugin's prompt adds what the call found.** The headline says how
+  many items go where. The facts say, in this order, the old and the new
+  audience where the new one is wider, how many files are replaced, which items
+  hold files that harnesses take for instructions, which links will no longer
+  lead where they did, the size and the number of files. The text lists every
+  item, grouped by the folder it comes from. A line break in a name is shown
+  there as `<U+000A>`: the text of a prompt keeps its line breaks, so a name
+  could otherwise draw a line of its own. The form that `confirm: "elicitation"`
+  adds for an MCP client says the same.
+- **Nobody is asked about a list they cannot read whole.** A call whose list is
+  longer than the text of a prompt is refused, so that the caller splits it.
+  Some chats cut a prompt much earlier. There a person sets `prompt_max_chars`
+  to what the chat shows, and the headline, the facts and the list together have
+  to stay within it.
+- **No move runs on a prompt that could not show it.** Elsewhere a call is asked
+  about without a description when that one fails or takes too long, which suits
+  a call whose arguments say everything. The tools that move files declare
+  theirs required: without it the call is refused, before the question and again
+  before the run. The contract learns this before the first of them is built.
+- **What was shown is what moves.** The pin is one digest over every entry of
+  every item, with its path, its kind, its device and number, its size, and the
+  times at which its content and its entry last changed, and over what lies at
+  each destination. The time of the last access stays out, since looking at a
+  folder can change it. Where the pin differs at the run, the call fails as
+  `stale` and nothing has moved. What changes after the first item has moved is
+  an entry of `errors`. From there on the time of an entry is no longer
+  compared, because a hard link changes it for every name of a file. An MCP
+  client pins nothing, so there a call is held to its arguments alone.
+- **A call that cannot succeed is refused before anyone is asked**: by the
+  tool's `gate` where a look at the paths tells, and with its description where
+  the items have to be walked. Hard links alone are tried at the run, since
+  nothing else tells whether a volume makes them. A refusal names nothing that
+  the caller may not see. Its `details.reason` says why, for a caller to act on:
+
+  | `details.reason`    | Code               | Means                                                                                          |
+  | ------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
+  | `unknown_project`   | `not_found`        | no project of that name is there, or the caller may not see it                                 |
+  | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                    |
+  | `not_writable`      | `forbidden`        | a folder that the move would change may not be written                                         |
+  | `wider_audience`    | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it        |
+  | `taken`             | `invalid_argument` | the name at the destination is taken, by neither the item itself nor a file it says to replace |
+  | `instruction_files` | `invalid_argument` | an item holds files harnesses take for instructions, in `details.files`, and does not say so   |
+  | `overlap`           | `invalid_argument` | two items touch each other, or an item and its destination do                                  |
+  | `other_volume`      | `invalid_argument` | the item, its destination and its trash do not lie on one volume                               |
+  | `no_hard_links`     | `invalid_argument` | the volume makes no hard link to the file, which a move without overwriting needs              |
+  | `linked_worktree`   | `invalid_argument` | git has tied the item to its place by the worktrees in `details.worktrees`                     |
+  | `too_many`          | `invalid_argument` | the list of items is longer than a person can read in the prompt                               |
+  | `too_large`         | `invalid_argument` | the items hold more entries than a write looks through                                         |
+  | `ambiguous`         | `invalid_argument` | several projects have the name, listed in `details.projects`                                   |
+
+- **A grant can say what a move may do.** One that names targets never covers a
+  call whose target is `*`, and one for any target would allow everything. So
+  each of these tools declares bounds: the folders its items may come `from` and
+  go `to`, the number of `items`, the `wider_audience` one may name, and whether
+  one may say `replace` or `instruction_files`. The grant tools show these
+  folders whatever the caller may see, so they are for one that may see them.
+
+- **A refusal for the layout is `layout_error`**, whose `details.reason` is
+  `missing`, `unreadable` or `invalid`. For an invalid file `details.problems`
+  gives what "The layout" allows, and `init --check` the rest at once, so that a
+  person corrects the file in one go.
+
+## What a read gives
+
+- **Facts, and no verdict**: names, kinds, sizes, numbers of files and times.
+  How long a draft has rested and how long an inbox item has waited are given
+  in days. An item is flagged only when a setting or an argument gives the
+  days, since how long is too long is the person's rule.
+- **The age of a draft is that of its newest file, and the age of an inbox item
+  that of its oldest.** A draft that someone still works on is young, whatever
+  else lies in it. In the inbox, a file that came today must not hide one that
+  has waited for weeks. A folder's own time counts only when it holds no file.
+  A file that was copied with its old time makes its item look older than it
+  is, and the skills say so.
+- **No file on the desk is opened but a guide, a trash's record and a `.git`
+  file**, whose one line tells a linked worktree from a submodule, and no link
+  is followed. A link counts as an entry of its own. What any other file holds
+  is read with the harness's own tools, under the permissions a person gave
+  them.
+- **What could not be read is reported.** A folder without permission and a
+  walk that ended at its limit are named, and the numbers beside them say that
+  they are incomplete. A number that is too small without a word would let a
+  full draft pass for an empty one.
+- **A limit cuts what is returned, never what is counted.** Totals are those of
+  everything that matched and that the caller may see.
+- **A paged read takes `limit` and `cursor`**, and returns the next `cursor`,
+  or none when nothing is left. A cursor is opaque and continues only the read
+  with the arguments that gave it, else it is refused: a page of another list
+  would read as the rest of this one.
+- **A name is data.** Whoever sent a file chose its name, and whatever made a
+  draft chose the names in it. A name is returned as it is and never acted on.
+
+## Guides
+
+- **A guide is a prompt, not a document.** It is put into an agent's context in
+  the middle of its work and costs room there every time. So every line tells
+  the agent what to do or not to do in that place. What only describes,
+  declares or lists stays out, and so does what a guide above it, a tool's
+  description or a skill says already.
+- **What holds for the whole desk stands in the root's guide alone**, what
+  holds for an area in the area's, and a project's guide says what differs
+  there. A project with nothing of its own to say has none. No tool lays a
+  ready-made one: a text that is the same in every project tells an agent
+  nothing about this one and goes stale in each.
+- **The tool that opens a job's folder hands over the guides that hold there**,
+  the root's, the area's and the project's, in this order and whole. A harness
+  loads such files only around the directory it works in, so an agent that
+  started in a repository elsewhere would get none of them.
+- **A guide is written for every caller that works below it.** An area's goes to
+  whoever may open a job in one of its projects, so it names no project that
+  some of them may not see.
+- **A guide is the one text of a file that a tool returns as instructions**,
+  because the person wrote it for agents. For that reason it is taken from
+  those three places alone, which no argument names.
+- **Any other file that harnesses take for instructions is marked.** A harness
+  loads the `AGENTS.md` of an unpacked archive as soon as an agent reads beside
+  it, and whoever sent the archive wrote it. A read marks an inbox item and a
+  draft that hold such a file, and a call that moves one says so (see "Writes
+  and their prompts"). What counts is one list in the code, without regard to
+  case, each entry with the documentation it comes from: files such as
+  `AGENTS.md`, `CLAUDE.md`, `.cursorrules` and `SKILL.md`, the folders in which
+  harnesses keep their settings, such as `.claude` and `.opencode`, and a
+  `.git`, whose hooks are programs that git runs.
+- **A guide may be a link**, since people keep theirs in a repository. What
+  counts is the file it leads to in the end. Outside the desk that file has to
+  have the guide's name. Inside the desk it has to be a guide itself, one that
+  the caller may see: a link into the inbox would hand over a stranger's text as
+  the person's instructions, and one into a hidden project what the caller may
+  not know. Any other guide is named and not read, without a word on where it
+  leads.
+- **No tool writes into a guide.** An agent changes one with its harness's own
+  tools, after the person has seen the old text beside the new.
+
+## Records
+
+- **Projects and people can have records, and no file tool needs one.** The
+  file tools work by the names of folders. The two toolsets for records are off
+  by default, and apart from each other.
+- **A record is one JSON file**, written whole or not at all. The move, the
+  restore and the pin of the file tools then serve it as they serve a file, and
+  one that is broken breaks nothing but itself.
+- **A reference goes one way**: a person's record may name projects, and a
+  project's record its folder. The other way round a project's record would
+  carry personal data, and the file tools would need records to work.
+- **Where projects have records, the file tools take any name a record gives
+  its project**, also with `projects` off. A name should not stop working
+  because a caller may not edit records.
+- **A project's record has the audience of its project.** A caller that may not
+  see the one gets nothing of the other, none of its names included. Where a
+  person's record names such a project, it is left out as well.
+- **What is recorded of a person stays with the `people` tools.** No other tool
+  opens such a file, and none of their results, messages and errors holds
+  anything of it or says that it is there, the list of the trash included. A
+  caller gets a person's data by being given the tools for it, and in no other
+  way.
+- **What a record holds, where it lies and how it is changed** is settled with
+  the tools that build it, and is added here with them.
+
+## The package's settings
+
+| Setting            | Type                         | Unset                                                                                  |
+| ------------------ | ---------------------------- | -------------------------------------------------------------------------------------- |
+| `layout_file`      | path                         | `layout.json` in the package's folder under `$XDG_CONFIG_HOME`, else under `~/.config` |
+| `clearance`        | one of the four audiences    | `private`: the caller sees everything but what is `restricted`                         |
+| `open_places`      | paths from the desk's root   | nothing beside what `clearance` gives                                                  |
+| `draft_idle_days`  | whole number, 1 to 3650      | no draft is flagged                                                                    |
+| `inbox_wait_days`  | whole number, 1 to 3650      | no inbox item is flagged                                                               |
+| `guide_max_chars`  | whole number, 500 to 100,000 | no guide is flagged for its length                                                     |
+| `prompt_max_chars` | whole number, 200 to 4000    | the list of a move may have 2000 characters, whatever stands above it                  |
+
+- **A row is the plan until its tool is built**, and a change that settles a
+  setting another way changes its row first.
+- **The entry points resolve the default of `layout_file`**, so `src/core/`
+  never learns the package's name.
+- **What describes the desk is in the layout, what bounds a caller in a
+  setting.** Two harnesses on one machine then see one desk, and can still be
+  given different parts of it.
+
+## Limits
+
+These are first values, set before any tool was built. A change that finds one
+wrong changes it here first, with what was measured. A walk over 55,000 files
+took a little over a second on a laptop.
+
+| What                                                | Limit                                             |
+| --------------------------------------------------- | ------------------------------------------------- |
+| what a read walks in one call                       | 500,000 entries and 30 seconds                    |
+| what a write looks through, each time it is checked | 50,000 entries and 5 seconds                      |
+| the items of one write                              | 50, in a list of at most 2000 characters          |
+| the rows of a page                                  | 50, and 200 when asked for                        |
+| the levels of a draft that `view` shows             | 2, and 8 when asked for, with at most 200 entries |
+| the guides that come with a job's folder            | 32 KiB together; one that would pass it is named  |
+| the layout file                                     | 256 KiB                                           |
+
+- **A write looks through less than a read**, because a prompt has 10 seconds to
+  describe a call, and the call is checked again before it runs. One that would
+  pass the limit is refused as `too_large`. An item that passes it alone is for
+  the person to move, with their own tools.
+- **A read that ends at its limit gives what it has**, and says that it is
+  incomplete.
+
+## The skills
+
+| Skill          | Toolset  | Teaches                                                                                    |
+| -------------- | -------- | ------------------------------------------------------------------------------------------ |
+| `desk-work`    | `work`   | how a desk is laid out, who may see what, starting a job, reading the drafts and the inbox |
+| `desk-filing`  | `filing` | bringing what is kept to where it belongs                                                  |
+| `desk-trash`   | `trash`  | discarding, bringing back, and what frees space                                            |
+| `desk-backlog` | `filing` | clearing what has piled up, together with the person                                       |
+| `desk-guides`  | `work`   | writing a guide as a prompt                                                                |
+
+- **The person decides what is kept, discarded or left.** An agent proposes,
+  with its reason, and an item without an answer stays where it is. The prompt
+  of a write is the last question, not the first.
+- **Nothing goes beyond its audience.** Before an agent puts something from the
+  desk into an issue, a commit, a message or a call to another service, it looks
+  at who may see the project, whose name counts too, and asks the person where
+  that would go too far.
+- **A draft is no source.** An agent takes facts from what is kept, and checks
+  there what it finds in a draft before it relies on it.
+- **A skill assigns no roles** and names no harness, consumer or agent. Who may
+  file or discard is settled by the toolsets a caller is given.
+- **A description is in English and also holds the Japanese phrases a request
+  uses.** A skill is loaded by its description, and the requests come in both
+  languages. A further language is added the same way.
+
+## Toolsets
+
+| Toolset    | Tools                                                                         | On by default |
+| ---------- | ----------------------------------------------------------------------------- | ------------- |
+| `work`     | `desk_layout_read`, `desk_draft_read`, `desk_draft_ensure`, `desk_inbox_read` | yes           |
+| `filing`   | `desk_draft_promote`, `desk_inbox_move`                                       | yes           |
+| `trash`    | `desk_trash_read`, `desk_trash_add`, `desk_trash_restore`                     | yes           |
+| `projects` | settled with the tools                                                        | no            |
+| `people`   | settled with the tools                                                        | no            |
+| `grants`   | the grant tools of "Writes no one is there to approve"                        | no            |
+
+- **The cut is what a caller can be given**: working on a job, bringing files
+  to where they stay, discarding. A person who wants an agent to draft and
+  nothing else turns the other two off. A toolset per domain would put reading
+  the drafts and emptying them into one.
+- **The three for files are on by default**, nine tools. A backlog needs all of
+  them, every write goes through an approval, and none of them loses a file.
+- **`projects` and `people` are off by default and apart.** Not every desk
+  needs records, and a caller that may see the projects need not see who works
+  on them.
+- **A row is the plan until its tool is built.** A change that cuts a tool
+  another way changes its row first.

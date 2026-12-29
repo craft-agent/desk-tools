@@ -1,12 +1,12 @@
 {
-  "name": "agent-tool-starter",
-  "version": "0.6.2",
-  "description": "A starter for tool packages that coding agents call: one implementation delivered to every harness.",
+  "name": "desk-tools",
+  "version": "0.0.0",
+  "description": "Desk tools for coding agents: drafts, an inbox, a restorable trash, projects and people.",
   "author": {
     "name": "craftsamo",
-    "url": "https://github.com/craftsamo"
+    "url": "https://github.com/craft-agent"
   },
-  "homepage": "https://github.com/craftsamo/agent-tool-starter#readme",
-  "repository": "https://github.com/craftsamo/agent-tool-starter",
+  "homepage": "https://github.com/craft-agent/desk-tools#readme",
+  "repository": "https://github.com/craft-agent/desk-tools",
   "license": "LicenseRef-AGPL-3.0-Commons-Clause"
 }
