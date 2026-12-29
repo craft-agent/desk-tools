@@ -192,12 +192,23 @@ export async function findProject(desk: Desk, name: string, signal?: AbortSignal
   return match
 }
 
-/** Where something was left out, by name alone: the areas, then the inbox, then the drafts at the root. */
-export function leftOut(desk: Desk, areas: readonly AreaProjects[]): string[] {
-  const { folders } = desk.layout
+/** The places beside the areas that can be closed to a caller, in the order they are named in. */
+const ROOT_PLACES = ["inbox", "drafts"] as const
+
+export type RootPlace = (typeof ROOT_PLACES)[number]
+
+/**
+ * Where something was left out, by name alone: the areas, then the inbox, then
+ * the drafts at the root. `places` are those of the two the answer is about.
+ */
+export function leftOut(
+  desk: Desk,
+  areas: readonly AreaProjects[],
+  places: readonly RootPlace[] = ROOT_PLACES,
+): string[] {
+  const closed = ROOT_PLACES.filter((place) => places.includes(place) && !desk.sight[place])
   return [
     ...areas.filter((entry) => entry.leftOut).map(({ area }) => area.name),
-    ...(desk.sight.inbox ? [] : [folders.inbox]),
-    ...(desk.sight.drafts ? [] : [folders.drafts]),
+    ...closed.map((place) => desk.layout.folders[place]),
   ]
 }

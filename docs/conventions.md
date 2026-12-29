@@ -1005,6 +1005,8 @@ and every entry point checks them the same way.
   | ------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
   | `unknown_project`   | `not_found`        | no project of that name is there, or the caller may not see it                                 |
   | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                    |
+  | `unknown_item`      | `not_found`        | nothing lies at a path that the caller may look at                                             |
+  | `unreadable`        | `forbidden`        | something that the system does not let the tools look at                                       |
   | `not_writable`      | `forbidden`        | a folder that the move would change may not be written                                         |
   | `wider_audience`    | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it        |
   | `taken`             | `invalid_argument` | the name at the destination is taken, by neither the item itself nor a file it says to replace |
