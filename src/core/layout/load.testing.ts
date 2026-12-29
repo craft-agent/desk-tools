@@ -1,4 +1,4 @@
-import { lstat, mkdir, mkdtemp, realpath, rm, stat, writeFile } from "node:fs/promises"
+import { chmod, lstat, mkdir, mkdtemp, realpath, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { folderId } from "./folders"
@@ -23,6 +23,16 @@ export async function removeTemporaryFolders(): Promise<void> {
 
 export async function makeFolders(root: string, ...paths: string[]): Promise<void> {
   for (const path of paths) await mkdir(join(root, path), { recursive: true })
+}
+
+/** Runs `check` while a folder has a mode, and sets it back so that it can be removed. */
+export async function withMode(folder: string, mode: number, check: () => Promise<void>): Promise<void> {
+  await chmod(folder, mode)
+  try {
+    await check()
+  } finally {
+    await chmod(folder, 0o700)
+  }
 }
 
 /** The `folderId` of what lies at a path. */
