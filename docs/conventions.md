@@ -1042,11 +1042,11 @@ and every entry point checks them the same way.
   Some chats cut a prompt much earlier. There a person sets `prompt_max_chars`
   to what the chat shows, and the headline, the facts and the list together have
   to stay within it.
-- **No move runs on a prompt that could not show it.** Elsewhere a call is asked
-  about without a description when that one fails or takes too long, which suits
-  a call whose arguments say everything. The tools that move files declare
-  theirs required: without it the call is refused, before the question and again
-  before the run. The contract learns this before the first of them is built.
+- **No move runs on a prompt that could not show it.** Every tool that moves
+  files declares `needsDescription` (see "Write classes"): without its
+  description the call is refused, before the question and again before the run.
+  Its arguments name paths, and what decides the answer is what lies there. The
+  opening of a draft does without, since its arguments say everything.
 - **What was shown is what moves.** The pin is one digest over every entry of
   every item, with its path, its kind, its device and number, its size, and the
   times at which its content and its entry last changed, and over what lies at
