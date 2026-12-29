@@ -5,6 +5,14 @@ that tells an agent how to use its tools;
 [`settings.md`](settings.md#skills-and-toolsets) says which skills each harness
 registers.
 
+## Work (`work`)
+
+On by default. What an agent needs to do a job on the desk.
+
+| Tool               | What it does                                                                                                                                                                                          | Class |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `desk_layout_read` | show the desk as its [layout](layout.md) says it: the root, the areas and all projects this harness may see, who may see each, whether a place has a guide, and where something was left out (`view`) | read  |
+
 ## Grants (`grants`)
 
 Off by default. Delegates bounded writes for jobs where no person can answer;

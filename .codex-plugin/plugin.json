@@ -24,7 +24,11 @@
         "DESK_TOOLS_CONFIRM",
         "DESK_TOOLS_UNATTENDED",
         "DESK_TOOLS_GRANTS_DIR",
-        "DESK_TOOLS_GRANT_KEY"
+        "DESK_TOOLS_LAYOUT_FILE",
+        "DESK_TOOLS_CLEARANCE",
+        "DESK_TOOLS_OPEN_PLACES",
+        "DESK_TOOLS_GRANT_KEY",
+        "XDG_CONFIG_HOME"
       ]
     }
   }

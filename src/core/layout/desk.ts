@@ -1,0 +1,203 @@
+import { lstat, readdir } from "node:fs/promises"
+import { join } from "node:path"
+import { throwIfAborted } from "../abort"
+import { ToolError, isAbortError } from "../errors"
+import type { ToolContext } from "../tool"
+import type { Audience } from "./audience"
+import type { ProjectForm } from "./check"
+import { folderId, isGone, type LayoutArea } from "./folders"
+import type { Layout } from "./load"
+import { compareNames, isDotName, nameKey } from "./names"
+import { requireLayout } from "./refusal"
+import { readSight, type Sight } from "./sight"
+
+/** The most paths the refusal of an unknown name lists, so that a large desk does not fill the answer. */
+const MAX_LISTED_PROJECTS = 100
+
+export type Project = {
+  /** As the volume gives it. */
+  name: string
+  area: string
+  /** From the desk's root, such as `Projects/Acme`. */
+  path: string
+  /** Absolute. */
+  dir: string
+  /** The folder's `folderId`. */
+  id: string
+  audience: Audience
+  form: ProjectForm
+}
+
+/** The projects of one area that the caller may see. */
+export type AreaProjects = {
+  area: LayoutArea
+  projects: readonly Project[]
+  /** Something of the area was left out. */
+  leftOut: boolean
+  /**
+   * The area is there, the caller sees it as a whole and it cannot be listed.
+   * Of a closed one this would say more than that something was left out.
+   */
+  unreadable: boolean
+}
+
+export type Desk = { layout: Layout; sight: Sight }
+
+/** What every tool starts with: the layout, and what this caller may see of it. */
+export async function openDesk(ctx: Pick<ToolContext, "options" | "signal">, initCommand: string): Promise<Desk> {
+  const layout = await requireLayout(ctx, initCommand)
+  const sight = await readSight(ctx.options, layout)
+  throwIfAborted(ctx.signal)
+  return { layout, sight }
+}
+
+/** The marks of every area, by `folderId`: a mark belongs to a folder, not to the place it is listed in. */
+type Marks = LayoutArea["marks"]
+
+/** The project that a name in an area is, or `undefined` when it is no folder or is gone. */
+async function readProject(area: LayoutArea, marks: Marks, name: string): Promise<Project | undefined> {
+  const dir = join(area.path, name)
+  let stats
+  try {
+    stats = await lstat(dir, { bigint: true })
+  } catch (error) {
+    if (isGone(error)) return undefined
+    throw error
+  }
+  if (!stats.isDirectory()) return undefined
+  const id = folderId(stats)
+  const { audience, form } = marks.get(id) ?? area
+  return { name, area: area.name, path: `${area.name}/${name}`, dir, id, audience, form }
+}
+
+/** Every project of an area, those the caller may not see among them; none when the area is gone. */
+async function readProjects(area: LayoutArea, marks: Marks, signal: AbortSignal | undefined): Promise<Project[]> {
+  let names: string[]
+  try {
+    names = await readdir(area.path)
+  } catch (error) {
+    if (isGone(error)) return []
+    throw error
+  }
+  const projects: Project[] = []
+  for (const name of names) {
+    throwIfAborted(signal)
+    if (isDotName(name)) continue
+    const project = await readProject(area, marks, name)
+    if (project !== undefined) projects.push(project)
+  }
+  return projects.sort((a, b) => compareNames(a.name, b.name))
+}
+
+/**
+ * Fails when a folder that the layout marked is not among the area's projects
+ * under the name its entry gives: what stands at that name would take the
+ * area's audience without a word.
+ */
+function checkMarksMet(area: LayoutArea, projects: readonly Project[]): void {
+  const met = [...area.marks].every(([marked, { name }]) =>
+    projects.some((project) => project.id === marked && nameKey(project.name) === nameKey(name)),
+  )
+  if (!met) throw new ToolError("stale", "The desk changed while it was read. Call again.")
+}
+
+async function areaProjects(
+  sight: Sight,
+  area: LayoutArea,
+  marks: Marks,
+  signal: AbortSignal | undefined,
+): Promise<AreaProjects> {
+  const closed = !sight.area(area)
+  const none: AreaProjects = { area, projects: [], leftOut: closed, unreadable: false }
+  if (!area.there) return none
+  let all: Project[]
+  try {
+    all = await readProjects(area, marks, signal)
+  } catch (error) {
+    if (isAbortError(error)) throw error
+    return { ...none, unreadable: !closed }
+  }
+  checkMarksMet(area, all)
+  const projects = all.filter(({ id, audience }) => sight.project(area, id, audience))
+  return { area, projects, leftOut: closed || projects.length < all.length, unreadable: false }
+}
+
+/** The projects the caller may see, by area in the layout's order. */
+export async function listProjects(desk: Desk, signal?: AbortSignal): Promise<AreaProjects[]> {
+  const marks: Marks = new Map(desk.layout.areas.flatMap((area) => [...area.marks]))
+  const areas: AreaProjects[] = []
+  for (const area of desk.layout.areas) {
+    throwIfAborted(signal)
+    areas.push(await areaProjects(desk.sight, area, marks, signal))
+  }
+  return areas
+}
+
+/**
+ * The projects that a name means, with or without its area in front, compared
+ * as a volume compares names. Folders of one area that a volume keeps apart
+ * are told from each other by their spelling.
+ */
+export function projectsNamed(projects: readonly Project[], name: string): Project[] {
+  const parts = name.split("/")
+  if (parts.length > 2 || parts.includes("")) return []
+  const spelled = parts.at(-1)!
+  const inArea = parts.length === 2 ? nameKey(parts[0]!) : undefined
+  const matches = projects.filter(
+    (project) =>
+      (inArea === undefined || nameKey(project.area) === inArea) && nameKey(project.name) === nameKey(spelled),
+  )
+  if (matches.some((project) => project.area !== matches[0]!.area)) return matches
+  const exact = matches.filter((project) => project.name === spelled)
+  return exact.length === 1 ? exact : matches
+}
+
+/** The refusal of a name that no project the caller may see has; it says where one may lie unseen. */
+function unknownProject(name: string, areas: readonly AreaProjects[]): ToolError {
+  const seen = areas.flatMap(({ projects }) => projects)
+  const unlisted = areas.filter(({ unreadable }) => unreadable).map(({ area }) => area.name)
+  const unknown = `There is no project "${name}" that this caller may see.`
+  const note = ` Nothing is known of the projects in ${unlisted.join(", ")}, which cannot be listed.`
+  return new ToolError("not_found", unlisted.length > 0 ? `${unknown}${note}` : unknown, {
+    details: {
+      reason: "unknown_project",
+      projects: seen.slice(0, MAX_LISTED_PROJECTS).map(({ path }) => path),
+      projects_total: seen.length,
+      ...(unlisted.length > 0 && { unreadable: unlisted }),
+    },
+  })
+}
+
+/**
+ * The one project a name means among those the caller may see. No other is
+ * looked through, so the answer for a hidden project is that for a name that
+ * nobody has.
+ */
+export async function findProject(desk: Desk, name: string, signal?: AbortSignal): Promise<Project> {
+  const areas = await listProjects(desk, signal)
+  const matches = projectsNamed(
+    areas.flatMap(({ projects }) => projects),
+    name,
+  )
+  const [match] = matches
+  if (match === undefined) throw unknownProject(name, areas)
+  if (matches.length > 1) {
+    const paths = matches.map(({ path }) => path)
+    throw new ToolError(
+      "invalid_argument",
+      `"${name}" is the name of several projects: ${paths.join(", ")}. Give one of these paths.`,
+      { details: { reason: "ambiguous", projects: paths } },
+    )
+  }
+  return match
+}
+
+/** Where something was left out, by name alone: the areas, then the inbox, then the drafts at the root. */
+export function leftOut(desk: Desk, areas: readonly AreaProjects[]): string[] {
+  const { folders } = desk.layout
+  return [
+    ...areas.filter((entry) => entry.leftOut).map(({ area }) => area.name),
+    ...(desk.sight.inbox ? [] : [folders.inbox]),
+    ...(desk.sight.drafts ? [] : [folders.drafts]),
+  ]
+}

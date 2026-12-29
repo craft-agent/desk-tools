@@ -1,0 +1,204 @@
+# The layout
+
+One JSON file says what the desk is: where it lies, what its folders are
+called, who may see what, and what a project holds. Every harness on the
+machine reads the same file, and only a person writes it. The
+[conventions](conventions.md#the-layout) give the reasons.
+
+The tools look for it at `$XDG_CONFIG_HOME/desk-tools/layout.json`, else at
+`~/.config/desk-tools/layout.json`. The setting [`layout_file`](settings.md)
+names another file, and the file may be a link. Without one that can be read and
+is valid, no tool does anything. A change applies from the next call on.
+
+## Making one
+
+At a terminal, run:
+
+```sh
+npx -y -p @craftsamo/desk-tools desk-tools-cli init
+```
+
+It asks where the desk is or should be, which folders at its root group the
+projects, and who may see each of them and the inbox. It then shows the file
+and the folders, and writes nothing before you agree. It makes only what is
+missing: nothing that exists is moved, renamed, changed or given another mode,
+so a second run changes nothing. The root and what is `restricted` are made for
+your account alone.
+
+To run it without questions, give the answers as flags:
+
+```sh
+npx -y -p @craftsamo/desk-tools desk-tools-cli init \
+  --root ~/Desk --area Projects --area Home=restricted --inbox private --yes
+```
+
+`--area` may be given more than once, and an area without `=<audience>` is
+`private`, as is an inbox without `--inbox`. `--layout-file <path>` names
+another file than the one above.
+
+`init --check` writes nothing. It says whether the file is valid and which of
+its folders are not there; on a terminal it shows each place that is wrong. Its
+exit code is 0 when the tools can work with the desk, also while a folder is not
+there yet, 1 when they cannot, and 2 for a wrong option.
+
+You can as well write the file by hand and then run `init`, which makes the
+folders that it names, the desk's root included. The projects that the file
+lists are yours to make.
+
+## An example
+
+```json
+{
+  "version": 1,
+  "root": "~/Desk",
+  "drafts": { "folder": "drafts" },
+  "inbox": { "folder": "inbox", "audience": "restricted" },
+  "trash": { "folder": ".trash" },
+  "form": { "kept": ["docs", "data", "assets"], "other": ["README.md"] },
+  "areas": [
+    { "name": "Projects", "projects": [{ "name": "Acme", "audience": "shared" }] },
+    {
+      "name": "Home",
+      "audience": "restricted",
+      "projects": [
+        { "name": "Garden", "audience": "private", "form": { "kept": ["plans"] } },
+        { "name": "Archive", "form": "free" }
+      ]
+    }
+  ]
+}
+```
+
+It describes a tree such as this one:
+
+```text
+~/Desk
+├── AGENTS.md         what holds for the whole desk
+├── drafts/           the drafts of jobs that no single project owns
+├── inbox/            incoming files, in a folder per source
+├── Projects/
+│   ├── Acme/         may be shown to the people who work on it
+│   │   ├── AGENTS.md what differs in this project
+│   │   ├── drafts/   the drafts of its jobs
+│   │   └── docs/     a kept folder
+│   └── Beta/         needs no entry: private, like its area
+└── Home/             closed to every harness that is not given it
+    ├── Garden/       open to every agent all the same
+    └── Archive/      closed, and in a form of its own
+```
+
+## The keys
+
+| Key                | Type             | Meaning                                                                           |
+| ------------------ | ---------------- | --------------------------------------------------------------------------------- |
+| `$schema`          | text             | for your editor; no tool reads it                                                 |
+| `version`          | number, required | the version of the format, `1`                                                    |
+| `root`             | path, required   | the desk's folder: absolute, or with `~/` in front for the home directory         |
+| `drafts.folder`    | name, required   | the folder that holds the drafts, at the root and in each project                 |
+| `drafts.audience`  | audience         | who may see the drafts at the root                                                |
+| `inbox.folder`     | name, required   | the folder at the root where incoming files wait                                  |
+| `inbox.audience`   | audience         | who may see the inbox                                                             |
+| `trash.folder`     | name, required   | the folder that holds discarded items, at the root, in the inbox and in a project |
+| `guide`            | name             | the file whose instructions hold where it lies; `AGENTS.md` unless given          |
+| `form`             | form             | what a project holds                                                              |
+| `areas`            | list, required   | the folders at the root that group projects                                       |
+| `areas[].name`     | name, required   | the area's folder                                                                 |
+| `areas[].audience` | audience         | who may see its projects, where a project has no mark of its own                  |
+| `areas[].form`     | form             | what differs from the desk's form in this area                                    |
+| `areas[].projects` | list             | the projects that differ from their area; no other needs an entry                 |
+
+An entry of `projects` has the `name` of the project's folder, and what differs
+there: an `audience`, a `form`, or both.
+
+A key that is not in the table makes the file invalid, since a misspelt one
+would otherwise do nothing without a word. So does a key that one object gives
+twice: a parser keeps the last alone, and the marks in the first of two
+`projects` lists would be lost.
+
+## Names
+
+A name is that of one folder or file, never a path. It holds no `/` and no
+control character, has no space at either end and at most 255 bytes, and is
+not `.agents`, where harnesses look for skills. That of a project starts with no
+dot, since the tools pass over such folders.
+
+The names at the root differ from each other, and so do those in a project,
+also where a file system would take two for one: `Docs` and `docs`, or two ways
+to write the same accent.
+
+## Who may see what
+
+| Audience     | Who may see it                                                         |
+| ------------ | ---------------------------------------------------------------------- |
+| `public`     | everyone; it may be published                                          |
+| `shared`     | those who work on the project as well, such as a team or a client      |
+| `private`    | the person and their agents, with the services that these work with    |
+| `restricted` | the person and the callers they name; it is sent to no further service |
+
+A project's own mark holds, else that of its area. The drafts at the root and
+the inbox have marks of their own. What has none is `private`.
+
+## What a project holds
+
+| Key        | Holds                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| `kept`     | the folders whose files stay; a file is promoted into one of them                                       |
+| `required` | which of the kept folders each project has to have, and the guide's name where each has to have a guide |
+| `other`    | further names that a project may hold, which no tool touches                                            |
+
+A list that an area or a project gives replaces the whole list that would hold
+there. One that it leaves out stays. A project whose `form` is `"free"` keeps a
+form of its own: no check reports what it lacks or holds.
+
+## What makes it invalid
+
+| Kind              | The file                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `not_text`        | is not UTF-8; a byte order mark in front of the text is passed over                          |
+| `not_json`        | is not valid JSON                                                                            |
+| `too_large`       | is larger than 256 KiB                                                                       |
+| `unknown_version` | has another version than `1`                                                                 |
+| `same_key`        | gives a key twice in one object                                                              |
+| `unknown_key`     | has a key that the table of keys does not                                                    |
+| `wrong_value`     | lacks a required key, or gives a key a value that it does not take                           |
+| `bad_name`        | has a name that breaks the rules above                                                       |
+| `same_name`       | has one name for two things at the root                                                      |
+| `bad_form`        | names two things of a project alike, or requires what is neither a kept folder nor the guide |
+| `root`            | has a root that is not absolute, or is no folder that is there                               |
+| `area_folder`     | has an area that is a link, or no folder                                                     |
+| `same_area`       | has two areas that are one folder                                                            |
+| `project_folder`  | lists a project that is not there, is a link, or is no folder                                |
+| `same_project`    | lists one folder as two projects                                                             |
+
+An area that is not there yet is fine: it has no projects. A project of the list
+has to be there. After it was renamed by hand, its entry has to be changed too:
+under the new name the project would take its area's audience, which may be a
+wider one.
+
+A tool refuses every call with `layout_error` while the file is missing, cannot
+be read or is invalid. `details.reason` says which: `missing`, `unreadable` or
+`invalid`. For an invalid one `details.problems` gives each kind with the area it
+is in. The refusal holds neither the name of a project nor any text of the file,
+since the caller may be one that must not know it.
+
+## Reading it from outside
+
+A guard, a hook or a script can judge a path by the same file:
+
+1. Put the home directory for a leading `~` in `root`, and take the real path of
+   the root and of the path in question. What does not lie below the root is not
+   on the desk.
+2. The first folder below the root is the drafts folder, the inbox, the trash or
+   an area. Anything else is nothing the tools touch.
+3. In an area, the next folder is the project. Its entry gives its audience,
+   else the area does, else it is `private`. A file, a link and a folder whose
+   name starts with a dot are no projects, and have the audience of the area.
+4. Tell folders apart by device and number, as `stat` gives them, and not by
+   name: on a volume that folds case, `Acme` and `ACME` are one project. An entry
+   holds for its folder also where that turns up in another area.
+5. Refuse where the tools do: when the file cannot be read or is invalid, and
+   when its version is one the reader does not know.
+
+The version is raised when an older reader would misread the file. A key that a
+later release adds does not raise it: an older release refuses a file that uses
+the key, so update every harness before you use it.

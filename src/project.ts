@@ -6,16 +6,18 @@ export const PROJECT = {
   name: "desk-tools",
   /** The command line the Hermes plugin calls. */
   cli: "desk-tools-cli",
+  /** The npm package, which a person runs the command line from with npx. */
+  npmPackage: "@craftsamo/desk-tools",
   /** Every tool ID starts with `<toolPrefix>_`. */
   toolPrefix: "desk",
   /** Every setting's environment variable is `<envPrefix>_<SETTING>`. */
   envPrefix: "DESK_TOOLS",
   /** The toolsets, in the order `all` lists them. */
-  toolsets: [] as readonly string[],
+  toolsets: ["work"] as readonly string[],
   /** The toolsets on when a setting names none. */
-  defaultToolsets: [] as readonly string[],
+  defaultToolsets: ["work"] as readonly string[],
   /** The package's own settings, which the tools themselves read: each snake_case name and its type, with bounds when it needs them. */
-  options: {} as Readonly<Record<string, OptionSpec>>,
+  options: { layout_file: "path", clearance: "text", open_places: "list" } as Readonly<Record<string, OptionSpec>>,
   /** The environment variables the tools read besides the settings, which Codex forwards to the server after them. */
-  toolVariables: [] as readonly string[],
+  toolVariables: ["XDG_CONFIG_HOME"] as readonly string[],
 } as const

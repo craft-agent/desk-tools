@@ -82,6 +82,7 @@ write class.
 | ---------------------------------- | ----------------------------------------------------------------------------- |
 | [Install](docs/install.md)         | every harness's install steps and what to know after installing               |
 | [Tools](docs/tools.md)             | every tool, by toolset, with what it does and its write class                 |
+| [Layout](docs/layout.md)           | the file that says what the desk is, with every key it takes                  |
 | [Settings](docs/settings.md)       | the settings, their flags and variables, and where each harness reads them    |
 | [Permissions](docs/permissions.md) | which calls each harness asks about, and grants for writes no one can approve |
 | [Development](docs/development.md) | adding a tool, declaring its options, and the repository's layout             |

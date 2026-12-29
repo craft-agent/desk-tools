@@ -22,6 +22,11 @@ commit its tag names:
 gh api repos/craft-agent/desk-tools/commits/v<version> --jq .sha
 ```
 
+## After installing
+
+The tools do nothing until a layout says where your desk is.
+[Making one](layout.md#making-one) shows the command that writes it.
+
 ## OpenCode
 
 OpenCode V2 takes the package and its options in `opencode.json`:

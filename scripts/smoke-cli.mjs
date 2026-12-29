@@ -1,8 +1,13 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { spawnSync } from "node:child_process"
+import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { PLUGIN_NAME } from "./package-name.mjs"
 
+const PACKAGE = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
 const CLI = fileURLToPath(new URL("../dist/cli.js", import.meta.url))
 const SERVER = fileURLToPath(new URL("../dist/mcp.js", import.meta.url))
 const EXIT_FAILED = 1
@@ -66,10 +71,27 @@ function rejectsConfirm() {
   console.log(`--confirm x exits ${EXIT_USAGE}: ${run.stderr.trim()}`)
 }
 
+/** The built command line tells a person a command that runs the release it was built as. */
+function namesItsReleaseInTheInitCommand() {
+  const folder = mkdtempSync(join(tmpdir(), "smoke-cli-"))
+  try {
+    const run = cli(["init", "--check", "--layout-file", join(folder, "layout.json")])
+    const command = `npx -y -p ${PACKAGE.name}@${PACKAGE.version} ${PLUGIN_NAME}-cli init`
+    expect(
+      run.status === EXIT_FAILED && run.stdout.includes(command),
+      `Expected exit ${EXIT_FAILED} and "${command}" for init --check, got ${run.status}: ${run.stdout}${run.stderr}`,
+    )
+    console.log(`init --check without a layout exits ${EXIT_FAILED} and names ${command}.`)
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+}
+
 try {
   await listsTheServersTools()
   rejectsAnUnknownTool()
   rejectsConfirm()
+  namesItsReleaseInTheInitCommand()
 } catch (error) {
   console.error(error)
   process.exit(1)

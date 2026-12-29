@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { annotations, selectTools } from "../core"
+import { INIT_COMMAND } from "../entry/person-command"
 import { PROJECT } from "../project"
 import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, type CliIo } from "./cli"
 import {
@@ -183,6 +184,18 @@ describe("run", () => {
     expect(run.code).toBe(EXIT_FAILED)
     expect(json(run).error.code).toBe("internal_error")
     expect(json(run).error.message).toContain("cancelled")
+  })
+})
+
+describe("init", () => {
+  test("reaches the command, which prints plain text", async () => {
+    const file = "/nowhere/layout.json"
+    const run = await cli(["init", "--check", "--layout-file", file], "", { profile: undefined })
+    expect(run).toEqual({
+      code: EXIT_FAILED,
+      stdout: `There is no layout at ${file}.\nTo make one, run:\n  ${INIT_COMMAND} --layout-file ${file}\n`,
+      stderr: "",
+    })
   })
 })
 
