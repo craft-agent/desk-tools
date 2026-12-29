@@ -1174,18 +1174,18 @@ These are first values, set before any tool was built. A change that finds one
 wrong changes it here first, with what was measured. A walk over 55,000 files
 took a little over a second on a laptop.
 
-| What                                                | Limit                                            |
-| --------------------------------------------------- | ------------------------------------------------ |
-| what a read walks in one call                       | 500,000 entries and 30 seconds                   |
-| what a write looks through, each time it is checked | 50,000 entries and 5 seconds                     |
-| the items of one write                              | 50, in a list of at most 2000 characters         |
-| the rows of a page                                  | 50, and 200 when asked for                       |
-| the levels of an item that `view` shows             | 2, and 8 when asked for                          |
-| the entries that `view` shows of them               | 200, in at most 64 KiB, with the number of all   |
-| the largest files that `view` names                 | 10                                               |
-| the paths of one kind that stand beside a result    | 50, in at most 16 KiB, with the number of all    |
-| the guides that come with a job's folder            | 32 KiB together; one that would pass it is named |
-| the layout file                                     | 256 KiB                                          |
+| What                                                | Limit                                                    |
+| --------------------------------------------------- | -------------------------------------------------------- |
+| what a read walks in one call                       | 500,000 entries and 30 seconds                           |
+| what a write looks through, each time it is checked | 50,000 entries and 5 seconds                             |
+| the items of one write                              | 50, in a list of at most 2000 characters                 |
+| the rows of a page                                  | 50, and 200 when asked for                               |
+| the levels of an item that `view` shows             | 2, and 8 when asked for                                  |
+| the entries that `view` shows of them               | 200, in at most 64 KiB, with the number of all           |
+| the largest files that `view` names                 | 10                                                       |
+| the paths of one kind that stand beside a result    | 50, in at most 16 KiB, with the number of all            |
+| the guides that come with a job's folder            | 32 KiB together, the nearest first; one past it is named |
+| the layout file                                     | 256 KiB                                                  |
 
 - **A write looks through less than a read**, because a prompt has 10 seconds to
   describe a call, and the call is checked again before it runs. One that would

@@ -25,6 +25,8 @@ export type LayoutArea = {
   path: string
   /** Whether the folder exists. */
   there: boolean
+  /** The folder's `folderId`, `undefined` where it is not there. */
+  id: string | undefined
   audience: Audience
   form: ProjectForm
   /** The projects the file names, by `folderId`, since two spellings can be one folder. */
@@ -160,7 +162,8 @@ export async function findAreas(
       seen.add(found.id)
     }
     const marks = await findMarks(path, area, at, marked, problems, signal)
-    result.push({ name, path, there: typeof found !== "string", audience, form, marks })
+    const id = typeof found === "string" ? undefined : found.id
+    result.push({ name, path, there: id !== undefined, id, audience, form, marks })
   }
   return { areas: result, problems }
 }
