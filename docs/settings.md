@@ -87,6 +87,10 @@ bounds. Where each harness reads them:
   `DESK_TOOLS_READ_ONLY`, holds for every profile that does not set it
   itself.
 
+  Give `clearance` and `open_places` in the settings of each profile, never in a
+  variable of such a gateway: what they open to one profile would be open to
+  every other that does not set them itself.
+
   This describes plugins that run inside the gateway, Hermes's default. With
   `plugins.isolation: host`, Hermes builds the environment of each profile's
   plugins itself: a secret set only in the gateway's environment can then
