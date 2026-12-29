@@ -683,8 +683,13 @@ and every entry point checks them the same way.
 - **What the layout says of a project belongs to its folder, not to a
   spelling.** The folder is found once and then known by its device and number.
   On a volume that folds case or normalizes letters, `Acme` and `ACME` are one
-  folder, and a comparison of names would miss that it is marked. Two entries
-  for one folder make the layout invalid.
+  folder, and a comparison of names would miss that it is marked. A mark also
+  holds where the folder is mounted into a second area. Two entries for one
+  folder make the layout invalid.
+- **A marked folder that a listing does not meet again under its name fails the
+  call as `stale`.** Something replaced or renamed it after the layout was read,
+  such as a program that syncs files. What lies in its place has no mark, and
+  would take the audience of its area without a word.
 - **An entry for a project that is not there makes it invalid too**, and so does
   one for a link. Somebody has renamed the folder: under its new name the
   project would take the audience of its area, which may be a wider one.
@@ -788,8 +793,8 @@ and every entry point checks them the same way.
   contract. That the inbox and the drafts at the root exist is no secret, so a
   path into one is refused as out of reach, whatever lies there.
 - **A result says where something was left out**: it names the area, the inbox
-  or the root, and nothing else, not even a count. Without that line a list
-  would read as the whole desk.
+  or the drafts at the root, and nothing else, not even a count. Without that
+  line a list would read as the whole desk.
 - **An item reaches a wider audience only when the call names it**, since the
   name of a file does not tell what the file gives away. The item says
   `wider_audience: "public"`, and the call is refused where that is missing or is

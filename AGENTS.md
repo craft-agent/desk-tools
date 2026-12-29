@@ -42,7 +42,7 @@ tagged `v<version>`; consumers pin a tag or the same npm version.
   caller may not see gets the answer of one that nobody has, word for word: no
   name, no count, no size and no error that differs, `layout_error` included.
   A result says only where something was left out: the area, the inbox or the
-  root.
+  drafts at the root.
 - **A mark belongs to a folder, not to a spelling.** A project is known by its
   device and number, since `Acme` and `ACME` can be one folder.
 - **No item reaches a wider audience unless the call names it.** What has no
