@@ -18,6 +18,16 @@ export function nameKey(name: string): string {
   return name.normalize("NFC").toLowerCase().toUpperCase().toLowerCase().normalize("NFC")
 }
 
+/** UTF-8 bytes sort as code points do, which the UTF-16 units of a string do not. */
+function byCodePoint(a: string, b: string): number {
+  return Buffer.compare(Buffer.from(a), Buffer.from(b))
+}
+
+/** The order names are listed in: by `nameKey`, then by spelling, so that no locale changes it. */
+export function compareNames(a: string, b: string): number {
+  return byCodePoint(nameKey(a), nameKey(b)) || byCodePoint(a, b)
+}
+
 /** Whether a name starts with a dot: the tools pass over such a folder in an area, so it is no project. */
 export function isDotName(name: string): boolean {
   return name.startsWith(".")

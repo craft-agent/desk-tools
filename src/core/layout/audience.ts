@@ -5,3 +5,8 @@ export type Audience = (typeof AUDIENCES)[number]
 
 /** What has no mark gets this one, so that leaving a mark out never widens who sees a place. */
 export const DEFAULT_AUDIENCE: Audience = "private"
+
+/** Whether a caller of this clearance sees what has this audience: the same one and every wider one. */
+export function withinClearance(audience: Audience, clearance: Audience): boolean {
+  return AUDIENCES.indexOf(audience) <= AUDIENCES.indexOf(clearance)
+}

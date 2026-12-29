@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test"
-import { isPlainName, nameKey } from "./names"
+import { compareNames, isPlainName, nameKey } from "./names"
+
+describe("compareNames", () => {
+  test("orders by nameKey, then by spelling, both by code point", () => {
+    const names = ["\u{1F600}", "acme", "Beta", "\uFF21", "ACME", "\u00e4", "z"]
+    expect(names.sort(compareNames)).toEqual(["ACME", "acme", "Beta", "z", "\u00e4", "\uFF21", "\u{1F600}"])
+  })
+})
 
 describe("isPlainName", () => {
   test("takes a name of one folder or file", () => {
