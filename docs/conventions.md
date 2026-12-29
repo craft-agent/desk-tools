@@ -807,3 +807,126 @@ and every entry point checks them the same way.
   included. So the skills teach an agent to look at the audience first, and the
   layout's public format lets a person's guards and a harness's permissions
   follow the same marks.
+
+## Moves
+
+- **A move is a rename on one volume.** It takes no longer for a large folder
+  than for a small one, keeps times and modes, and has no moment in which half
+  of a folder has arrived. An item whose destination or whose trash lies on
+  another volume is refused: a copy and a delete is neither quick, nor whole
+  when it is interrupted.
+- **Nothing is overwritten, and nothing is taken away unseen.** `node:fs` has no
+  rename that keeps what already has the new name, so each kind of item gets
+  there by a way of its own:
+  - A file gets its new name by a hard link, which fails where the name is
+    taken.
+  - A link is made anew at its new place, which fails where the name is taken. A
+    hard link to it would lead to its target on macOS.
+  - A folder is renamed once a look has found its new name free. Whatever
+    another process puts there between the look and the rename is safe all the
+    same: a rename replaces an empty folder, and fails on a file or on a folder
+    that holds something.
+  - What goes into a trash is renamed into an empty folder that the call has
+    just made for it.
+
+- **The old name of a file or a link is given up in the trash.** It is renamed
+  into a folder of its own there, with a record. It is removed once it has
+  proved to be what lay at the old name right before the move, by its device and
+  its number there, and only while the new name still holds the same. An editor
+  may have saved a new file under the old name in between: that one goes back to
+  where it lay, and the result names it. A discarded item proves itself the same
+  way and then stays. In a restore the old name lies in the trash already, and
+  is checked and removed there.
+- **What a volume refuses is found out before anything has left its place.**
+  Only making a hard link tells whether one can be made, and a restore needs one
+  too. So a file that is to be discarded or replaced, and one that takes
+  another's place, first get a second name, in the trash of where they lie.
+  Where that fails, as on a volume without hard links, the item has not moved,
+  and the call says why. No other way of moving stands in, since it would give
+  up a promise where nobody sees it.
+
+- **Two paths are two names only when their folders differ**, by device and
+  number. On a volume that folds case or normalizes letters, two spellings can
+  be one name, and taking the old one away would take the file with it. A move
+  within one folder is therefore refused.
+- **A step that fails takes back the ones before it.** A file that was to be
+  replaced returns from the trash when the new one does not arrive, and a new
+  name is taken back the way an old one is given up. Where that fails as well,
+  `errors` says where each file lies now.
+- **An interruption loses nothing.** At worst it leaves a file under two names,
+  one of them perhaps in the trash. A call that finds the very same file at the
+  destination, or a link with the same target, gives up the old name and counts
+  the item as moved.
+- **What a move leaves in the trash is told from a discard.** Its record says
+  that a move gave it up. While the file has a second name, by its number of
+  links, the entry is a leftover: a read reports it as one, and no restore takes
+  it. One file would otherwise come back under a second name, and a change to
+  one would change the other.
+- **Only a file is replaced, only by a file, and only the one that the check
+  found**, by its device and its number there. A folder that meets one of its
+  name is a taken name: a merge would mix what is kept with what was drafted,
+  and nobody could take the two apart again.
+- **A link is moved and never followed**, as an item and inside one: what it
+  leads to is not the item's. A relative link that leads out of its item no
+  longer leads where it did, so the prompt and the result name it.
+- **An item that git has tied to a place is refused**: one that holds a linked
+  worktree, and one that holds a `.git` with linked worktrees, at its top or
+  anywhere below. Each side keeps the path of the other, and neither finds it
+  after a move by hand. The refusal names the worktrees as git's own folder
+  lists them, and git moves or removes them first.
+- **The items of one call do not touch each other.** The same item twice, an
+  item inside another, two items for one name and a destination inside an item
+  are refused: what the second one does would depend on the first.
+- **Every item is checked before the first one moves**, and looked at again
+  right before its own move. One that fails on the way does not hold up the
+  others, since each was shown by itself. The result lists what moved, with
+  its old and its new path, and under `errors`, by path, what did not and why. A
+  call that moved nothing at all fails, with the code of the first error and all
+  of them in its `details`: an empty list would read as a success.
+- **What another process does in the same moment cannot be kept out
+  altogether.** `node:fs` has no call that works from a folder it holds open, so
+  a folder on the way can become a link between a look and the step after it.
+  Even then no name that is taken is overwritten.
+
+## The trash
+
+- **A discard is a move, and no tool deletes a file.** Only the command
+  `trash empty` does, which a person runs. It shows what goes, asks on a
+  terminal, and deletes what it showed and nothing that came later. Without a
+  terminal to ask on, as in a script or in most agents' shells, it deletes
+  nothing. Nothing leaves a trash because of its age, since nobody would be
+  told.
+- **Each project has a trash of its own, and so have the inbox and the root**,
+  the root for the drafts that lie there. An item goes into the trash of where
+  it came from, so a discard neither shows it to a wider audience nor takes it
+  off its volume. A project that is renamed takes its trash along, and so does
+  one that a person deletes by hand. A read shows them as one.
+- **A trash is no project, no source, no draft and no unknown entry.** The tools
+  for the trash alone list it and take from it. It is made with a `.gitignore`
+  that holds `*`, because a project can lie under git, where `git add` would
+  commit what was discarded. `git clean -x` still deletes it.
+- **The system's own trash is not used.** To read it back takes a right that
+  the program an agent runs in often lacks, such as Full Disk Access on macOS.
+  A machine without a desktop may have none, and what a restore needs would lie
+  in another program's format.
+- **Each discarded item lies in a folder of its own, with a record**: where it
+  lay, when it was discarded, its kind, its size and its number of files, and
+  whether it was replaced or given up by a move. By what, or where to, it does
+  not say: a path into another project would tell of it to those who may see
+  only this one. The item lies in a subfolder beside the record, so no file can
+  take the record's place by its name. The record is written before the item
+  moves. An interruption can then leave a record without an item, which a read
+  reports, and never an item whose place nobody knows.
+- **Where an item goes back to is read from its record, and the record is
+  checked as an argument is.** It gives the way from the project or the inbox
+  that the trash belongs to, so it still holds after a rename and leads nowhere
+  else. The trash at the root leads back into the drafts there alone. A trash is
+  a folder like any other, and whoever can write there could name any place.
+- **A restore puts an item back where it lay**, and makes a folder on the way
+  that is gone. A name that is taken is refused, unless a file lies there and
+  the item says to replace it. That file goes into the trash first, so a
+  replacement can be undone, and so can the undoing.
+- **A kept file reaches a trash only by being replaced.** What a person decided
+  to keep is not discarded by a tool in passing.
+- **A discard frees no space.** Its result says so and names the command that
+  does, or a person who clears a full disk waits for room that does not come.
