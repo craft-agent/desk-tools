@@ -152,6 +152,12 @@ form of its own: no check reports what it lacks or holds. The same is true where
 no `form` is given for a project, by itself, its area or the desk: nothing says
 then what belongs there.
 
+The tool `desk_layout_read` names what differs, with its method `check`: what a
+project has to have and lacks, and what it holds beside these names, the drafts
+folder, the trash and the guide. A kept folder that is not there is no finding
+unless it is required, and neither is what git keeps in a project that you have
+under git, such as `.git` and `.gitignore`.
+
 ## What makes it invalid
 
 | Kind              | The file                                                                                     |

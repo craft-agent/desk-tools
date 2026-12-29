@@ -189,7 +189,7 @@ describe("desk_layout_read", () => {
   test("is a read tool that describes every field it takes and gives", () => {
     expect([tool.id, tool.title, tool.toolset, tool.class]).toEqual([
       "desk_layout_read",
-      "Show the desk",
+      "Show and check the desk",
       "work",
       "read",
     ])
