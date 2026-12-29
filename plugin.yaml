@@ -35,6 +35,9 @@ config_schema:
   draft_idle_days:
     type: int
     description: "After how many days without a change a draft is flagged as idle, 1 to 3650; unset, none is."
+  inbox_wait_days:
+    type: int
+    description: "After how many days an inbox item is flagged as waiting too long, 1 to 3650; unset, none is."
   tools:
     type: list
     description: Single tools to add by id, whatever their toolset.

@@ -1,5 +1,8 @@
 import type { OptionSpec } from "./core"
 
+/** A number of days after which something is flagged. */
+const FLAG_AFTER_DAYS: OptionSpec = { type: "number", integer: true, min: 1, max: 3650 }
+
 /** What makes this package itself; a project made from the starter sets these once (the setup script does). */
 export const PROJECT = {
   /** The plugin, MCP server and program name. */
@@ -21,7 +24,8 @@ export const PROJECT = {
     layout_file: "path",
     clearance: "text",
     open_places: "list",
-    draft_idle_days: { type: "number", integer: true, min: 1, max: 3650 },
+    draft_idle_days: FLAG_AFTER_DAYS,
+    inbox_wait_days: FLAG_AFTER_DAYS,
   } as Readonly<Record<string, OptionSpec>>,
   /** The environment variables the tools read besides the settings, which Codex forwards to the server after them. */
   toolVariables: ["XDG_CONFIG_HOME"] as readonly string[],

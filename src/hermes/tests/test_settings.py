@@ -66,7 +66,13 @@ class OptionFlagsTest(unittest.TestCase):
         days = {"type": "number", "integer": True, "min": 1, "max": 3650}
         self.assertEqual(
             project.OPTIONS,
-            {"layout_file": "path", "clearance": "text", "open_places": "list", "draft_idle_days": days},
+            {
+                "layout_file": "path",
+                "clearance": "text",
+                "open_places": "list",
+                "draft_idle_days": days,
+                "inbox_wait_days": days,
+            },
         )
 
     def test_each_kind_becomes_a_flag(self) -> None:
