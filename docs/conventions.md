@@ -1010,6 +1010,7 @@ and every entry point checks them the same way.
   | `details.reason`    | Code               | Means                                                                                          |
   | ------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
   | `unknown_project`   | `not_found`        | no project of that name is there, or the caller may not see it                                 |
+  | `unknown_source`    | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`                 |
   | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                    |
   | `unknown_item`      | `not_found`        | nothing lies at a path that the caller may look at                                             |
   | `unreadable`        | `forbidden`        | something that the system does not let the tools look at                                       |

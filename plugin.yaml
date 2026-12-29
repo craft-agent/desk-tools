@@ -8,6 +8,7 @@ provides_tools:
   - desk_grant_create
   - desk_grant_read
   - desk_grant_revoke
+  - desk_inbox_read
   - desk_layout_read
 provides_hooks:
   - pre_tool_call

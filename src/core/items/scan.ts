@@ -11,6 +11,8 @@ export type ItemFolder<T> = { path: string; entries: () => Promise<T[] | "unread
 /** The items of some folders with their measures, and what could not be read in and above them. */
 type Scan<T> = {
   found: { entry: T; measured: Measure }[]
+  /** The paths of the folders that hold no entry. */
+  empty: string[]
   unread: string[]
   unreadTotal: number
   /** The budget was spent with entries still to look at, which are in no number. */
@@ -50,10 +52,11 @@ export async function scanItems<T extends ItemPlace>(
   signal: AbortSignal | undefined,
 ): Promise<Scan<T>> {
   const budget = walkBudget(READ_LIMITS)
-  const scan: Scan<T> = { found: [], unread: [], unreadTotal: 0, stopped: false }
+  const scan: Scan<T> = { found: [], empty: [], unread: [], unreadTotal: 0, stopped: false }
   for (const [at, folder] of folders.entries()) {
     const entries = await folder.entries()
     let unknown = entries === "unread"
+    if (entries !== "unread" && entries.length === 0) scan.empty.push(folder.path)
     for (const entry of entries === "unread" ? [] : entries) {
       scan.stopped = isSpent(budget)
       if (scan.stopped) break
