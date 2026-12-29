@@ -24,6 +24,12 @@ config_schema:
   layout_file:
     type: str
     description: The layout file, which says what the desk is; default under the user's configuration directory.
+  clearance:
+    type: str
+    description: "The narrowest audience this profile sees: public, shared, private or restricted. Defaults to private."
+  open_places:
+    type: list
+    description: "What is open beyond the clearance: areas, projects, the inbox or the drafts at the root, by their paths from the desk's root."
   tools:
     type: list
     description: Single tools to add by id, whatever their toolset.

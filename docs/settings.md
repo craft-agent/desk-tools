@@ -3,19 +3,21 @@
 Every entry point takes the same settings. A flag wins over its environment
 variable, and an option or setting wins over the variable too.
 
-| Setting           | Flag              | Variable                   | Meaning                                                                                                                                                  |
-| ----------------- | ----------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `toolsets`        | `--toolsets`      | `DESK_TOOLS_TOOLSETS`      | the toolsets that are on, or `all`; default those `src/project.ts` names                                                                                 |
-| `read_only`       | `--read-only`     | `DESK_TOOLS_READ_ONLY`     | registers no tool that writes; wins over every other setting                                                                                             |
-| `unattended`      | `--unattended`    | `DESK_TOOLS_UNATTENDED`    | no person can answer: a write runs only under a grant that covers it; off by default                                                                     |
-| `grants_dir`      | `--grants-dir`    | `DESK_TOOLS_GRANTS_DIR`    | where grants and their use are kept; default `$XDG_STATE_HOME/desk-tools/grants`, else `~/.local/state/desk-tools/grants`                                |
-| `layout_file`     | `--layout-file`   | `DESK_TOOLS_LAYOUT_FILE`   | the [layout](layout.md), the file that says what the desk is; default `$XDG_CONFIG_HOME/desk-tools/layout.json`, else `~/.config/desk-tools/layout.json` |
-| `tools`           | `--tools`         | `DESK_TOOLS_TOOLS`         | single tools to add by ID, whatever their toolset                                                                                                        |
-| `exclude_tools`   | `--exclude-tools` | `DESK_TOOLS_EXCLUDE_TOOLS` | single tools to remove by ID; wins over `tools` and `toolsets`                                                                                           |
-| `confirm`         | `--confirm`       | `DESK_TOOLS_CONFIRM`       | MCP server only: `harness` (default) or `elicitation`, as the conventions say                                                                            |
-| `language`        | `--language`      | `DESK_TOOLS_LANGUAGE`      | native plugins only: the approval prompt's language, such as `ja`                                                                                        |
-| `emoji`           | —                 | —                          | Hermes only: the emoji shown beside each toolset, by toolset name (`""` for none)                                                                        |
-| `require_plugins` | —                 | —                          | Hermes only: the plugins that must be loaded; while one is not, every write is refused before it is approved                                             |
+| Setting           | Flag              | Variable                   | Meaning                                                                                                                                                                                                               |
+| ----------------- | ----------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toolsets`        | `--toolsets`      | `DESK_TOOLS_TOOLSETS`      | the toolsets that are on, or `all`; default those `src/project.ts` names                                                                                                                                              |
+| `read_only`       | `--read-only`     | `DESK_TOOLS_READ_ONLY`     | registers no tool that writes; wins over every other setting                                                                                                                                                          |
+| `unattended`      | `--unattended`    | `DESK_TOOLS_UNATTENDED`    | no person can answer: a write runs only under a grant that covers it; off by default                                                                                                                                  |
+| `grants_dir`      | `--grants-dir`    | `DESK_TOOLS_GRANTS_DIR`    | where grants and their use are kept; default `$XDG_STATE_HOME/desk-tools/grants`, else `~/.local/state/desk-tools/grants`                                                                                             |
+| `layout_file`     | `--layout-file`   | `DESK_TOOLS_LAYOUT_FILE`   | the [layout](layout.md), the file that says what the desk is; default `$XDG_CONFIG_HOME/desk-tools/layout.json`, else `~/.config/desk-tools/layout.json`                                                              |
+| `clearance`       | `--clearance`     | `DESK_TOOLS_CLEARANCE`     | the narrowest [audience](layout.md#who-may-see-what) this harness sees: `public`, `shared`, `private` (default) or `restricted`                                                                                       |
+| `open_places`     | `--open-places`   | `DESK_TOOLS_OPEN_PLACES`   | what is open to this harness beyond its `clearance`, each by its path from the desk's root: an area with every project in it, a project such as `Projects/Acme`, the inbox or the drafts at the root; none by default |
+| `tools`           | `--tools`         | `DESK_TOOLS_TOOLS`         | single tools to add by ID, whatever their toolset                                                                                                                                                                     |
+| `exclude_tools`   | `--exclude-tools` | `DESK_TOOLS_EXCLUDE_TOOLS` | single tools to remove by ID; wins over `tools` and `toolsets`                                                                                                                                                        |
+| `confirm`         | `--confirm`       | `DESK_TOOLS_CONFIRM`       | MCP server only: `harness` (default) or `elicitation`, as the conventions say                                                                                                                                         |
+| `language`        | `--language`      | `DESK_TOOLS_LANGUAGE`      | native plugins only: the approval prompt's language, such as `ja`                                                                                                                                                     |
+| `emoji`           | —                 | —                          | Hermes only: the emoji shown beside each toolset, by toolset name (`""` for none)                                                                                                                                     |
+| `require_plugins` | —                 | —                          | Hermes only: the plugins that must be loaded; while one is not, every write is refused before it is approved                                                                                                          |
 
 `DESK_TOOLS_GRANT_KEY` is a variable only, never a flag or a plugin
 option. Use at least 32 characters, for example from `openssl rand -hex 32`,
@@ -27,7 +29,11 @@ A flag that is on or off, such as `--read-only`, means `true` alone;
 `--read-only=false` turns off what the variable turns on. After the `=` it
 takes `true`, `false`, `1` or `0`, as the variable does.
 
-Lists are comma-separated in a flag or a variable. A package's own settings,
+Lists are comma-separated in a flag or a variable, and Hermes hands them over
+the same way. A path of `open_places` that holds a comma can therefore be given
+as an OpenCode option alone.
+
+A package's own settings,
 listed in `options` in `src/project.ts`, take a row each here and are read the
 same way. A `path` is trimmed; `~` and `~/…` (also with the platform separator)
 stand for the home directory (`HOME` when it is absolute, else the account's).
