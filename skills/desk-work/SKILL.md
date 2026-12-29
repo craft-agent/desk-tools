@@ -1,6 +1,6 @@
 ---
 name: desk-work
-description: 'Use when work has to find its place on the person''s desk, the folder tree their agents share: at the start of a job that makes files, which projects there are, where a project''s folder lies and what may lie in it, where a job''s files go, and who may see a project before its name or its contents go into an issue, a commit, a message or another service ("where does this belong?", "which projects do I have?", "where is the folder of …?", "may I mention this project?", "which drafts are there?", "what waits in the inbox?", どこに置けばいい, プロジェクトの一覧, プロジェクトのフォルダ, 下書きはどこ, 下書きの一覧, 古い下書き, 作業を始める, 作業フォルダを作って, 受信箱に何が届いているか, 溜まっている受信ファイル, 公開していい案件か, 誰に見せていい). Covers how a desk is laid out, drafts against what is kept, the four audiences, and what to do when something is left out or the layout is refused. Not for reading or changing what a kept file holds, for repositories, or for making or changing the layout, which a person does.'
+description: 'Use when work has to find its place on the person''s desk, the folder tree their agents share: at the start of a job that makes files, which projects there are, where a project''s folder lies and what may lie in it, where a job''s files go, and who may see a project before its name or its contents go into an issue, a commit, a message or another service ("where does this belong?", "which projects do I have?", "where is the folder of …?", "may I mention this project?", "which drafts are there?", "what waits in the inbox?", "is the desk in order?", どこに置けばいい, プロジェクトの一覧, プロジェクトのフォルダ, 下書きはどこ, 下書きの一覧, 古い下書き, 作業を始める, 作業フォルダを作って, 受信箱に何が届いているか, 溜まっている受信ファイル, 公開していい案件か, 誰に見せていい, デスクを点検して). Covers how a desk is laid out, drafts against what is kept, the four audiences, and what to do when something is left out or the layout is refused. Not for reading or changing what a kept file holds, for repositories, or for making or changing the layout, which a person does.'
 metadata:
   toolset: work
 ---
@@ -10,12 +10,12 @@ metadata:
 A desk is one folder tree on the person's machine that all of their agents
 share. One file, the layout, says what it is made of.
 
-| Tool                | Does                                                                          | Writes |
-| ------------------- | ----------------------------------------------------------------------------- | ------ |
-| `desk_layout_read`  | shows the desk: its areas, projects and folders, and who may see each of them | no     |
-| `desk_draft_ensure` | opens the draft of a job and hands over the instructions that hold there      | yes    |
-| `desk_draft_read`   | lists the drafts with their age and size, and looks inside one                | no     |
-| `desk_inbox_read`   | lists what waits in the inbox by source and age, and looks inside one item    | no     |
+| Tool                | Does                                                                         | Writes |
+| ------------------- | ---------------------------------------------------------------------------- | ------ |
+| `desk_layout_read`  | shows the desk and who may see what on it, and checks whether it is in order | no     |
+| `desk_draft_ensure` | opens the draft of a job and hands over the instructions that hold there     | yes    |
+| `desk_draft_read`   | lists the drafts with their age and size, and looks inside one               | no     |
+| `desk_inbox_read`   | lists what waits in the inbox by source and age, and looks inside one item   | no     |
 
 ## Starting a job
 
@@ -79,6 +79,21 @@ the area in front: `Projects/Acme`.
   - `unreadable`: nobody could look. Tell the person before you work there.
 
 Never guess a path, and never use a project the call did not give.
+
+## Whether the desk is in order
+
+`desk_layout_read` with `{"method":"check"}` names what has slipped, for every
+project you may see or for the one in `project`. It changes nothing.
+
+- `places` has an entry for each project where something is to be put right: what
+  it lacks (`missing`), what the layout does not know there (`unknown`), and what
+  is no folder and should be one (`no_folder`). `fixes` says for each kind what
+  puts it right.
+- **A finding is a hint.** Look at the place before you act on it, and put
+  nothing right that the person has not agreed to.
+- `free` names the projects that keep a form of their own, which are not checked.
+- Where `unread` or `left_out` names something, say so to the person: of what lies
+  there nothing is known, also not that it is in order.
 
 ## Where a job's files go
 
