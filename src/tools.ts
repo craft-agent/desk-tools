@@ -1,4 +1,5 @@
 import type { ToolSpec } from "./core"
+import { draftEnsureTool } from "./core/drafts/ensure"
 import { draftReadTool } from "./core/drafts/read"
 import { inboxReadTool } from "./core/inbox/read"
 import { layoutReadTool } from "./core/layout"
@@ -9,4 +10,5 @@ export const ALL_TOOLS: ToolSpec[] = [
   layoutReadTool(INIT_COMMAND),
   draftReadTool(INIT_COMMAND),
   inboxReadTool(INIT_COMMAND),
+  draftEnsureTool(INIT_COMMAND),
 ]

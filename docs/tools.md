@@ -9,11 +9,12 @@ registers.
 
 On by default. What an agent needs to do a job on the desk.
 
-| Tool               | What it does                                                                                                                                                                                                                                                               | Class |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `desk_layout_read` | show the desk as its [layout](layout.md) says it: the root, the areas and all projects this harness may see, who may see each, whether a place has a guide, and where something was left out (`view`)                                                                      | read  |
-| `desk_draft_read`  | list the drafts in projects and at the root with their age, size and number of files, filtered, sorted and in pages (`list`), and look inside one: its tree, its largest files, the files in it that harnesses take for instructions, and what a move would break (`view`) | read  |
-| `desk_inbox_read`  | list what waits in the inbox with its source, the days it has waited, its size and number of files, filtered, sorted and in pages, with the totals of each source (`list`), and look inside one item as inside a draft (`view`)                                            | read  |
+| Tool                | What it does                                                                                                                                                                                                                                                               | Class             |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `desk_layout_read`  | show the desk as its [layout](layout.md) says it: the root, the areas and all projects this harness may see, who may see each, whether a place has a guide, and where something was left out (`view`)                                                                      | read              |
+| `desk_draft_ensure` | open the draft of a job, a folder of its own in the drafts of its project or at the root: use the one that is there, whatever day it started, or make it; the result hands over the guides that hold there and says who may see the place                                  | idempotent change |
+| `desk_draft_read`   | list the drafts in projects and at the root with their age, size and number of files, filtered, sorted and in pages (`list`), and look inside one: its tree, its largest files, the files in it that harnesses take for instructions, and what a move would break (`view`) | read              |
+| `desk_inbox_read`   | list what waits in the inbox with its source, the days it has waited, its size and number of files, filtered, sorted and in pages, with the totals of each source (`list`), and look inside one item as inside a draft (`view`)                                            | read              |
 
 ## Grants (`grants`)
 
