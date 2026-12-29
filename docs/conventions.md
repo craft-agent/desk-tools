@@ -796,7 +796,10 @@ and every entry point checks them the same way.
 
   What is kept is read with the harness's own tools, under the permissions a
   person gave them. The last row is there so that a stray folder can be
-  cleared with the same prompt and the same way back as a draft.
+  cleared with the same prompt and the same way back as a draft. What git keeps
+  in a project that somebody has under git is no such entry, and no tool takes
+  it: `.git`, `.gitignore`, `.gitattributes` and `.gitmodules`. A project
+  without its `.git` has lost its history.
 
 - **Any other path is refused as `forbidden`, in the same words whatever is
   there**: a folder at the root that the layout does not name, the inside of a
