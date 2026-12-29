@@ -67,7 +67,8 @@ the area in front: `Projects/Acme`.
   A kept folder that is neither there nor required is no mistake: a project
   starts without it.
 - A project has a `form` beside it only where it differs from its area's. With
-  `free` it keeps one of its own making: follow what is there.
+  `free`, there or in the area's, the layout does not say what belongs there:
+  follow what is there.
 - `guide` says what a place holds under the name that `guide_file` gives:
   - `there`: instructions of its own. Read them before you work there, unless
     `desk_draft_ensure` has handed them over. In a project the root's, its

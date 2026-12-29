@@ -148,7 +148,9 @@ the inbox have marks of their own. What has none is `private`.
 
 A list that an area or a project gives replaces the whole list that would hold
 there. One that it leaves out stays. A project whose `form` is `"free"` keeps a
-form of its own: no check reports what it lacks or holds.
+form of its own: no check reports what it lacks or holds. The same is true where
+no `form` is given for a project, by itself, its area or the desk: nothing says
+then what belongs there.
 
 ## What makes it invalid
 

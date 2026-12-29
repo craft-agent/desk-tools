@@ -86,7 +86,7 @@ function head(root: string) {
 
 /** An area with no mark, no form and no guide, but for its projects. */
 function bare(name: string) {
-  return { name, audience: "private", guide: "none", form: { kept: [], required: [], other: [] } }
+  return { name, audience: "private", guide: "none", form: { kept: [], required: [], other: [], free: true } }
 }
 
 describe("desk_layout_read", () => {

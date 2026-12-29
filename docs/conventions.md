@@ -772,9 +772,11 @@ and every entry point checks them the same way.
   caller may be one that must not know them. The error of a JSON parser is no
   exception: it can quote the text around the mistake. The command
   `init --check` shows the person all of it, on a terminal alone.
-- **What a project needs can differ by area**, and the layout can let a
-  project keep a form of its own. A rule without exceptions would be switched
-  off for the sake of one folder.
+- **What a project needs can differ by area**, and the layout can let a project
+  keep a form of its own. A rule without exceptions would be switched off for
+  the sake of one folder. A project that no form is given for counts as one with
+  its own: nothing is named as kept then, and all it holds would look out of
+  place and could be let go as a stray entry.
 - **The format is public.** It is documented and carries a version, because a
   person's own guards and scripts have to judge a path by the same file. A
   change that an older reader would misread raises the version.

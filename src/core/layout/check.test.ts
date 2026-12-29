@@ -96,6 +96,17 @@ describe("checkLayout forms", () => {
     expect(places({ form: { required: ["README.md"], other: ["README.md"] } })).toEqual(["bad_form form"])
   })
 
+  test("holds nothing against a project that no form is given for, and what is given against the rest", () => {
+    const projects = [{ name: "Garden" }, { name: "Shed", form: { other: ["notes"] } }]
+    const areas = [
+      { name: "Home", projects },
+      { name: "Work", form: { kept: ["docs"] }, projects: [{ name: "Acme" }] },
+    ]
+    const [home, work] = checkLayout(file({ areas })).areas
+    expect([home!.form.free, ...home!.projects.map(({ form }) => form.free)]).toEqual([true, true, false])
+    expect([work!.form.free, work!.projects[0]!.form.free]).toEqual([false, false])
+  })
+
   test("does not judge again what a free project or one without a form inherits", () => {
     const projects = [{ name: "Garden", form: "free" }, { name: "Archive" }]
     expect(places({ form: { required: ["docs"] }, areas: [{ name: "Home", projects }] })).toEqual(["bad_form form"])

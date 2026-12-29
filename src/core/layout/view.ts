@@ -28,7 +28,7 @@ const projectSchema = z.object({
   form: z
     .object({
       ...formShape,
-      free: z.boolean().describe("Whether the project keeps a form of its own, which it is not checked against."),
+      free: z.boolean().describe("Whether the project keeps a form of its own, so that nothing is held against it."),
     })
     .optional()
     .describe("The project's form, there only where it differs from its area's."),
@@ -38,7 +38,15 @@ const areaSchema = z.object({
   name: z.string().describe("The area's folder at the desk's root."),
   audience: audienceSchema.describe("Who may see what lies in the area; a project without a mark of its own takes it."),
   guide: guideSchema,
-  form: z.object(formShape).describe("What a project of the area holds, where the project has no form of its own."),
+  form: z
+    .object({
+      ...formShape,
+      free: z
+        .literal(true)
+        .optional()
+        .describe("The layout gives no form here, so it says nothing of what these projects hold."),
+    })
+    .describe("What a project of the area holds, where the project has no form of its own."),
   projects: z.array(projectSchema).describe("The projects of the area that this harness may see, sorted by name."),
   unreadable: z
     .literal(true)
@@ -106,7 +114,7 @@ async function areaView(desk: Desk, { area, projects, unreadable }: ShownArea, s
     name: area.name,
     audience: area.audience,
     guide: await guideState(desk, area.path, signal),
-    form: formLists(area.form),
+    form: { ...formLists(area.form), ...(area.form.free && { free: true as const }) },
     projects: await Promise.all(projects.map((project) => projectView(desk, area, project, signal))),
     ...(unreadable && { unreadable: true as const }),
   }
