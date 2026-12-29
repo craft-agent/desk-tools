@@ -646,6 +646,10 @@ and every entry point checks them the same way.
   entry of a drafts folder with another name is listed all the same and
   marked, and so is an inbox entry that lies in no source's folder: what a
   list leaves out is taken for gone.
+- **A name stands for one job.** The same name gives the same draft on every
+  day, so a call that is repeated makes no second one, and every agent of a job
+  comes to one place. Another job takes another name, also when it is much like
+  the first.
 - **A draft lies in the project that owns the job**, or at the desk's root
   when no single project does. It never lies in a kept folder or in a
   repository, where it would be taken for something that stays.
@@ -1007,24 +1011,24 @@ and every entry point checks them the same way.
   nothing else tells whether a volume makes them. A refusal names nothing that
   the caller may not see. Its `details.reason` says why, for a caller to act on:
 
-  | `details.reason`    | Code               | Means                                                                                          |
-  | ------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
-  | `unknown_project`   | `not_found`        | no project of that name is there, or the caller may not see it                                 |
-  | `unknown_source`    | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`                 |
-  | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                    |
-  | `unknown_item`      | `not_found`        | nothing lies at a path that the caller may look at                                             |
-  | `unreadable`        | `forbidden`        | something that the system does not let the tools look at                                       |
-  | `not_writable`      | `forbidden`        | a folder that the move would change may not be written                                         |
-  | `wider_audience`    | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it        |
-  | `taken`             | `invalid_argument` | the name at the destination is taken, by neither the item itself nor a file it says to replace |
-  | `instruction_files` | `invalid_argument` | an item holds files harnesses take for instructions, in `details.files`, and does not say so   |
-  | `overlap`           | `invalid_argument` | two items touch each other, or an item and its destination do                                  |
-  | `other_volume`      | `invalid_argument` | the item, its destination and its trash do not lie on one volume                               |
-  | `no_hard_links`     | `invalid_argument` | the volume makes no hard link to the file, which a move without overwriting needs              |
-  | `linked_worktree`   | `invalid_argument` | git has tied the item to its place by the worktrees in `details.worktrees`                     |
-  | `too_many`          | `invalid_argument` | the list of items is longer than a person can read in the prompt                               |
-  | `too_large`         | `invalid_argument` | the items hold more entries than a write looks through                                         |
-  | `ambiguous`         | `invalid_argument` | several projects have the name, listed in `details.projects`                                   |
+  | `details.reason`    | Code               | Means                                                                                        |
+  | ------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
+  | `unknown_project`   | `not_found`        | no project of that name is there, or the caller may not see it                               |
+  | `unknown_source`    | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`               |
+  | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                  |
+  | `unknown_item`      | `not_found`        | nothing lies at a path that the caller may look at                                           |
+  | `unreadable`        | `forbidden`        | something that the system does not let the tools look at                                     |
+  | `not_writable`      | `forbidden`        | a folder that the call would change may not be written                                       |
+  | `wider_audience`    | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it      |
+  | `taken`             | `invalid_argument` | the name at a destination, or of a draft to open, is taken by something else                 |
+  | `instruction_files` | `invalid_argument` | an item holds files harnesses take for instructions, in `details.files`, and does not say so |
+  | `overlap`           | `invalid_argument` | two items touch each other, or an item and its destination do                                |
+  | `other_volume`      | `invalid_argument` | the item, its destination and its trash do not lie on one volume                             |
+  | `no_hard_links`     | `invalid_argument` | the volume makes no hard link to the file, which a move without overwriting needs            |
+  | `linked_worktree`   | `invalid_argument` | git has tied the item to its place by the worktrees in `details.worktrees`                   |
+  | `too_many`          | `invalid_argument` | the list of items is longer than a person can read in the prompt                             |
+  | `too_large`         | `invalid_argument` | the items hold more entries than a write looks through                                       |
+  | `ambiguous`         | `invalid_argument` | several projects have the name, listed in `details.projects`                                 |
 
 - **A grant can say what a move may do.** One that names targets never covers a
   call whose target is `*`, and one for any target would allow everything. So

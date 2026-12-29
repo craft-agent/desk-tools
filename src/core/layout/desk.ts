@@ -89,6 +89,11 @@ async function readProjects(area: LayoutArea, marks: Marks, signal: AbortSignal 
   return projects.sort((a, b) => compareNames(a.name, b.name))
 }
 
+/** The failure of a call whose desk is no longer what it looked at. */
+export function deskChanged(): ToolError {
+  return new ToolError("stale", "The desk changed while it was read. Call again.")
+}
+
 /**
  * Fails when a folder that the layout marked is not among the area's projects
  * under the name its entry gives: what stands at that name would take the
@@ -98,7 +103,7 @@ function checkMarksMet(area: LayoutArea, projects: readonly Project[]): void {
   const met = [...area.marks].every(([marked, { name }]) =>
     projects.some((project) => project.id === marked && nameKey(project.name) === nameKey(name)),
   )
-  if (!met) throw new ToolError("stale", "The desk changed while it was read. Call again.")
+  if (!met) throw deskChanged()
 }
 
 async function areaProjects(
