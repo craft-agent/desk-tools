@@ -22,6 +22,9 @@ Where a write is asked about, and where it is not:
 - **OpenCode** grants any action no rule names, so a write runs unasked unless
   a rule asks for it: add the `desk_*` rule shown under
   [OpenCode](install.md#opencode).
+- **Claude Code** asks before every call of an administrative tool, whatever a
+  permission mode or an allow rule says, and offers no answer that lasts. The
+  [conventions](conventions.md#write-classes) list the classes.
 - **Codex** asks before every write because of the plugin's approval mode.
   Under `codex exec` it refuses with "MCP tool call requires approval, but
   approval policy is never". For bounded jobs, see
@@ -75,7 +78,9 @@ What lets a write reach the package when no one can answer:
   names the tool (`"permission": { "desk_draft_ensure": "allow" }`) or the
   run starts with `--auto`.
 - **Claude Code** `claude -p` needs the tool in `--allowedTools`, as
-  `mcp__plugin_desk-tools_desk-tools__desk_draft_ensure`.
+  `mcp__plugin_desk-tools_desk-tools__desk_draft_ensure`. It denies an
+  administrative tool even then, since nobody can answer its prompt, so a grant
+  for one is of use in another harness only.
 - **Codex** `codex exec` needs `approval_mode = "approve"` for that tool under
   the plugin's MCP server in `config.toml`
   (`[mcp_servers.<server>.tools.<tool>]`), since the plugin's default asks
