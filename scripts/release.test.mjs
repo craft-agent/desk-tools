@@ -118,6 +118,7 @@ describe("MCP configurations", () => {
   test("src/project.ts gives the program the names package.json does", () => {
     expect(PROJECT.name).toBe(PLUGIN_NAME)
     expect(PROJECT.cli).toBe(CLI_NAME)
+    expect(PROJECT.npmPackage).toBe(pkg.name)
   })
 
   test("every tool variable is a variable name, listed once and not a setting's", () => {

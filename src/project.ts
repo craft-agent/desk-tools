@@ -6,6 +6,8 @@ export const PROJECT = {
   name: "desk-tools",
   /** The command line the Hermes plugin calls. */
   cli: "desk-tools-cli",
+  /** The npm package, which a person runs the command line from with npx. */
+  npmPackage: "@craftsamo/desk-tools",
   /** Every tool ID starts with `<toolPrefix>_`. */
   toolPrefix: "desk",
   /** Every setting's environment variable is `<envPrefix>_<SETTING>`. */

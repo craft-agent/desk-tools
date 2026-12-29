@@ -10,7 +10,7 @@ import {
   type Toolsets,
 } from "../core"
 import { PROJECT } from "../project"
-import { homeOf, withLayoutFile, type Environment } from "./layout-file"
+import { LAYOUT_FILE_OPTION, homeOf, withLayoutFile, type Environment } from "./layout-file"
 import { PROJECT_PROFILE, type EntryProfile } from "./profile"
 
 /** Who asks the person before an administrative tool acts: the harness, or the tool through the client's form. */
@@ -377,6 +377,28 @@ export function parseTargetSettings(
     options: withLayoutFile(optionsFrom(flags, env, profile), env, profile),
     grants: grantsFromText(flags, env, profile),
   }
+}
+
+/**
+ * Reads the layout file from the command line and environment of a command
+ * that takes no other setting: any other flag is `invalid_argument`, and no
+ * other setting's variable is read, so one that is wrong cannot stop the
+ * command. The profile must declare `layout_file`.
+ */
+export function parseLayoutFileOnly(
+  argv: string[],
+  env: Record<string, string | undefined>,
+  profile: EntryProfile = PROJECT_PROFILE,
+): string {
+  const declared = Object.entries(profileOptions(profile)).filter(([name]) => name === LAYOUT_FILE_OPTION)
+  if (declared.length === 0) throw new Error(`The profile does not declare the ${LAYOUT_FILE_OPTION} option.`)
+  const only: EntryProfile = { ...profile, options: Object.fromEntries(declared) }
+  const flags = readFlags(argv, only)
+  const other = Object.keys(flags).find((name) => name !== LAYOUT_FILE_OPTION)
+  if (other !== undefined) {
+    throw new ToolError("invalid_argument", `Unknown option "${settingOptions(only)[other]!.flag}".`)
+  }
+  return withLayoutFile(optionsFrom(flags, env, only), env, only)[LAYOUT_FILE_OPTION] as string
 }
 
 /**

@@ -3,7 +3,13 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { defaultLayoutFile, type Environment } from "./layout-file"
 import { PROJECT_PROFILE, type EntryProfile } from "./profile"
-import { parseSettings, parseTargetSettings, parseToolSettings, settingsFromOptions } from "./settings"
+import {
+  parseLayoutFileOnly,
+  parseSettings,
+  parseTargetSettings,
+  parseToolSettings,
+  settingsFromOptions,
+} from "./settings"
 
 const profile: EntryProfile = {
   name: "demo-tools",
@@ -67,6 +73,28 @@ describe.each(Object.entries(PARSERS))("layout_file through %s", (_name, parse) 
 
   test("adds nothing to a profile without the option", () => {
     expect(parse(undefined, { HOME }, { ...profile, options: undefined })).toEqual({})
+  })
+})
+
+describe("parseLayoutFileOnly", () => {
+  const env = { HOME, DEMO_LAYOUT_FILE: "/from/variable.json" }
+
+  test("takes the flag over the variable over the default", () => {
+    expect(parseLayoutFileOnly(["--layout-file", "/given.json"], env, profile)).toBe("/given.json")
+    expect(parseLayoutFileOnly([], env, profile)).toBe("/from/variable.json")
+    expect(parseLayoutFileOnly([], { HOME }, profile)).toBe(DEFAULT_FILE)
+  })
+
+  test("gives the default for a blank flag", () => {
+    expect(parseLayoutFileOnly(["--layout-file=  "], env, profile)).toBe(DEFAULT_FILE)
+  })
+
+  test("refuses another flag", () => {
+    expect(() => parseLayoutFileOnly(["--read-only"], env, profile)).toThrow('Unknown option "--read-only".')
+  })
+
+  test("reads no other setting's variable", () => {
+    expect(parseLayoutFileOnly([], { HOME, DEMO_READ_ONLY: "maybe" }, profile)).toBe(DEFAULT_FILE)
   })
 })
 
