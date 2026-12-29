@@ -1105,12 +1105,16 @@ and every entry point checks them the same way.
   harnesses keep their settings, such as `.claude` and `.opencode`, and a
   `.git`, whose hooks are programs that git runs.
 - **A guide may be a link**, since people keep theirs in a repository. What
-  counts is the file it leads to in the end. Outside the desk that file has to
-  have the guide's name. Inside the desk it has to be a guide itself, one that
-  the caller may see: a link into the inbox would hand over a stranger's text as
-  the person's instructions, and one into a hidden project what the caller may
-  not know. Any other guide is named and not read, without a word on where it
-  leads.
+  counts is the file it leads to in the end. It lies outside the desk only when
+  no folder on the way to it is one of the desk's: one folder can be mounted in
+  two places. Outside the desk that file has to have the guide's name. Inside
+  the desk it has to be a guide itself, one that the caller may see: a link into
+  the inbox would hand over a stranger's text as the person's instructions, and
+  one into a hidden project what the caller may not know. Any other guide is
+  named and not read, without a word on where it leads. Two things cannot be
+  told and are taken for the person's own doing: a guide that is a hard link to
+  another file, and a second mount of a folder that lies deeper in the desk than
+  these.
 - **No tool writes into a guide.** An agent changes one with its harness's own
   tools, after the person has seen the old text beside the new.
 

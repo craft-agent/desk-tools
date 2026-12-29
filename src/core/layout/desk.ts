@@ -1,4 +1,4 @@
-import { lstat, readdir } from "node:fs/promises"
+import { lstat, readdir, stat } from "node:fs/promises"
 import { join } from "node:path"
 import { throwIfAborted } from "../abort"
 import { ToolError, isAbortError } from "../errors"
@@ -131,6 +131,57 @@ export async function listProjects(desk: Desk, signal?: AbortSignal): Promise<Ar
     areas.push(await areaProjects(desk.sight, area, marks, signal))
   }
   return areas
+}
+
+/** The id of the folder a path leads to, a link followed, or `undefined` where it leads to none. */
+async function folderReached(path: string): Promise<string | undefined> {
+  try {
+    const stats = await stat(path, { bigint: true })
+    return stats.isDirectory() ? folderId(stats) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function findDeskFolderIds({ layout }: Desk, signal?: AbortSignal): Promise<ReadonlySet<string> | undefined> {
+  const { root, folders, areas } = layout
+  const places = [root, join(root, folders.inbox), join(root, folders.drafts)]
+  const ids = new Set<string>()
+  for (const area of areas) {
+    throwIfAborted(signal)
+    places.push(area.path)
+    let projects: Project[]
+    try {
+      projects = await readProjects(area, new Map(), signal)
+    } catch (error) {
+      if (isAbortError(error)) throw error
+      return undefined
+    }
+    for (const { id, dir } of projects) {
+      ids.add(id)
+      places.push(join(dir, folders.drafts))
+    }
+  }
+  for (const place of places) {
+    const id = await folderReached(place)
+    if (id !== undefined) ids.add(id)
+  }
+  return ids
+}
+
+const deskIds = new WeakMap<Desk, ReturnType<typeof findDeskFolderIds>>()
+
+/**
+ * The ids of the folders that make up the desk: the root, the areas, every
+ * project, also one hidden from the caller, the inbox and the drafts folders.
+ * It gives ids and nothing else, so that nothing of a hidden project can be
+ * told from it. `undefined` when an area cannot be listed, since the projects
+ * in it are then unknown. They are worked out once for an open desk.
+ */
+export function deskFolderIds(desk: Desk, signal?: AbortSignal): ReturnType<typeof findDeskFolderIds> {
+  const ids = deskIds.get(desk) ?? findDeskFolderIds(desk, signal)
+  deskIds.set(desk, ids)
+  return ids
 }
 
 /**

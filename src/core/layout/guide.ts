@@ -1,7 +1,7 @@
 import { lstat, realpath, stat } from "node:fs/promises"
 import { basename, dirname, join } from "node:path"
 import { throwIfAborted } from "../abort"
-import { listProjects, type Desk } from "./desk"
+import { deskFolderIds, listProjects, type Desk } from "./desk"
 import { folderAt, isGone } from "./folders"
 import { nameKey } from "./names"
 
@@ -24,17 +24,18 @@ async function fileAtEnd(link: string): Promise<string | undefined> {
 }
 
 /**
- * Whether a file lies below the folder of this id. The folders on the way up
- * are compared and not the spelling of the path, since one folder can be
+ * Whether a file lies below a folder of one of these ids. The folders on the
+ * way up are compared and not the spelling of the path, since one folder can be
  * reached by paths that do not start alike.
  */
-export async function liesBelow(file: string, id: string): Promise<boolean> {
+export async function liesBelow(file: string, ids: ReadonlySet<string>): Promise<boolean> {
   let folder = dirname(file)
-  while ((await folderAt(folder)) !== id) {
+  for (;;) {
+    const id = await folderAt(folder)
+    if (id !== undefined && ids.has(id)) return true
     if (dirname(folder) === folder) return false
     folder = dirname(folder)
   }
-  return true
 }
 
 /** Whether the folder of this id is an area or a project whose guide the caller may see. */
@@ -50,14 +51,18 @@ async function isSeenPlace(desk: Desk, id: string, signal: AbortSignal | undefin
  * A link is a guide only where what it leads to in the end has the guide's name
  * and, on the desk, is itself a guide that the caller may see: else it could
  * hand over a stranger's text as the person's instructions, or what a hidden
- * project holds.
+ * project holds. A way that does not pass the root can still pass a folder of
+ * the desk that is mounted a second time, and then leads nowhere allowed.
  */
 async function linkState(desk: Desk, link: string, signal: AbortSignal | undefined): Promise<GuideState> {
   const file = await fileAtEnd(link)
   if (file === undefined || nameKey(basename(file)) !== nameKey(desk.layout.guide)) return "refused"
   const root = await folderAt(desk.layout.root)
   if (root === undefined) return "refused"
-  if (!(await liesBelow(file, root))) return "there"
+  if (!(await liesBelow(file, new Set([root])))) {
+    const places = await deskFolderIds(desk, signal)
+    return places !== undefined && !(await liesBelow(file, places)) ? "there" : "refused"
+  }
   const folder = await folderAt(dirname(file))
   if (folder === root) return "there"
   return folder !== undefined && (await isSeenPlace(desk, folder, signal)) ? "there" : "refused"
