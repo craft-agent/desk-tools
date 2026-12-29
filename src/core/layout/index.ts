@@ -2,6 +2,7 @@ export { AUDIENCES, DEFAULT_AUDIENCE, withinClearance, type Audience } from "./a
 export type { ProjectForm } from "./check"
 export { findProject, leftOut, listProjects, openDesk, type AreaProjects, type Desk, type Project } from "./desk"
 export { folderId, rootPath, type LayoutArea, type ProjectMark } from "./folders"
+export { guideState, type GuideState } from "./guide"
 export { loadLayout, type Layout, type LayoutReading } from "./load"
 export { isPlainName, nameKey } from "./names"
 export { publicProblems, type LayoutProblem, type ProblemKind } from "./problems"
