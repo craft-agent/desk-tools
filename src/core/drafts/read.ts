@@ -1,10 +1,11 @@
 import { z } from "zod"
+import { cursorArg, daysArg, limitArg } from "../items/fields"
+import { depthArg, viewShape } from "../items/view"
 import { checkMethod, type MethodRule } from "../methods"
-import { MAX_PAGE_ROWS } from "../page"
 import { defineTool, type ToolSpec } from "../tool"
 import { draftSchema, resultShape } from "./draft"
 import { listDrafts, listShape, SORTS } from "./list"
-import { DEFAULT_DEPTH, MAX_DEPTH, viewDraft, viewShape } from "./view"
+import { viewDraft } from "./view"
 
 const METHODS = ["list", "view"] as const
 
@@ -12,9 +13,6 @@ const METHOD_RULES: Readonly<Record<(typeof METHODS)[number], MethodRule>> = {
   list: { takes: ["project", "no_project", "min_idle_days", "sort", "limit", "cursor"], needs: [] },
   view: { takes: ["depth"], needs: ["path"] },
 }
-
-/** The most days a draft can be asked to have been without a change, as for the setting. */
-const MAX_IDLE_DAYS = 3650
 
 const DESCRIPTION = [
   'Read the drafts on the desk, the folders that jobs work in. "list" gives one row for each, the last changed first: where it lies, its project, the day its job started, the days since its newest file changed, its size and its number of files, with the totals of all that matched.',
@@ -29,7 +27,7 @@ const DESCRIPTION = [
 ].join(" ")
 
 /** One schema for both methods: what both give is required, and what one of them gives is not. */
-const outputSchema = z.object({ ...draftSchema.partial().shape, ...resultShape, ...listShape, ...viewShape })
+const outputSchema = z.object({ ...draftSchema.partial().shape, ...resultShape, ...listShape, ...viewShape("draft") })
 
 /**
  * The tool that reads the drafts. `initCommand` is the command that makes a
@@ -49,36 +47,21 @@ export function draftReadTool(initCommand: string): ToolSpec {
         .optional()
         .describe("list: a project's name, with its area in front where two areas have it, for its drafts alone."),
       no_project: z.boolean().optional().describe("list: true for the drafts at the root alone."),
-      min_idle_days: z
-        .number()
-        .int()
-        .min(1)
-        .max(MAX_IDLE_DAYS)
-        .optional()
-        .describe(
-          "list: only drafts without a change for at least this many days; one marked incomplete may be younger.",
-        ),
+      min_idle_days: daysArg(
+        "list: only drafts without a change for at least this many days; one marked incomplete may be younger.",
+      ),
       sort: z
         .enum(SORTS)
         .optional()
         .describe(
           "list: recent (last changed first, the default), idle (longest without a change first), size (largest first), name, or started (earliest first, those without a day last).",
         ),
-      limit: z.number().int().min(1).max(MAX_PAGE_ROWS).optional().describe("list: the most rows of a page."),
-      cursor: z
-        .string()
-        .optional()
-        .describe(
-          "list: the cursor of the page before, with the same project, no_project, min_idle_days and sort. A draft that changes between two pages can be missed or come twice.",
-        ),
+      limit: limitArg,
+      cursor: cursorArg(
+        "list: the cursor of the page before, with the same project, no_project, min_idle_days and sort. A draft that changes between two pages can be missed or come twice.",
+      ),
       path: z.string().optional().describe("view: the draft's path from the desk's root, as list gives it."),
-      depth: z
-        .number()
-        .int()
-        .min(1)
-        .max(MAX_DEPTH)
-        .optional()
-        .describe(`view: how many levels of the tree to show, ${DEFAULT_DEPTH} unless given.`),
+      depth: depthArg,
     }),
     output: outputSchema,
     async execute(args, ctx) {

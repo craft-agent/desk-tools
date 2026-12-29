@@ -1,28 +1,15 @@
 import { mkdir, utimes, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
+import { readCalls } from "../items/read.testing"
 import { READ_LIMITS } from "../items/walk"
 import { deskOf, INIT_COMMAND } from "../layout/load.testing"
-import { invoke, type ToolOptions } from "../tool"
 import { draftReadTool } from "./read"
 
 export const tool = draftReadTool(INIT_COMMAND)
 
 export const HIDDEN = "Secret Prospect"
 
-/** Calls the tool on the desk of a layout file, as an entry point does. */
-export function call(
-  file: string,
-  args: Record<string, unknown>,
-  options: ToolOptions = {},
-): Promise<Record<string, any>> {
-  return invoke(tool, args, { cwd: "/", options: { layout_file: file, ...options } })
-}
-
-export const list = (file: string, args: Record<string, unknown> = {}, options: ToolOptions = {}) =>
-  call(file, { method: "list", ...args }, options)
-
-export const view = (file: string, path: string, args: Record<string, unknown> = {}, options: ToolOptions = {}) =>
-  call(file, { method: "view", path, ...args }, options)
+export const { call, list, view } = readCalls(tool)
 
 export const pathsOf = (result: Record<string, any>): string[] => result.drafts.map(({ path }: any) => path)
 

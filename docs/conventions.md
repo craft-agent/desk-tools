@@ -649,6 +649,12 @@ and every entry point checks them the same way.
 - **A draft lies in the project that owns the job**, or at the desk's root
   when no single project does. It never lies in a kept folder or in a
   repository, where it would be taken for something that stays.
+- **An item of the inbox is an entry of a source's folder**, and the folders
+  that lie directly in the inbox are the sources. What lies loose there is an
+  item too, without a source, and so is a repository, which moves whole or not
+  at all. A folder there counts as one only by the form of what git keeps in it,
+  never by the name `.git` alone: whoever sends a file chooses its name, and one
+  attachment would turn a whole source into a single item.
 - **A project is a folder directly in an area**, and needs no record to be
   one. A folder whose name starts with a dot is none, since tools keep their
   own things there, and neither is a link, which would let one project stand
@@ -736,11 +742,11 @@ and every entry point checks them the same way.
   at a destination first would answer that a name is taken in a project the
   caller may not see.
 - **A repository is a folder inside a draft, the inbox or a kept folder that
-  holds a `.git`.** It moves whole or not at all: git keeps track of what lies
-  in it, so no tool takes a file out of one or puts one in. The desk, its areas,
-  its projects and a draft's own folder are none in this sense, also where
-  somebody keeps them under git: a result is promoted out of a draft in which an
-  agent ran `git init` like out of any other.
+  holds a `.git`, or a bare one.** It moves whole or not at all: git keeps track
+  of what lies in it, so no tool takes a file out of one or puts one in. The
+  desk, its areas, its projects and a draft's own folder are none in this sense,
+  also where somebody keeps them under git: a result is promoted out of a draft
+  in which an agent ran `git init` like out of any other.
 - **An item is named by its path from the desk's root**, with `/` between the
   names, as every result gives it, so what one call returned the next one
   takes. A result gives the root once, for a caller that opens a file with
@@ -1004,6 +1010,7 @@ and every entry point checks them the same way.
   | `details.reason`    | Code               | Means                                                                                          |
   | ------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
   | `unknown_project`   | `not_found`        | no project of that name is there, or the caller may not see it                                 |
+  | `unknown_source`    | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`                 |
   | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                    |
   | `unknown_item`      | `not_found`        | nothing lies at a path that the caller may look at                                             |
   | `unreadable`        | `forbidden`        | something that the system does not let the tools look at                                       |
@@ -1158,17 +1165,18 @@ These are first values, set before any tool was built. A change that finds one
 wrong changes it here first, with what was measured. A walk over 55,000 files
 took a little over a second on a laptop.
 
-| What                                                | Limit                                             |
-| --------------------------------------------------- | ------------------------------------------------- |
-| what a read walks in one call                       | 500,000 entries and 30 seconds                    |
-| what a write looks through, each time it is checked | 50,000 entries and 5 seconds                      |
-| the items of one write                              | 50, in a list of at most 2000 characters          |
-| the rows of a page                                  | 50, and 200 when asked for                        |
-| the levels of a draft that `view` shows             | 2, and 8 when asked for, with at most 200 entries |
-| the largest files that `view` names                 | 10                                                |
-| the paths of one kind that stand beside a result    | 50, with the number of all                        |
-| the guides that come with a job's folder            | 32 KiB together; one that would pass it is named  |
-| the layout file                                     | 256 KiB                                           |
+| What                                                | Limit                                            |
+| --------------------------------------------------- | ------------------------------------------------ |
+| what a read walks in one call                       | 500,000 entries and 30 seconds                   |
+| what a write looks through, each time it is checked | 50,000 entries and 5 seconds                     |
+| the items of one write                              | 50, in a list of at most 2000 characters         |
+| the rows of a page                                  | 50, and 200 when asked for                       |
+| the levels of an item that `view` shows             | 2, and 8 when asked for                          |
+| the entries that `view` shows of them               | 200, in at most 64 KiB, with the number of all   |
+| the largest files that `view` names                 | 10                                               |
+| the paths of one kind that stand beside a result    | 50, in at most 16 KiB, with the number of all    |
+| the guides that come with a job's folder            | 32 KiB together; one that would pass it is named |
+| the layout file                                     | 256 KiB                                          |
 
 - **A write looks through less than a read**, because a prompt has 10 seconds to
   describe a call, and the call is checked again before it runs. One that would

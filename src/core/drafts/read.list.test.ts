@@ -156,9 +156,10 @@ describe("desk_draft_read idle", () => {
       expect(result.drafts.map((draft: any) => [draft.files, draft.incomplete])).toEqual([
         [1, undefined],
         [0, true],
-        [0, true],
       ])
-      expect(result.limit_reached).toBe(true)
+      expect(result).toMatchObject({ limit_reached: true, totals: { drafts: 2, files: 1, incomplete: 1 } })
+      const unreached = ["drafts", "Home/Garden/drafts", "Projects/Acme/drafts", "Projects/Ledger/drafts"]
+      expect([result.unread, result.unread_total]).toEqual([unreached, unreached.length])
     })
   })
 })

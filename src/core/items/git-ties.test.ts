@@ -2,7 +2,8 @@ import { afterEach, describe, expect, test } from "bun:test"
 import { chmod, mkdir, symlink, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { makeFolders, removeTemporaryFolders, temporaryFolder } from "../layout/load.testing"
-import { gitFileTie, worktreeHolder, type GitTie } from "./git-ties"
+import { gitFileTie, isRepository, worktreeHolder, type GitTie } from "./git-ties"
+import { gitForm } from "./read.testing"
 import { measure, READ_LIMITS, walkBudget } from "./walk"
 
 afterEach(removeTemporaryFolders)
@@ -97,6 +98,43 @@ describe("worktreeHolder", () => {
       "worktrees/topic/commondir",
     ]) {
       expect(worktreeHolder(path)).toBeUndefined()
+    }
+  })
+})
+
+describe("isRepository", () => {
+  test("takes a bare one, one whose .git has that form and a folder called .git", async () => {
+    const root = await temporaryFolder()
+    await gitForm(root, "bare")
+    await gitForm(root, "cloned/.git")
+    await makeFolders(root, "own/.git")
+    for (const path of ["bare", "cloned", "own/.git"]) expect(await isRepository(join(root, path))).toBe(true)
+  })
+
+  test("takes no folder for one by a name in it or a part of the form, and nothing that is no folder", async () => {
+    const root = await temporaryFolder()
+    await gitForm(root, "bare")
+    await write(root, "with-file/.git")
+    await write(root, "pointed/.git", LINKED)
+    await makeFolders(root, "with-folder/.git", "no-head/.git/objects", "no-head/.git/refs", "no-refs/objects")
+    await write(root, "no-refs/HEAD")
+    await write(root, "file/.git")
+    await makeFolders(root, "with-link")
+    await symlink("../bare", join(root, "with-link/.git"))
+    await symlink("bare", join(root, "link"))
+    for (const path of [
+      "with-file",
+      "pointed",
+      "with-folder",
+      "with-link",
+      "no-head",
+      "no-refs",
+      "link",
+      "file/.git",
+      "bare/HEAD",
+      "missing",
+    ]) {
+      expect(await isRepository(join(root, path))).toBe(false)
     }
   })
 })

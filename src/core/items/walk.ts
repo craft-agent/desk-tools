@@ -23,6 +23,11 @@ export function walkBudget({ entries, ms }: WalkLimits): WalkBudget {
   return { entries, deadline: performance.now() + ms }
 }
 
+/** Whether a budget has nothing left to look with, be it entries or time. */
+export function isSpent({ entries, deadline }: WalkBudget): boolean {
+  return entries <= 0 || performance.now() >= deadline
+}
+
 /** Something met in an item, measured with everything in it. */
 export type Met = {
   path: string
@@ -54,7 +59,7 @@ export type Measure = {
 }
 
 /** How many entries of one folder are looked at at once. */
-const BATCH_SIZE = 64
+export const BATCH_SIZE = 64
 
 /** The most paths of one kind that are named, as docs/conventions.md gives it. */
 export const MAX_NAMED = 50
