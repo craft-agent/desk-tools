@@ -1,6 +1,6 @@
 import { cli, json } from "../cli/testing"
-import type { V2Context, V2Tool } from "../opencode/types"
-import { createV2Setup } from "../opencode/v2"
+import type { PluginOptions } from "../opencode/types"
+import { nativeTool } from "./native.testing"
 import { PROJECT_PROFILE } from "./profile"
 import { PACKAGE_TOOLS } from "./tools"
 
@@ -16,18 +16,8 @@ export function listThroughEntries(tool: string) {
       })
       return json(run).result
     },
-    async plugin(options: Record<string, unknown>) {
-      const tools = new Map<string, V2Tool>()
-      const ctx: V2Context = {
-        options,
-        session: { get: async () => ({ location: { directory: "/" } }) },
-        permission: { assert: async () => {} },
-        tool: { transform: async (callback) => callback({ add: (added) => tools.set(added.name, added) }) },
-        skill: { transform: async () => {} },
-      }
-      await createV2Setup(PACKAGE_TOOLS, { env: {} })(ctx)
-      const call = { sessionID: "ses_1", signal: new AbortController().signal }
-      return (await tools.get(tool)!.execute(args, call)).output
+    async plugin(options: PluginOptions) {
+      return (await nativeTool(tool, options)).run(args)
     },
   }
 }

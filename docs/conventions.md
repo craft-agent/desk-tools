@@ -646,6 +646,10 @@ and every entry point checks them the same way.
   entry of a drafts folder with another name is listed all the same and
   marked, and so is an inbox entry that lies in no source's folder: what a
   list leaves out is taken for gone.
+- **A name stands for one job.** The same name gives the same draft on every
+  day, so a call that is repeated makes no second one, and every agent of a job
+  comes to one place. Another job takes another name, also when it is much like
+  the first.
 - **A draft lies in the project that owns the job**, or at the desk's root
   when no single project does. It never lies in a kept folder or in a
   repository, where it would be taken for something that stays.
@@ -768,12 +772,12 @@ and every entry point checks them the same way.
   one line, and a person needs several. What only one agent may see, what a
   client may see and what a public issue may name are three questions.
 
-  | Audience     | Who may see it                                                         |
-  | ------------ | ---------------------------------------------------------------------- |
-  | `public`     | everyone; it may be published                                          |
-  | `shared`     | those who work on the project as well, such as a team or a client      |
-  | `private`    | the person and their agents, with the services that these work with    |
-  | `restricted` | the person and the callers they name; it is sent to no further service |
+  | Audience     | Who may see it                                                                          |
+  | ------------ | --------------------------------------------------------------------------------------- |
+  | `public`     | everyone; it may be published                                                           |
+  | `shared`     | the person, their agents, and those who work on the project, such as a team or a client |
+  | `private`    | the person and their agents, with the services that these work with                     |
+  | `restricted` | the person and the callers they name; it is sent to no further service                  |
 
 - **The layout marks it**, and the nearest mark holds: a project's own, else
   that of its area. What has none is `private`. An area is thereby a shelf with
@@ -1007,24 +1011,24 @@ and every entry point checks them the same way.
   nothing else tells whether a volume makes them. A refusal names nothing that
   the caller may not see. Its `details.reason` says why, for a caller to act on:
 
-  | `details.reason`    | Code               | Means                                                                                          |
-  | ------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
-  | `unknown_project`   | `not_found`        | no project of that name is there, or the caller may not see it                                 |
-  | `unknown_source`    | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`                 |
-  | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                    |
-  | `unknown_item`      | `not_found`        | nothing lies at a path that the caller may look at                                             |
-  | `unreadable`        | `forbidden`        | something that the system does not let the tools look at                                       |
-  | `not_writable`      | `forbidden`        | a folder that the move would change may not be written                                         |
-  | `wider_audience`    | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it        |
-  | `taken`             | `invalid_argument` | the name at the destination is taken, by neither the item itself nor a file it says to replace |
-  | `instruction_files` | `invalid_argument` | an item holds files harnesses take for instructions, in `details.files`, and does not say so   |
-  | `overlap`           | `invalid_argument` | two items touch each other, or an item and its destination do                                  |
-  | `other_volume`      | `invalid_argument` | the item, its destination and its trash do not lie on one volume                               |
-  | `no_hard_links`     | `invalid_argument` | the volume makes no hard link to the file, which a move without overwriting needs              |
-  | `linked_worktree`   | `invalid_argument` | git has tied the item to its place by the worktrees in `details.worktrees`                     |
-  | `too_many`          | `invalid_argument` | the list of items is longer than a person can read in the prompt                               |
-  | `too_large`         | `invalid_argument` | the items hold more entries than a write looks through                                         |
-  | `ambiguous`         | `invalid_argument` | several projects have the name, listed in `details.projects`                                   |
+  | `details.reason`    | Code               | Means                                                                                        |
+  | ------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
+  | `unknown_project`   | `not_found`        | no project of that name is there, or the caller may not see it                               |
+  | `unknown_source`    | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`               |
+  | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                  |
+  | `unknown_item`      | `not_found`        | nothing lies at a path that the caller may look at                                           |
+  | `unreadable`        | `forbidden`        | something that the system does not let the tools look at                                     |
+  | `not_writable`      | `forbidden`        | a folder that the call would change may not be written                                       |
+  | `wider_audience`    | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it      |
+  | `taken`             | `invalid_argument` | the name at a destination, or of a draft to open, is taken by something else                 |
+  | `instruction_files` | `invalid_argument` | an item holds files harnesses take for instructions, in `details.files`, and does not say so |
+  | `overlap`           | `invalid_argument` | two items touch each other, or an item and its destination do                                |
+  | `other_volume`      | `invalid_argument` | the item, its destination and its trash do not lie on one volume                             |
+  | `no_hard_links`     | `invalid_argument` | the volume makes no hard link to the file, which a move without overwriting needs            |
+  | `linked_worktree`   | `invalid_argument` | git has tied the item to its place by the worktrees in `details.worktrees`                   |
+  | `too_many`          | `invalid_argument` | the list of items is longer than a person can read in the prompt                             |
+  | `too_large`         | `invalid_argument` | the items hold more entries than a write looks through                                       |
+  | `ambiguous`         | `invalid_argument` | several projects have the name, listed in `details.projects`                                 |
 
 - **A grant can say what a move may do.** One that names targets never covers a
   call whose target is `*`, and one for any target would allow everything. So
@@ -1105,12 +1109,17 @@ and every entry point checks them the same way.
   harnesses keep their settings, such as `.claude` and `.opencode`, and a
   `.git`, whose hooks are programs that git runs.
 - **A guide may be a link**, since people keep theirs in a repository. What
-  counts is the file it leads to in the end. Outside the desk that file has to
-  have the guide's name. Inside the desk it has to be a guide itself, one that
-  the caller may see: a link into the inbox would hand over a stranger's text as
-  the person's instructions, and one into a hidden project what the caller may
-  not know. Any other guide is named and not read, without a word on where it
-  leads.
+  counts is the file it leads to in the end, and its text is read from the very
+  file that was judged, by its device and its number. It lies outside the desk
+  only when no folder on the way to it is one of the desk's: one folder can be
+  mounted in two places. Outside the desk that file has to have the guide's
+  name. Inside the desk it has to be a guide itself, one that the caller may
+  see: a link into the inbox would hand over a stranger's text as the person's
+  instructions, and one into a hidden project what the caller may not know. Any
+  other guide is named and not read, without a word on where it leads. Two
+  things cannot be told and are taken for the person's own doing: a guide that
+  is a hard link to another file, and a second mount of a folder that lies
+  deeper in the desk than these.
 - **No tool writes into a guide.** An agent changes one with its harness's own
   tools, after the person has seen the old text beside the new.
 
@@ -1165,18 +1174,18 @@ These are first values, set before any tool was built. A change that finds one
 wrong changes it here first, with what was measured. A walk over 55,000 files
 took a little over a second on a laptop.
 
-| What                                                | Limit                                            |
-| --------------------------------------------------- | ------------------------------------------------ |
-| what a read walks in one call                       | 500,000 entries and 30 seconds                   |
-| what a write looks through, each time it is checked | 50,000 entries and 5 seconds                     |
-| the items of one write                              | 50, in a list of at most 2000 characters         |
-| the rows of a page                                  | 50, and 200 when asked for                       |
-| the levels of an item that `view` shows             | 2, and 8 when asked for                          |
-| the entries that `view` shows of them               | 200, in at most 64 KiB, with the number of all   |
-| the largest files that `view` names                 | 10                                               |
-| the paths of one kind that stand beside a result    | 50, in at most 16 KiB, with the number of all    |
-| the guides that come with a job's folder            | 32 KiB together; one that would pass it is named |
-| the layout file                                     | 256 KiB                                          |
+| What                                                | Limit                                                    |
+| --------------------------------------------------- | -------------------------------------------------------- |
+| what a read walks in one call                       | 500,000 entries and 30 seconds                           |
+| what a write looks through, each time it is checked | 50,000 entries and 5 seconds                             |
+| the items of one write                              | 50, in a list of at most 2000 characters                 |
+| the rows of a page                                  | 50, and 200 when asked for                               |
+| the levels of an item that `view` shows             | 2, and 8 when asked for                                  |
+| the entries that `view` shows of them               | 200, in at most 64 KiB, with the number of all           |
+| the largest files that `view` names                 | 10                                                       |
+| the paths of one kind that stand beside a result    | 50, in at most 16 KiB, with the number of all            |
+| the guides that come with a job's folder            | 32 KiB together, the nearest first; one past it is named |
+| the layout file                                     | 256 KiB                                                  |
 
 - **A write looks through less than a read**, because a prompt has 10 seconds to
   describe a call, and the call is checked again before it runs. One that would

@@ -1,21 +1,17 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { existsSync } from "node:fs"
-import { chmod, mkdir, symlink, writeFile } from "node:fs/promises"
+import { chmod, mkdir, symlink } from "node:fs/promises"
 import { join } from "node:path"
 import type { ToolOptions } from "../tool"
 import { openAs } from "./desk.testing"
 import { guideState, liesBelow, type GuideState } from "./guide"
+import { file } from "./guide.testing"
 import { deskOf, idOf, removeTemporaryFolders, temporaryFolder } from "./load.testing"
 
 /** Where macOS also shows the files of the data volume, under paths that do not start as theirs do. */
 const DATA_VOLUME = "/System/Volumes/Data"
 
 afterEach(removeTemporaryFolders)
-
-async function file(...path: string[]): Promise<void> {
-  await mkdir(join(...path, ".."), { recursive: true })
-  await writeFile(join(...path), "Do the work.\n")
-}
 
 /** A desk with a guide at each place a link may or may not lead to, and a folder outside it. */
 async function fixture() {
@@ -44,10 +40,10 @@ async function fixture() {
     "inbox/mail",
     "drafts/20260101-job",
   ]
-  for (const place of guides) await file(root, place, "AGENTS.md")
-  await file(outside, "AGENTS.md")
-  await file(outside, "lower", "agents.md")
-  await file(outside, "notes.md")
+  for (const place of guides) await file(join(root, place, "AGENTS.md"))
+  await file(join(outside, "AGENTS.md"))
+  await file(join(outside, "lower", "agents.md"))
+  await file(join(outside, "notes.md"))
   return { root, layout, outside }
 }
 
@@ -127,7 +123,7 @@ describe("guideState of a link", () => {
     const desk = await fixture()
     const alias = join(DATA_VOLUME, desk.root, "Work/Secret/AGENTS.md")
     // A runtime may give this path back as it is or in its plain form, so the walk is held to it apart.
-    expect(await liesBelow(alias, await idOf(desk.root))).toBe(true)
+    expect(await liesBelow(alias, new Set([await idOf(desk.root)]))).toBe(true)
     expect(await linked(desk, alias)).toBe("refused")
   })
 })

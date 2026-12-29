@@ -50,7 +50,7 @@ async function missingOrDangling(file: string): Promise<FileBytes> {
 }
 
 /** The first `limit` bytes of a file, or all of a shorter one. */
-async function readAtMost(handle: FileHandle, limit: number, signal: AbortSignal | undefined): Promise<Buffer> {
+export async function readAtMost(handle: FileHandle, limit: number, signal: AbortSignal | undefined): Promise<Buffer> {
   const buffer = Buffer.alloc(limit)
   let length = 0
   while (length < limit) {

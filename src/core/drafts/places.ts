@@ -22,14 +22,18 @@ function projectDrafts({ layout }: Desk, { path, dir }: Project): DraftsFolder {
   return { path: `${path}/${drafts}`, at: join(dir, drafts), project: path }
 }
 
-/** The drafts folders a call is about, and the areas that were listed to find them. */
+/**
+ * The drafts folders a call is about, the areas that were listed to find them
+ * and, where the call names one, the project.
+ */
 export async function draftsFolders(
   desk: Desk,
   { project, rootOnly }: DraftScope,
   signal?: AbortSignal,
-): Promise<{ folders: DraftsFolder[]; areas: AreaProjects[] }> {
+): Promise<{ folders: DraftsFolder[]; areas: AreaProjects[]; named?: Project }> {
   if (project !== undefined) {
-    return { folders: [projectDrafts(desk, await findProject(desk, project, signal))], areas: [] }
+    const named = await findProject(desk, project, signal)
+    return { folders: [projectDrafts(desk, named)], areas: [], named }
   }
   const root = desk.sight.drafts ? [rootDrafts(desk)] : []
   if (rootOnly) return { folders: root, areas: [] }
@@ -38,7 +42,8 @@ export async function draftsFolders(
   return { folders: [...root, ...ofProjects], areas }
 }
 
-function entryOf(folder: DraftsFolder, name: string): DraftEntry {
+/** The entry of a name in a drafts folder, whether or not it is there. */
+export function entryOf(folder: DraftsFolder, name: string): DraftEntry {
   const { path, at, project } = folder
   return { path: `${path}/${name}`, at: join(at, name), project, name, draft: readDraftName(name) }
 }

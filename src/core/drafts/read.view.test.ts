@@ -62,7 +62,7 @@ describe("desk_draft_read view", () => {
     })
     const days = (Date.now() - Date.parse(result.changed)) / (24 * 60 * 60 * 1000)
     expect(Math.floor(days)).toBe(8)
-    expect(result.changed).toEndWith("Z")
+    expect(result.changed).toMatch(/[+-]\d{2}:\d{2}$/)
   })
 
   test("shows as many levels as asked for", async () => {

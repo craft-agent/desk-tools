@@ -10,6 +10,12 @@ import { layoutProblem, type LayoutProblem } from "./problems"
 
 const HOME_MARK = "~"
 
+/** The mode of a folder that only its owner's account may open. */
+export const OWNER_FOLDER_MODE = 0o700
+
+/** The codes by which the system says that the account may not make something. */
+const NO_PERMISSION_CODES = ["EACCES", "EPERM", "EROFS"] as const
+
 /** What holds for one project that the layout names; `name` is as the file spells it. */
 export type ProjectMark = { name: string; audience: Audience; form: ProjectForm }
 
@@ -19,6 +25,8 @@ export type LayoutArea = {
   path: string
   /** Whether the folder exists. */
   there: boolean
+  /** The folder's `folderId`, `undefined` where it is not there. */
+  id: string | undefined
   audience: Audience
   form: ProjectForm
   /** The projects the file names, by `folderId`, since two spellings can be one folder. */
@@ -64,6 +72,16 @@ export async function resolveRoot(root: string, home?: string): Promise<string |
 /** Whether an error says that nothing is at a path: it, or a folder on the way, is gone or no folder. */
 export function isGone(error: unknown): boolean {
   return hasSystemCode(error, "ENOENT") || hasSystemCode(error, "ENOTDIR")
+}
+
+/** Whether an error says that the account may not look. */
+export function isDenied(error: unknown): boolean {
+  return hasSystemCode(error, "EACCES") || hasSystemCode(error, "EPERM")
+}
+
+/** Whether an error says that the account may not make something. */
+export function mayNotMake(error: unknown): boolean {
+  return NO_PERMISSION_CODES.some((code) => hasSystemCode(error, code))
 }
 
 async function lookAt(path: string): Promise<Found> {
@@ -144,7 +162,8 @@ export async function findAreas(
       seen.add(found.id)
     }
     const marks = await findMarks(path, area, at, marked, problems, signal)
-    result.push({ name, path, there: typeof found !== "string", audience, form, marks })
+    const id = typeof found === "string" ? undefined : found.id
+    result.push({ name, path, there: id !== undefined, id, audience, form, marks })
   }
   return { areas: result, problems }
 }

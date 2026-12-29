@@ -73,6 +73,12 @@ export function outOfReach(path: string, noun: ItemNoun): ToolError {
   return new ToolError("forbidden", message, { details: { reason: "out_of_reach" } })
 }
 
+/** The refusal of what lies at a path that the caller may reach and the system does not let it look at. */
+export function noPermission(path: string): ToolError {
+  const details = { reason: "unreadable" }
+  return new ToolError("forbidden", `There is no permission to look at "${path}".`, { details })
+}
+
 /**
  * The names of a path from the desk's root, judged by its spelling and, where
  * it leads into an area, by whether the caller sees the project it names: a

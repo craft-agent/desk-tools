@@ -69,6 +69,7 @@ describe("loadLayout on a valid file", () => {
       name: "Projects",
       path: join(root, "Projects"),
       there: false,
+      id: undefined,
       audience: "private",
       form: desk,
       marks: new Map(),

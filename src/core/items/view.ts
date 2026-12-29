@@ -1,11 +1,12 @@
 import { z } from "zod"
 import { ToolError } from "../errors"
 import { hasSystemCode } from "../grant/store"
+import { isDenied } from "../layout/folders"
 import type { Layout } from "../layout/load"
 import { compareNames } from "../layout/names"
 import { countSchema, itemKindSchema, MAX_TREE_PATH_BYTES, pathIn, withinPathBytes } from "./fields"
 import { GIT_TIE_KINDS } from "./git-ties"
-import { itemSpellings, type ItemNoun, type ItemPlace } from "./places"
+import { itemSpellings, noPermission, type ItemNoun, type ItemPlace } from "./places"
 import { isSystemFile, keepFirst, measure, READ_LIMITS, walkBudget, type Measure, type Met } from "./walk"
 
 /** How deep a tree is shown unless asked, and the most when asked, as docs/conventions.md gives them. */
@@ -16,10 +17,10 @@ const MAX_TREE_ENTRIES = 200
 
 const MAX_LARGEST = 10
 
-const NO_PERMISSION_CODES = ["EACCES", "EPERM"] as const
-
 /** The latest and earliest times a Date can hold, in milliseconds from 1970. */
 const MAX_DATE_MS = 8.64e15
+
+const MINUTE_MS = 60 * 1000
 
 export const depthArg = z
   .number()
@@ -29,9 +30,19 @@ export const depthArg = z
   .optional()
   .describe(`view: how many levels of the tree to show, ${DEFAULT_DEPTH} unless given.`)
 
-/** A time of a file as ISO text; one beyond what a Date holds is given as the nearest that it does. */
+/**
+ * A time of a file as ISO text by the machine's own clock, so that its day is
+ * the one a person sees there. One beyond what a Date holds is given as the
+ * nearest that it does, by UTC where that has no time of the machine's.
+ */
 export function isoTime(time: number): string {
-  return new Date(Math.min(Math.max(time, -MAX_DATE_MS), MAX_DATE_MS)).toISOString()
+  const date = new Date(Math.min(Math.max(time, -MAX_DATE_MS), MAX_DATE_MS))
+  const ahead = -Math.round(date.getTimezoneOffset())
+  const local = new Date(date.getTime() + ahead * MINUTE_MS)
+  if (Number.isNaN(local.getTime())) return date.toISOString()
+  const twoDigits = (part: number) => String(Math.trunc(part)).padStart(2, "0")
+  const offset = `${ahead < 0 ? "-" : "+"}${twoDigits(Math.abs(ahead) / 60)}:${twoDigits(Math.abs(ahead) % 60)}`
+  return local.toISOString().replace("Z", offset)
 }
 
 const pathSchema = z.string().describe("Where it lies, from the desk's root.")
@@ -46,7 +57,10 @@ const treeEntrySchema = z.object({
 /** What `view` gives of any item beside what both methods of its tool do. */
 export function viewShape(noun: ItemNoun) {
   return {
-    changed: z.string().optional().describe(`view: when the ${noun}'s newest file changed.`),
+    changed: z
+      .string()
+      .optional()
+      .describe(`view: when the ${noun}'s newest file changed, by the machine's own clock.`),
     tree: z
       .array(treeEntrySchema)
       .optional()
@@ -104,11 +118,6 @@ function noItem(noun: ItemNoun, path: string): ToolError {
   return new ToolError("not_found", `There is no ${noun} "${path}".`, { details: { reason: "unknown_item" } })
 }
 
-function noPermission(path: string): ToolError {
-  const details = { reason: "unreadable" }
-  return new ToolError("forbidden", `There is no permission to look at "${path}".`, { details })
-}
-
 /** A call of `view`: the item by the path it was asked by, and the levels of the tree. */
 export type ViewRequest = { path: string; depth?: number }
 
@@ -127,7 +136,7 @@ async function measureViewed(
     const options = { signal, onMet, spellings: itemSpellings(layout, own) }
     measured = await measure(at, walkBudget(READ_LIMITS), options)
   } catch (error) {
-    if (NO_PERMISSION_CODES.some((code) => hasSystemCode(error, code))) throw noPermission(path)
+    if (isDenied(error)) throw noPermission(path)
     if (!hasSystemCode(error, "ENAMETOOLONG")) throw error
   }
   if (measured === undefined || isSystemFile(name, measured.kind === "file")) throw noItem(noun, path)

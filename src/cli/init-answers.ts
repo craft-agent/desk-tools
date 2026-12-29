@@ -13,7 +13,7 @@ const INBOX_QUESTION = `Who may see what lies in the inbox? [${DEFAULT_AUDIENCE}
 
 const AUDIENCE_TABLE = `Who may see what lies in a project:
   public      everyone; it may be published
-  shared      those who work on the project as well, such as a team or a client
+  shared      you, your agents, and those who work on the project, such as a team or a client
   private     you and your agents
   restricted  you and the harnesses whose settings name it
 `
