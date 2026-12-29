@@ -1,8 +1,10 @@
 import { constants, type Stats } from "node:fs"
 import { open } from "node:fs/promises"
-import { isAbsolute, posix } from "node:path"
+import { basename, isAbsolute, join, posix } from "node:path"
 import { isGone } from "../layout/folders"
+import { nameKey } from "../layout/names"
 import { climbsOut } from "./move-breaks"
+import { statsAt } from "./stats"
 
 export const GIT_TIE_KINDS = ["linked_worktree", "has_worktrees", "separate_repository"] as const
 
@@ -29,6 +31,33 @@ const WORKTREE_RECORD = /^(?:(.*)\/)?worktrees\/[^/]+\/gitdir$/s
 
 /** A path that leads through a `.git`; the group is what holds it. */
 const THROUGH_GIT = /^(?:(.*)\/)?\.git(?:\/|$)/s
+
+/**
+ * Whether a folder, no link, has the form of what git keeps a repository in: a
+ * regular file `HEAD` beside the folders `objects` and `refs`.
+ */
+async function hasGitForm(folder: string): Promise<boolean> {
+  if (!(await statsAt(folder))?.isDirectory()) return false
+  const [head, objects, refs] = await Promise.all(
+    ["HEAD", "objects", "refs"].map((name) => statsAt(join(folder, name))),
+  )
+  return head?.isFile() === true && objects?.isDirectory() === true && refs?.isDirectory() === true
+}
+
+/**
+ * Whether the folder at a path is a repository, which moves whole or not at
+ * all: it is called `.git`, or it or its `.git` has the form of what git keeps.
+ * A caller has to mind that a name can come from outside. A sent file, link or
+ * folder called `.git` therefore makes no repository of the folder it lies in,
+ * while a folder itself of that name counts whatever it holds. Nothing is
+ * opened and no link followed, and what cannot be looked at is not taken for
+ * one.
+ */
+export async function isRepository(at: string): Promise<boolean> {
+  if (!(await statsAt(at))?.isDirectory()) return false
+  if (nameKey(basename(at)) === GIT_NAME) return true
+  return (await hasGitForm(at)) || (await hasGitForm(join(at, GIT_NAME)))
+}
 
 /**
  * What the `.git` file of a folder `depth` levels below an item ties that

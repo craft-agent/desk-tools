@@ -736,11 +736,11 @@ and every entry point checks them the same way.
   at a destination first would answer that a name is taken in a project the
   caller may not see.
 - **A repository is a folder inside a draft, the inbox or a kept folder that
-  holds a `.git`.** It moves whole or not at all: git keeps track of what lies
-  in it, so no tool takes a file out of one or puts one in. The desk, its areas,
-  its projects and a draft's own folder are none in this sense, also where
-  somebody keeps them under git: a result is promoted out of a draft in which an
-  agent ran `git init` like out of any other.
+  holds a `.git`, or a bare one.** It moves whole or not at all: git keeps track
+  of what lies in it, so no tool takes a file out of one or puts one in. The
+  desk, its areas, its projects and a draft's own folder are none in this sense,
+  also where somebody keeps them under git: a result is promoted out of a draft
+  in which an agent ran `git init` like out of any other.
 - **An item is named by its path from the desk's root**, with `/` between the
   names, as every result gives it, so what one call returned the next one
   takes. A result gives the root once, for a caller that opens a file with

@@ -1,3 +1,6 @@
+import { writeFile } from "node:fs/promises"
+import { join } from "node:path"
+import { makeFolders } from "../layout/load.testing"
 import { invoke, type ToolOptions, type ToolSpec } from "../tool"
 
 /** The calls of a read tool on the desk of a layout file, as an entry point makes them. */
@@ -11,4 +14,10 @@ export function readCalls(tool: ToolSpec) {
     view: (file: string, path: string, args: Record<string, unknown> = {}, options: ToolOptions = {}) =>
       call(file, { method: "view", path, ...args }, options),
   }
+}
+
+/** A folder of the form of what git keeps a repository in. */
+export async function gitForm(root: string, path: string): Promise<void> {
+  await makeFolders(root, `${path}/objects`, `${path}/refs/heads`)
+  await writeFile(join(root, path, "HEAD"), "x")
 }
