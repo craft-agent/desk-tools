@@ -1,6 +1,7 @@
 import type { ToolSpec } from "./core"
+import { draftReadTool } from "./core/drafts/read"
 import { layoutReadTool } from "./core/layout"
 import { INIT_COMMAND } from "./entry/person-command"
 
 /** Every tool spec of the package; entry points register their tools from this list. */
-export const ALL_TOOLS: ToolSpec[] = [layoutReadTool(INIT_COMMAND)]
+export const ALL_TOOLS: ToolSpec[] = [layoutReadTool(INIT_COMMAND), draftReadTool(INIT_COMMAND)]
