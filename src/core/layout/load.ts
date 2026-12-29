@@ -1,7 +1,7 @@
 import { throwIfAborted } from "../abort"
 import { checkLayout, versionProblem, type CheckedLayout } from "./check"
 import { readLayoutFile } from "./file"
-import { findAreas, resolveRoot, type LayoutArea } from "./folders"
+import { findAreas, resolveRoot, rootPath, type LayoutArea } from "./folders"
 import { areaNameAt, layoutProblem, type LayoutProblem } from "./problems"
 import { repeatedKeys } from "./same-keys"
 import { layoutFileSchema, schemaProblems, type LayoutFile } from "./schema"
@@ -10,6 +10,8 @@ export type Layout = {
   file: string
   /** The real path. */
   root: string
+  /** The absolute path the file's root stands for, which can reach the desk through a link. */
+  givenRoot: string
   folders: { drafts: string; inbox: string; trash: string }
   guide: string
   audiences: CheckedLayout["audiences"]
@@ -45,8 +47,9 @@ async function judgeContent(
   const { drafts, inbox, trash } = shape
   const checked = checkLayout(shape)
   const judged = [...repeated, ...checked.problems]
+  const givenRoot = rootPath(shape.root)
   const root = await resolveRoot(shape.root)
-  if (root === undefined) {
+  if (givenRoot === undefined || root === undefined) {
     const detail = `"${shape.root}" is no absolute path to a folder that is there.`
     return { state: "invalid", problems: [...judged, layoutProblem("root", ["root"], detail)], shape }
   }
@@ -59,6 +62,7 @@ async function judgeContent(
     layout: {
       file,
       root,
+      givenRoot,
       folders: { drafts: drafts.folder, inbox: inbox.folder, trash: trash.folder },
       guide: checked.guide,
       audiences: checked.audiences,

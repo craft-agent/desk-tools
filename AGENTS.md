@@ -28,8 +28,9 @@ tagged `v<version>`; consumers pin a tag or the same npm version.
 - **`src/core/` knows no harness, no caller and no project.** No harness,
   product or machine names, paths or session conventions in code,
   descriptions or messages; the project's names reach it only through the
-  entry points. It uses `node:*` modules only, never a runtime's own globals,
-  so it runs on Node and Bun.
+  entry points. The list of what harnesses take for instructions, in
+  `src/core/items/instructions.ts`, is the one exception. It uses `node:*`
+  modules only, never a runtime's own globals, so it runs on Node and Bun.
 
 - **No tool loses a file.** Nothing is overwritten, copied across volumes or
   deleted: a discard is a move into a trash, a replaced file goes there first,

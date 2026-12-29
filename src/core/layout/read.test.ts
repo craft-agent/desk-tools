@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { chmod, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { inputJsonSchema, invoke, outputJsonSchema, type ToolOptions } from "../tool"
+import { invoke, type ToolOptions } from "../tool"
+import { undescribed } from "../tool.testing"
 import { refusal } from "./desk.testing"
 import { deskOf, INIT_COMMAND, removeTemporaryFolders, temporaryFolder } from "./load.testing"
 import { layoutReadTool } from "./read"
@@ -190,17 +191,7 @@ describe("desk_layout_read", () => {
       "work",
       "read",
     ])
-    const undescribed: string[] = []
-    const walk = (schema: any, path: string) => {
-      for (const [key, property] of Object.entries<any>(schema.properties ?? {})) {
-        if (!property.description) undescribed.push(`${path}${key}`)
-        walk(property, `${path}${key}.`)
-      }
-      if (schema.items) walk(schema.items, path)
-    }
-    walk(inputJsonSchema(tool), "input.")
-    walk(outputJsonSchema(tool), "output.")
-    expect(undescribed).toEqual([])
+    expect(undescribed(tool)).toEqual([])
   })
 
   test("shows an area that is not there yet", async () => {

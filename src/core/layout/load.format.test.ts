@@ -47,6 +47,7 @@ describe("loadLayout on a valid file", () => {
     expect(await readyLayout(file)).toEqual({
       file,
       root,
+      givenRoot: root,
       folders: { drafts: "drafts", inbox: "inbox", trash: ".trash" },
       guide: "AGENTS.md",
       audiences: { drafts: "private", inbox: "private" },
@@ -103,10 +104,10 @@ describe("loadLayout on a valid file", () => {
     expect((await readyLayout(link)).file).toBe(link)
   })
 
-  test("gives the real path of a root that is a link", async () => {
+  test("gives the real path of a root that is a link, and the path the file gives", async () => {
     const root = await temporaryFolder()
     const link = join(await temporaryFolder(), "desk")
     await symlink(root, link)
-    expect((await readyLayout(await layoutFile(smallest(link)))).root).toBe(root)
+    expect(await readyLayout(await layoutFile(smallest(link)))).toMatchObject({ root, givenRoot: link })
   })
 })

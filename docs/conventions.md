@@ -873,12 +873,14 @@ and every entry point checks them the same way.
   and nobody could take the two apart again.
 - **A link is moved and never followed**, as an item and inside one: what it
   leads to is not the item's. A relative link that leads out of its item no
-  longer leads where it did, so the prompt and the result name it.
+  longer leads where it did, and neither does an absolute one that leads into
+  it, so the prompt and the result name both.
 - **An item that git has tied to a place is refused**: one that holds a linked
-  worktree, and one that holds a `.git` with linked worktrees, at its top or
-  anywhere below. Each side keeps the path of the other, and neither finds it
-  after a move by hand. The refusal names the worktrees as git's own folder
-  lists them, and git moves or removes them first.
+  worktree, a repository with linked worktrees, a bare one too, or a folder
+  whose repository lies apart from it, at its top or anywhere below. Each side
+  keeps the path of the other, and neither finds it after a move by hand. The
+  refusal names the worktrees as git's own folder lists them, and git moves or
+  removes them first.
 - **The items of one call do not touch each other.** The same item twice, an
   item inside another, two items for one name and a destination inside an item
   are refused: what the second one does would depend on the first.
@@ -1003,6 +1005,8 @@ and every entry point checks them the same way.
   | ------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
   | `unknown_project`   | `not_found`        | no project of that name is there, or the caller may not see it                                 |
   | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                    |
+  | `unknown_item`      | `not_found`        | nothing lies at a path that the caller may look at                                             |
+  | `unreadable`        | `forbidden`        | something that the system does not let the tools look at                                       |
   | `not_writable`      | `forbidden`        | a folder that the move would change may not be written                                         |
   | `wider_audience`    | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it        |
   | `taken`             | `invalid_argument` | the name at the destination is taken, by neither the item itself nor a file it says to replace |
@@ -1044,6 +1048,11 @@ and every entry point checks them the same way.
   is followed. A link counts as an entry of its own. What any other file holds
   is read with the harness's own tools, under the permissions a person gave
   them.
+- **What a move would break is named.** Of links these are a relative one that
+  leads out of its item, and an absolute one that leads into it. Of what git
+  keeps, a linked worktree, a repository that has one, also a bare one, and a
+  folder whose repository lies apart from it. Where a link leads is not said,
+  since that can be a name the caller must not know.
 - **What could not be read is reported.** A folder without permission and a
   walk that ended at its limit are named, and the numbers beside them say that
   they are incomplete. A number that is too small without a word would let a
@@ -1156,6 +1165,8 @@ took a little over a second on a laptop.
 | the items of one write                              | 50, in a list of at most 2000 characters          |
 | the rows of a page                                  | 50, and 200 when asked for                        |
 | the levels of a draft that `view` shows             | 2, and 8 when asked for, with at most 200 entries |
+| the largest files that `view` names                 | 10                                                |
+| the paths of one kind that stand beside a result    | 50, with the number of all                        |
 | the guides that come with a job's folder            | 32 KiB together; one that would pass it is named  |
 | the layout file                                     | 256 KiB                                           |
 

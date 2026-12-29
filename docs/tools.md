@@ -9,9 +9,10 @@ registers.
 
 On by default. What an agent needs to do a job on the desk.
 
-| Tool               | What it does                                                                                                                                                                                          | Class |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `desk_layout_read` | show the desk as its [layout](layout.md) says it: the root, the areas and all projects this harness may see, who may see each, whether a place has a guide, and where something was left out (`view`) | read  |
+| Tool               | What it does                                                                                                                                                                                                                                                               | Class |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `desk_layout_read` | show the desk as its [layout](layout.md) says it: the root, the areas and all projects this harness may see, who may see each, whether a place has a guide, and where something was left out (`view`)                                                                      | read  |
+| `desk_draft_read`  | list the drafts in projects and at the root with their age, size and number of files, filtered, sorted and in pages (`list`), and look inside one: its tree, its largest files, the files in it that harnesses take for instructions, and what a move would break (`view`) | read  |
 
 ## Grants (`grants`)
 

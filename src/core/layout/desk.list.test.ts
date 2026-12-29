@@ -55,6 +55,8 @@ describe("listProjects", () => {
       [true, false],
     ])
     expect(leftOut(desk, result)).toEqual(["Home", "Vault", "inbox"])
+    expect(leftOut(desk, result, ["drafts"])).toEqual(["Home", "Vault"])
+    expect(leftOut(desk, [], ["drafts", "inbox"])).toEqual(["inbox"])
 
     const narrow = await openAs(file, { clearance: "public" })
     expect(await listed(narrow)).toEqual({ Home: ["Acme"], Work: [], Vault: [] })

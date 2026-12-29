@@ -4,6 +4,7 @@ description: "Desk tools for coding agents: drafts, an inbox, a restorable trash
 manifest_version: 1
 requires_hermes: ">=0.22"
 provides_tools:
+  - desk_draft_read
   - desk_grant_create
   - desk_grant_read
   - desk_grant_revoke
@@ -31,6 +32,9 @@ config_schema:
   open_places:
     type: list
     description: "What is open beyond the clearance: areas, projects, the inbox or the drafts at the root, by their paths from the desk's root."
+  draft_idle_days:
+    type: int
+    description: "After how many days without a change a draft is flagged as idle, 1 to 3650; unset, none is."
   tools:
     type: list
     description: Single tools to add by id, whatever their toolset.

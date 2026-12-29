@@ -63,7 +63,11 @@ class SettingsFlagsTest(unittest.TestCase):
 
 class OptionFlagsTest(unittest.TestCase):
     def test_the_package_declares_its_own_settings(self) -> None:
-        self.assertEqual(project.OPTIONS, {"layout_file": "path", "clearance": "text", "open_places": "list"})
+        days = {"type": "number", "integer": True, "min": 1, "max": 3650}
+        self.assertEqual(
+            project.OPTIONS,
+            {"layout_file": "path", "clearance": "text", "open_places": "list", "draft_idle_days": days},
+        )
 
     def test_each_kind_becomes_a_flag(self) -> None:
         options = {"note_text": "text", "note_pinned": "boolean", "note_count": "number", "note_tags": "list"}
