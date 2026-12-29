@@ -2,7 +2,7 @@ import type { Layout } from "../layout/load"
 import { compareNames } from "../layout/names"
 import { pathIn } from "./fields"
 import { itemSpellings, type ItemPlace } from "./places"
-import { hasReplacedBytes, MAX_NAMED, measure, READ_LIMITS, walkBudget } from "./walk"
+import { hasReplacedBytes, isSpent, MAX_NAMED, measure, READ_LIMITS, walkBudget } from "./walk"
 import type { Measure, WalkBudget } from "./walk"
 
 /** A folder whose entries are items: its path from the desk's root, and its entries or `"unread"` where unknown. */
@@ -13,6 +13,8 @@ type Scan<T> = {
   found: { entry: T; measured: Measure }[]
   unread: string[]
   unreadTotal: number
+  /** The budget was spent with entries still to look at, which are in no number. */
+  stopped: boolean
 }
 
 /** Whether the system refused a call, as against a bug or a cancellation. */
@@ -36,18 +38,25 @@ async function measureListed(
   }
 }
 
-/** Measures the items of each folder, one after another, so that one budget holds them all. */
+/**
+ * Measures the items of each folder, one after another, so that one budget
+ * holds them all. Once it is spent no further item is looked at, not even once:
+ * whoever can send a file decides how many items there are. The folder where it
+ * ends and those after it are named as unread, so that a caller can ask for one.
+ */
 export async function scanItems<T extends ItemPlace>(
   layout: Layout,
   folders: readonly ItemFolder<T>[],
   signal: AbortSignal | undefined,
 ): Promise<Scan<T>> {
   const budget = walkBudget(READ_LIMITS)
-  const scan: Scan<T> = { found: [], unread: [], unreadTotal: 0 }
-  for (const folder of folders) {
+  const scan: Scan<T> = { found: [], unread: [], unreadTotal: 0, stopped: false }
+  for (const [at, folder] of folders.entries()) {
     const entries = await folder.entries()
     let unknown = entries === "unread"
     for (const entry of entries === "unread" ? [] : entries) {
+      scan.stopped = isSpent(budget)
+      if (scan.stopped) break
       const measured = await measureListed(layout, entry, budget, signal)
       if (measured === "unseen") unknown = true
       if (typeof measured === "string") continue
@@ -55,19 +64,19 @@ export async function scanItems<T extends ItemPlace>(
       scan.unread.push(...measured.unread.items.map((path) => pathIn(entry.path, path)))
       scan.unreadTotal += measured.unread.total
     }
-    if (unknown) {
-      scan.unread.push(folder.path)
-      scan.unreadTotal += 1
-    }
+    const unreached = scan.stopped ? folders.slice(at) : unknown ? [folder] : []
+    scan.unread.push(...unreached.map(({ path }) => path))
+    scan.unreadTotal += unreached.length
+    if (scan.stopped) break
   }
   return scan
 }
 
 /** What a list says of what it could not read; `above` are folders over its items that could not be listed. */
-export function unreadOf<T>({ found, unread, unreadTotal }: Scan<T>, above: readonly string[] = []) {
+export function unreadOf<T>({ found, unread, unreadTotal, stopped }: Scan<T>, above: readonly string[] = []) {
   return {
     unread: [...above, ...unread].sort(compareNames).slice(0, MAX_NAMED),
     unread_total: above.length + unreadTotal,
-    ...(found.some(({ measured }) => measured.ended) && { limit_reached: true as const }),
+    ...((stopped || found.some(({ measured }) => measured.ended)) && { limit_reached: true as const }),
   }
 }

@@ -16,12 +16,12 @@ export const itemKindSchema = z.enum(ITEM_KINDS)
 /** What every read says beside its items. */
 export const readShape = {
   root: z.string().describe("The desk's folder, as an absolute path; every other path is relative to it."),
-  unread: z.array(z.string()).describe("Folders that could not be read, the first ones by name."),
-  unread_total: countSchema.describe("How many folders could not be read."),
+  unread: z.array(z.string()).describe("Folders that could not be read or were not reached, the first ones by name."),
+  unread_total: countSchema.describe("How many folders could not be read or were not reached."),
   limit_reached: z
     .literal(true)
     .optional()
-    .describe("The call stopped at what it may look through, so the numbers are too small."),
+    .describe("The call stopped at what it may look through: items can be missing, and numbers can be too small."),
 }
 
 /** What every read says of any item. */

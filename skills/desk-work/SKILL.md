@@ -82,8 +82,8 @@ Never guess a path, and never use a project the call did not give.
   has another form. Leave it where it is, and tell the person.
 - **`incomplete` marks a draft that was not read whole.** Its numbers can be too
   small, and it may be younger than it looks. `unread` names what could not be
-  read, and `limit_reached` says that there was more than one call looks
-  through: ask for one project.
+  read. After `limit_reached`, drafts can be missing, since there was more than
+  one call looks through: ask for one project.
 
 ## Who may see what
 
