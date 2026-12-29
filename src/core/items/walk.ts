@@ -59,7 +59,7 @@ export type Measure = {
 }
 
 /** How many entries of one folder are looked at at once. */
-const BATCH_SIZE = 64
+export const BATCH_SIZE = 64
 
 /** The most paths of one kind that are named, as docs/conventions.md gives it. */
 export const MAX_NAMED = 50

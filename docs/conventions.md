@@ -649,6 +649,12 @@ and every entry point checks them the same way.
 - **A draft lies in the project that owns the job**, or at the desk's root
   when no single project does. It never lies in a kept folder or in a
   repository, where it would be taken for something that stays.
+- **An item of the inbox is an entry of a source's folder**, and the folders
+  that lie directly in the inbox are the sources. What lies loose there is an
+  item too, without a source, and so is a repository, which moves whole or not
+  at all. A folder there counts as one only by the form of what git keeps in it,
+  never by the name `.git` alone: whoever sends a file chooses its name, and one
+  attachment would turn a whole source into a single item.
 - **A project is a folder directly in an area**, and needs no record to be
   one. A folder whose name starts with a dot is none, since tools keep their
   own things there, and neither is a link, which would let one project stand
