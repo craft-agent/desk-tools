@@ -1091,7 +1091,8 @@ and every entry point checks them the same way.
 - **A refusal for the layout is `layout_error`**, whose `details.reason` is
   `missing`, `unreadable` or `invalid`. For an invalid file `details.problems`
   gives what "The layout" allows, and `init --check` the rest at once, so that a
-  person corrects the file in one go.
+  person corrects the file in one go. No answer mends a layout, so it is also
+  one of the codes with which a `describe` refuses a call (see "Write classes").
 
 ## What a read gives
 

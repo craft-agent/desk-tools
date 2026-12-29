@@ -18,6 +18,7 @@ const REFUSAL_CODES = [
   "not_found",
   "stale",
   "unauthenticated",
+  "layout_error",
 ] as const satisfies readonly ErrorCode[]
 
 /** A value that JSON can carry. */
