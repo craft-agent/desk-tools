@@ -1,9 +1,13 @@
 import { z } from "zod"
+import { MAX_PAGE_ROWS } from "../page"
 import type { ToolOptions } from "../tool"
 import { ITEM_KINDS } from "./kind"
 import type { Measure } from "./walk"
 
 const DAY_MS = 24 * 60 * 60 * 1000
+
+/** The most days a read can be asked about, as for the settings that give days. */
+const MAX_DAYS = 3650
 
 export const countSchema = z.number().int().min(0)
 
@@ -28,6 +32,29 @@ export const itemFields = {
     .literal(true)
     .optional()
     .describe("It holds files that harnesses take for instructions or settings, whoever wrote them."),
+}
+
+/** What every list's totals say of the items that matched. */
+export const totalFields = {
+  files: countSchema.describe("The number of everything in them that is no folder."),
+  bytes: countSchema.describe("The size of everything in them."),
+  holds_instructions: countSchema.describe("How many of them are marked holds_instructions."),
+  incomplete: countSchema.describe("How many of them are marked incomplete."),
+}
+
+export const nextCursorField = z
+  .string()
+  .optional()
+  .describe("list: gives the next page, there only when there is one.")
+
+export const limitArg = z.number().int().min(1).max(MAX_PAGE_ROWS).optional().describe("list: the most rows of a page.")
+
+export function cursorArg(description: string) {
+  return z.string().optional().describe(description)
+}
+
+export function daysArg(description: string) {
+  return z.number().int().min(1).max(MAX_DAYS).optional().describe(description)
 }
 
 /** The number of days a call applies: its own, else the one of the setting. */
