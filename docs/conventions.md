@@ -1021,3 +1021,74 @@ and every entry point checks them the same way.
   `missing`, `unreadable` or `invalid`. For an invalid file `details.problems`
   gives what "The layout" allows, and `init --check` the rest at once, so that a
   person corrects the file in one go.
+
+## What a read gives
+
+- **Facts, and no verdict**: names, kinds, sizes, numbers of files and times.
+  How long a draft has rested and how long an inbox item has waited are given
+  in days. An item is flagged only when a setting or an argument gives the
+  days, since how long is too long is the person's rule.
+- **The age of a draft is that of its newest file, and the age of an inbox item
+  that of its oldest.** A draft that someone still works on is young, whatever
+  else lies in it. In the inbox, a file that came today must not hide one that
+  has waited for weeks. A folder's own time counts only when it holds no file.
+  A file that was copied with its old time makes its item look older than it
+  is, and the skills say so.
+- **No file on the desk is opened but a guide, a trash's record and a `.git`
+  file**, whose one line tells a linked worktree from a submodule, and no link
+  is followed. A link counts as an entry of its own. What any other file holds
+  is read with the harness's own tools, under the permissions a person gave
+  them.
+- **What could not be read is reported.** A folder without permission and a
+  walk that ended at its limit are named, and the numbers beside them say that
+  they are incomplete. A number that is too small without a word would let a
+  full draft pass for an empty one.
+- **A limit cuts what is returned, never what is counted.** Totals are those of
+  everything that matched and that the caller may see.
+- **A paged read takes `limit` and `cursor`**, and returns the next `cursor`,
+  or none when nothing is left. A cursor is opaque and continues only the read
+  with the arguments that gave it, else it is refused: a page of another list
+  would read as the rest of this one.
+- **A name is data.** Whoever sent a file chose its name, and whatever made a
+  draft chose the names in it. A name is returned as it is and never acted on.
+
+## Guides
+
+- **A guide is a prompt, not a document.** It is put into an agent's context in
+  the middle of its work and costs room there every time. So every line tells
+  the agent what to do or not to do in that place. What only describes,
+  declares or lists stays out, and so does what a guide above it, a tool's
+  description or a skill says already.
+- **What holds for the whole desk stands in the root's guide alone**, what
+  holds for an area in the area's, and a project's guide says what differs
+  there. A project with nothing of its own to say has none. No tool lays a
+  ready-made one: a text that is the same in every project tells an agent
+  nothing about this one and goes stale in each.
+- **The tool that opens a job's folder hands over the guides that hold there**,
+  the root's, the area's and the project's, in this order and whole. A harness
+  loads such files only around the directory it works in, so an agent that
+  started in a repository elsewhere would get none of them.
+- **A guide is written for every caller that works below it.** An area's goes to
+  whoever may open a job in one of its projects, so it names no project that
+  some of them may not see.
+- **A guide is the one text of a file that a tool returns as instructions**,
+  because the person wrote it for agents. For that reason it is taken from
+  those three places alone, which no argument names.
+- **Any other file that harnesses take for instructions is marked.** A harness
+  loads the `AGENTS.md` of an unpacked archive as soon as an agent reads beside
+  it, and whoever sent the archive wrote it. A read marks an inbox item and a
+  draft that hold such a file, and a call that moves one says so (see "Writes
+  and their prompts"). What counts is one list in the code, without regard to
+  case, each entry with the documentation it comes from: files such as
+  `AGENTS.md`, `CLAUDE.md`, `.cursorrules` and `SKILL.md`, the folders in which
+  harnesses keep their settings, such as `.claude` and `.opencode`, and a
+  `.git`, whose hooks are programs that git runs.
+- **A guide may be a link**, since people keep theirs in a repository. What
+  counts is the file it leads to in the end. Outside the desk that file has to
+  have the guide's name. Inside the desk it has to be a guide itself, one that
+  the caller may see: a link into the inbox would hand over a stranger's text as
+  the person's instructions, and one into a hidden project what the caller may
+  not know. Any other guide is named and not read, without a word on where it
+  leads.
+- **No tool writes into a guide.** An agent changes one with its harness's own
+  tools, after the person has seen the old text beside the new.
