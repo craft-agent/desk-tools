@@ -1,39 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { cli, json } from "../cli/testing"
 import { deskOf, removeTemporaryFolders } from "../core/layout/load.testing"
-import type { V2Context, V2Tool } from "../opencode/types"
-import { createV2Setup } from "../opencode/v2"
-import { PROJECT_PROFILE } from "./profile"
-import { PACKAGE_TOOLS } from "./tools"
+import { listThroughEntries } from "./read.testing"
 
-const TOOL = "desk_draft_read"
-const ARGS = { method: "list" }
 const DAYS = 30
 
 afterEach(removeTemporaryFolders)
 
-async function commandLine(flags: string[], env: Record<string, string>) {
-  const run = await cli(["run", TOOL, "--cwd", "/", ...flags], JSON.stringify(ARGS), {
-    specs: PACKAGE_TOOLS,
-    profile: PROJECT_PROFILE,
-    env,
-  })
-  return json(run).result
-}
-
-async function plugin(options: Record<string, unknown>) {
-  const tools = new Map<string, V2Tool>()
-  const ctx: V2Context = {
-    options,
-    session: { get: async () => ({ location: { directory: "/" } }) },
-    permission: { assert: async () => {} },
-    tool: { transform: async (callback) => callback({ add: (tool) => tools.set(tool.name, tool) }) },
-    skill: { transform: async () => {} },
-  }
-  await createV2Setup(PACKAGE_TOOLS, { env: {} })(ctx)
-  const call = { sessionID: "ses_1", signal: new AbortController().signal }
-  return (await tools.get(TOOL)!.execute(ARGS, call)).output
-}
+const { commandLine, plugin } = listThroughEntries("desk_draft_read")
 
 const ENTRIES: Record<string, (file: string) => Promise<unknown>> = {
   "a flag": (file) => commandLine(["--layout-file", file, "--draft-idle-days", String(DAYS)], {}),
