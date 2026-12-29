@@ -61,7 +61,8 @@ tagged `v<version>`; consumers pin a tag or the same npm version.
 - **No rule of a consumer becomes a default**: no number of days, no role and
   no folder's name in code, descriptions, tests or skills. Examples and tests
   use invented names, never those of a real desk, since this repository is
-  public.
+  public. The folder names that `init` proposes are the one exception, since
+  they stand in the layout it writes, where the person sees and changes them.
 - **Tool IDs are a public interface.** Permission rules and skills key on them
   (`<prefix>_<domain>_<verb>`); renaming one is a breaking change.
 - **A tool's write class is its contract with the harness.** The class sets

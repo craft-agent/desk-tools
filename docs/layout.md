@@ -10,6 +10,41 @@ The tools look for it at `$XDG_CONFIG_HOME/desk-tools/layout.json`, else at
 names another file, and the file may be a link. Without one that can be read and
 is valid, no tool does anything. A change applies from the next call on.
 
+## Making one
+
+At a terminal, run:
+
+```sh
+npx -y -p @craftsamo/desk-tools desk-tools-cli init
+```
+
+It asks where the desk is or should be, which folders at its root group the
+projects, and who may see each of them and the inbox. It then shows the file
+and the folders, and writes nothing before you agree. It makes only what is
+missing: nothing that exists is moved, renamed, changed or given another mode,
+so a second run changes nothing. The root and what is `restricted` are made for
+your account alone.
+
+To run it without questions, give the answers as flags:
+
+```sh
+npx -y -p @craftsamo/desk-tools desk-tools-cli init \
+  --root ~/Desk --area Projects --area Home=restricted --inbox private --yes
+```
+
+`--area` may be given more than once, and an area without `=<audience>` is
+`private`, as is an inbox without `--inbox`. `--layout-file <path>` names
+another file than the one above.
+
+`init --check` writes nothing. It says whether the file is valid and which of
+its folders are not there; on a terminal it shows each place that is wrong. Its
+exit code is 0 when the tools can work with the desk, also while a folder is not
+there yet, 1 when they cannot, and 2 for a wrong option.
+
+You can as well write the file by hand and then run `init`, which makes the
+folders that it names, the desk's root included. The projects that the file
+lists are yours to make.
+
 ## An example
 
 ```json
