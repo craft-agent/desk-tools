@@ -38,25 +38,28 @@ describe("findGuide and readGuide", () => {
     const { layout, place } = await acmeDesk()
     await file(join(place, "AGENTS.md"), `\uFEFF${TEXT}`)
     const desk = await openAs(layout)
-    expect(await readGuide(desk, place, LIMIT)).toEqual({ state: "there", text: TEXT, bytes: TEXT.length + 3 })
+    const id = await idOf(join(place, "AGENTS.md"))
+    expect(await readGuide(desk, place, LIMIT)).toEqual({ state: "there", text: TEXT, bytes: TEXT.length + 3, id })
   })
 
   test("take no file past the limit and no text that is no UTF-8", async () => {
     const { layout, place } = await acmeDesk()
     const desk = await openAs(layout)
     await file(join(place, "AGENTS.md"), "x".repeat(LIMIT + 1))
-    expect(await readGuide(desk, place, LIMIT)).toEqual({ state: "too_long", bytes: LIMIT + 1 })
+    const id = expect.any(String)
+    expect(await readGuide(desk, place, LIMIT)).toEqual({ state: "too_long", bytes: LIMIT + 1, id })
     await file(join(place, "AGENTS.md"), "x".repeat(LIMIT))
     expect((await readGuide(desk, place, LIMIT)).state).toBe("there")
     await file(join(place, "AGENTS.md"), Buffer.from([0x61, 0xc3]))
-    expect(await readGuide(desk, place, LIMIT)).toEqual({ state: "unreadable" })
+    expect(await readGuide(desk, place, LIMIT)).toEqual({ state: "unreadable", id })
   })
 
   test.skipIf(ROOT)("call a file that may not be opened unreadable", async () => {
     const { layout, place } = await acmeDesk()
     const guide = await file(join(place, "AGENTS.md"))
     await chmod(guide, 0o000)
-    expect(await readGuide(await openAs(layout), place, LIMIT)).toEqual({ state: "unreadable" })
+    const id = await idOf(guide)
+    expect(await readGuide(await openAs(layout), place, LIMIT)).toEqual({ state: "unreadable", id })
   })
 
   const changes: Record<string, (guide: string, outside: string) => Promise<void>> = {
