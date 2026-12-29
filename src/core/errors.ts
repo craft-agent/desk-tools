@@ -7,6 +7,7 @@ export type ErrorCode =
   | "unauthenticated"
   | "rate_limited"
   | "declined"
+  | "layout_error"
   | "upstream_error"
   | "internal_error"
 

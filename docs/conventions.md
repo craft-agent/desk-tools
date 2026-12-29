@@ -92,6 +92,7 @@ says what to do next.
 | `unauthenticated`  | the service or program the tool calls is not logged in                     |
 | `rate_limited`     | the service refused the call for its rate limit                            |
 | `declined`         | the person declined a confirmation the tool asked for                      |
+| `layout_error`     | the file that says what the desk is, is missing, unreadable or invalid     |
 | `upstream_error`   | the service or program the tool calls failed; the message carries its text |
 | `internal_error`   | a bug in a tool or an entry point, such as a result off its schema         |
 
