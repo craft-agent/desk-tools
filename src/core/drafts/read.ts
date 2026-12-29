@@ -1,10 +1,11 @@
 import { z } from "zod"
+import { depthArg, viewShape } from "../items/view"
 import { checkMethod, type MethodRule } from "../methods"
 import { MAX_PAGE_ROWS } from "../page"
 import { defineTool, type ToolSpec } from "../tool"
 import { draftSchema, resultShape } from "./draft"
 import { listDrafts, listShape, SORTS } from "./list"
-import { DEFAULT_DEPTH, MAX_DEPTH, viewDraft, viewShape } from "./view"
+import { viewDraft } from "./view"
 
 const METHODS = ["list", "view"] as const
 
@@ -29,7 +30,7 @@ const DESCRIPTION = [
 ].join(" ")
 
 /** One schema for both methods: what both give is required, and what one of them gives is not. */
-const outputSchema = z.object({ ...draftSchema.partial().shape, ...resultShape, ...listShape, ...viewShape })
+const outputSchema = z.object({ ...draftSchema.partial().shape, ...resultShape, ...listShape, ...viewShape("draft") })
 
 /**
  * The tool that reads the drafts. `initCommand` is the command that makes a
@@ -72,13 +73,7 @@ export function draftReadTool(initCommand: string): ToolSpec {
           "list: the cursor of the page before, with the same project, no_project, min_idle_days and sort. A draft that changes between two pages can be missed or come twice.",
         ),
       path: z.string().optional().describe("view: the draft's path from the desk's root, as list gives it."),
-      depth: z
-        .number()
-        .int()
-        .min(1)
-        .max(MAX_DEPTH)
-        .optional()
-        .describe(`view: how many levels of the tree to show, ${DEFAULT_DEPTH} unless given.`),
+      depth: depthArg,
     }),
     output: outputSchema,
     async execute(args, ctx) {

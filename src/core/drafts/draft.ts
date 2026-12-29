@@ -36,14 +36,6 @@ export const resultShape = {
   limit_reached: readShape.limit_reached,
 }
 
-/** The latest and earliest times a Date can hold, in milliseconds from 1970. */
-const MAX_DATE_MS = 8.64e15
-
-/** A time of a file as ISO text; one beyond what a Date holds is given as the nearest that it does. */
-export function isoTime(time: number): string {
-  return new Date(Math.min(Math.max(time, -MAX_DATE_MS), MAX_DATE_MS)).toISOString()
-}
-
 /** An incomplete draft is never idle: what was not read may be what changed last. */
 export function describeDraft(
   { path, project, draft }: DraftEntry,

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { chmod, lstat, symlink, utimes, writeFile } from "node:fs/promises"
 import { join } from "node:path"
+import { isoTime } from "../items/view"
 import { layoutFile, makeFolders, removeTemporaryFolders, smallest, temporaryFolder } from "../layout/load.testing"
-import { isoTime } from "./draft"
 import { draftsDesk, list, pathsOf, put, view } from "./read.testing"
 
 afterEach(removeTemporaryFolders)
@@ -99,12 +99,6 @@ describe("desk_draft_read on instructions", () => {
 })
 
 describe("desk_draft_read on a time beyond a date", () => {
-  test("gives the nearest time a date holds", () => {
-    expect(isoTime(0)).toBe("1970-01-01T00:00:00.000Z")
-    expect(isoTime(1e300)).toBe("+275760-09-13T00:00:00.000Z")
-    expect(isoTime(-Infinity)).toBe("-271821-04-20T00:00:00.000Z")
-  })
-
   test("views a draft with a file from far in the future, as the volume took it", async () => {
     const { root, file } = await draftsDesk()
     await put(root, `${JOB}/a`, 1)
