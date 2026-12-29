@@ -53,6 +53,26 @@ Each toolset comes with a skill that tells an agent how to use its tools.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 
+The desk tools and skills are being built, and none is released yet. A desk is
+one folder tree on a person's machine that several agents share, described by a
+layout file that every harness reads:
+
+| Toolset    | What it will do                                                                                                                                     | On by default |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `work`     | show how the desk is laid out; list the drafts and look inside one; open the folder of a job, with the instructions that hold there; list the inbox | yes           |
+| `filing`   | move what is kept from a draft into its project, and an incoming file into the draft or the project it belongs to                                   | yes           |
+| `trash`    | discard drafts and incoming files into a trash on the desk, list what lies there and bring it back                                                  | yes           |
+| `projects` | keep a record of each project: the names it goes by, its folder and its repositories                                                                | no            |
+| `people`   | keep a record of the people a person works with, and on which projects                                                                              | no            |
+
+Every write goes through your harness's approval and names each item it moves;
+[`docs/permissions.md`](docs/permissions.md) says where a harness needs a rule
+to ask. Nothing is overwritten, and no tool deletes: a trash is emptied by a
+command that a person runs. The layout says who may see each project: `public`,
+`shared`, `private` or `restricted`. A restricted one stays closed to every
+harness until its own settings open it, and no file reaches a wider audience
+unless the call says so.
+
 [`docs/tools.md`](docs/tools.md) lists every tool with what it does and its
 write class.
 
