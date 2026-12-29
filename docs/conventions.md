@@ -1117,3 +1117,94 @@ and every entry point checks them the same way.
   way.
 - **What a record holds, where it lies and how it is changed** is settled with
   the tools that build it, and is added here with them.
+
+## The package's settings
+
+| Setting            | Type                         | Unset                                                                                  |
+| ------------------ | ---------------------------- | -------------------------------------------------------------------------------------- |
+| `layout_file`      | path                         | `layout.json` in the package's folder under `$XDG_CONFIG_HOME`, else under `~/.config` |
+| `clearance`        | one of the four audiences    | `private`: the caller sees everything but what is `restricted`                         |
+| `open_places`      | paths from the desk's root   | nothing beside what `clearance` gives                                                  |
+| `draft_idle_days`  | whole number, 1 to 3650      | no draft is flagged                                                                    |
+| `inbox_wait_days`  | whole number, 1 to 3650      | no inbox item is flagged                                                               |
+| `guide_max_chars`  | whole number, 500 to 100,000 | no guide is flagged for its length                                                     |
+| `prompt_max_chars` | whole number, 200 to 4000    | the list of a move may have 2000 characters, whatever stands above it                  |
+
+- **A row is the plan until its tool is built**, and a change that settles a
+  setting another way changes its row first.
+- **The entry points resolve the default of `layout_file`**, so `src/core/`
+  never learns the package's name.
+- **What describes the desk is in the layout, what bounds a caller in a
+  setting.** Two harnesses on one machine then see one desk, and can still be
+  given different parts of it.
+
+## Limits
+
+These are first values, set before any tool was built. A change that finds one
+wrong changes it here first, with what was measured. A walk over 55,000 files
+took a little over a second on a laptop.
+
+| What                                                | Limit                                             |
+| --------------------------------------------------- | ------------------------------------------------- |
+| what a read walks in one call                       | 500,000 entries and 30 seconds                    |
+| what a write looks through, each time it is checked | 50,000 entries and 5 seconds                      |
+| the items of one write                              | 50, in a list of at most 2000 characters          |
+| the rows of a page                                  | 50, and 200 when asked for                        |
+| the levels of a draft that `view` shows             | 2, and 8 when asked for, with at most 200 entries |
+| the guides that come with a job's folder            | 32 KiB together; one that would pass it is named  |
+| the layout file                                     | 256 KiB                                           |
+
+- **A write looks through less than a read**, because a prompt has 10 seconds to
+  describe a call, and the call is checked again before it runs. One that would
+  pass the limit is refused as `too_large`. An item that passes it alone is for
+  the person to move, with their own tools.
+- **A read that ends at its limit gives what it has**, and says that it is
+  incomplete.
+
+## The skills
+
+| Skill          | Toolset  | Teaches                                                                                    |
+| -------------- | -------- | ------------------------------------------------------------------------------------------ |
+| `desk-work`    | `work`   | how a desk is laid out, who may see what, starting a job, reading the drafts and the inbox |
+| `desk-filing`  | `filing` | bringing what is kept to where it belongs                                                  |
+| `desk-trash`   | `trash`  | discarding, bringing back, and what frees space                                            |
+| `desk-backlog` | `filing` | clearing what has piled up, together with the person                                       |
+| `desk-guides`  | `work`   | writing a guide as a prompt                                                                |
+
+- **The person decides what is kept, discarded or left.** An agent proposes,
+  with its reason, and an item without an answer stays where it is. The prompt
+  of a write is the last question, not the first.
+- **Nothing goes beyond its audience.** Before an agent puts something from the
+  desk into an issue, a commit, a message or a call to another service, it looks
+  at who may see the project, whose name counts too, and asks the person where
+  that would go too far.
+- **A draft is no source.** An agent takes facts from what is kept, and checks
+  there what it finds in a draft before it relies on it.
+- **A skill assigns no roles** and names no harness, consumer or agent. Who may
+  file or discard is settled by the toolsets a caller is given.
+- **A description is in English and also holds the Japanese phrases a request
+  uses.** A skill is loaded by its description, and the requests come in both
+  languages. A further language is added the same way.
+
+## Toolsets
+
+| Toolset    | Tools                                                                         | On by default |
+| ---------- | ----------------------------------------------------------------------------- | ------------- |
+| `work`     | `desk_layout_read`, `desk_draft_read`, `desk_draft_ensure`, `desk_inbox_read` | yes           |
+| `filing`   | `desk_draft_promote`, `desk_inbox_move`                                       | yes           |
+| `trash`    | `desk_trash_read`, `desk_trash_add`, `desk_trash_restore`                     | yes           |
+| `projects` | settled with the tools                                                        | no            |
+| `people`   | settled with the tools                                                        | no            |
+| `grants`   | the grant tools of "Writes no one is there to approve"                        | no            |
+
+- **The cut is what a caller can be given**: working on a job, bringing files
+  to where they stay, discarding. A person who wants an agent to draft and
+  nothing else turns the other two off. A toolset per domain would put reading
+  the drafts and emptying them into one.
+- **The three for files are on by default**, nine tools. A backlog needs all of
+  them, every write goes through an approval, and none of them loses a file.
+- **`projects` and `people` are off by default and apart.** Not every desk
+  needs records, and a caller that may see the projects need not see who works
+  on them.
+- **A row is the plan until its tool is built.** A change that cuts a tool
+  another way changes its row first.
