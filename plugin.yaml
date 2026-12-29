@@ -1,12 +1,12 @@
-name: agent-tool-starter
-version: 0.6.2
-description: "A starter for tool packages that coding agents call: one implementation delivered to every harness."
+name: desk-tools
+version: 0.0.0
+description: "Desk tools for coding agents: drafts, an inbox, a restorable trash, projects and people."
 manifest_version: 1
 requires_hermes: ">=0.22"
 provides_tools:
-  - example_grant_create
-  - example_grant_read
-  - example_grant_revoke
+  - desk_grant_create
+  - desk_grant_read
+  - desk_grant_revoke
 provides_hooks:
   - pre_tool_call
 config_schema:

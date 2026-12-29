@@ -107,7 +107,7 @@ def settings_flags(ctx: PluginContext) -> list[str]:
     """Read the selection, grant and package settings and return the flags that say the same.
 
     A setting that is absent gives no flag, so the command line's own defaults
-    (and ``AGENT_TOOL_STARTER_*`` variables) apply. One that is ``false``, empty or
+    (and ``DESK_TOOLS_*`` variables) apply. One that is ``false``, empty or
     blank gives a flag that says so, since the variable would apply without it. A wrong
     type is refused rather than ignored, since ignoring ``read_only`` would loosen what
     the person asked for.
