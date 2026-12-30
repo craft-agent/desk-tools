@@ -6,11 +6,13 @@ import { leftOut, openDesk } from "../layout/desk"
 import { compareNames } from "../layout/names"
 import { pageRequest } from "../page"
 import { spokenKey } from "../records/names"
+import { addressText, repositoryAddress, type RepositoryAddress } from "../repositories/address"
 import type { ToolContext } from "../tool"
 import { projectsNamed } from "./find"
 import { brokenRecords, knownProjects, recordOf, sortedByPath, type KnownProject, type KnownProjects } from "./known"
 import { organizationsOf } from "./organizations"
 import { PROJECT_STATUSES } from "./record"
+import { projectsWith } from "./repositories"
 import { projectSchema, showProject } from "./shown"
 import { MAX_LISTED_RECORDS, unreadNote } from "./unread"
 
@@ -23,6 +25,7 @@ const MAX_LISTED_ORGANIZATIONS = 100
 type ListArgs = {
   status?: (typeof STATUS_FILTERS)[number]
   organization?: string
+  repository?: string
   limit?: number
   cursor?: string
 }
@@ -89,6 +92,27 @@ function belongingTo({ projects, unread }: KnownProjects, organization: string):
   })
 }
 
+/** The address that is asked for. A refusal quotes nothing of the text, which can hold a password. */
+function askedAddress(repository: string | undefined): RepositoryAddress | undefined {
+  if (repository === undefined) return undefined
+  const address = repositoryAddress(repository)
+  if (address !== undefined) return address
+  throw new ToolError(
+    "invalid_argument",
+    "repository is no address of a repository. Give one such as github.com/acme/shop, or the URL of its remote.",
+  )
+}
+
+/** Those of `projects` that a repository belongs to, which is told among all that are known. */
+function withRepository(
+  { projects: all }: KnownProjects,
+  projects: readonly KnownProject[],
+  address: RepositoryAddress,
+): KnownProject[] {
+  const claiming = new Set(projectsWith(all, address))
+  return projects.filter((project) => claiming.has(project))
+}
+
 /**
  * The names that lead to several of these projects, one of `matched` among
  * them, each with its first spelling that does.
@@ -140,11 +164,15 @@ function listedBeside({ projects, areas, unread, strayIn }: KnownProjects, match
 export async function listRecordedProjects(args: ListArgs, ctx: ToolContext, initCommand: string) {
   const { status, organization, limit, cursor } = args
   const wanted = status ?? "active"
-  const query = { read: "projects", method: "list", status: wanted, organization }
+  const asked = askedAddress(args.repository)
+  // Spellings of one repository are one query.
+  const repository = asked && addressText(asked).toLowerCase()
+  const query = { read: "projects", method: "list", status: wanted, organization, repository }
   const pageOf = pageRequest(query, { limit, cursor })
   const desk = await openDesk(ctx, initCommand)
   const known = await knownProjects(desk, ctx.signal)
-  const belonging = organization === undefined ? known.projects : belongingTo(known, organization)
+  const organized = organization === undefined ? known.projects : belongingTo(known, organization)
+  const belonging = asked ? withRepository(known, organized, asked) : organized
   const isEnded = (project: KnownProject) => recordOf(project)?.status === "ended"
   const matched = belonging.filter((project) => wanted === "all" || isEnded(project) === (wanted === "ended"))
   const rows = matched.map(showProject)
