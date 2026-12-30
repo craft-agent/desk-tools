@@ -11,7 +11,8 @@ import type { Desk, Project } from "../layout/desk"
 import { isDenied, isGone } from "../layout/folders"
 import { isGitEntry, isKnownInProject } from "../layout/known"
 import { nameKey } from "../layout/names"
-import { inboxHome, projectHome, rootHome, type TrashHome } from "../trash/places"
+import { recordPlace } from "../projects/known"
+import { inboxHome, projectHome, recordsHome, rootHome, tellsProject, type TrashHome } from "../trash/places"
 import type { WayBelow } from "./destination"
 import { judgeAll } from "./refusals"
 import { requireProject, wayTo, type Way } from "./way"
@@ -35,7 +36,7 @@ const ITEM_PARTS = 3
 
 /** What a path names as far as its spelling, the layout and the caller's settings tell; `names` lead from the home. */
 export type Named = (
-  { kind: "draft" | "stray"; home: TrashHome; names: string[] } | { kind: "inbox"; home: TrashHome }
+  { kind: "draft" | "stray" | "record"; home: TrashHome; names: string[] } | { kind: "inbox"; home: TrashHome }
 ) & {
   /** The `folderId` of the project whose folder is the home. */
   project?: string
@@ -47,7 +48,7 @@ export type Reach = { takes: (named: Named) => boolean; ask: string }
 /** The reach of a discard: every place that has a name here. */
 const ANY_NAMED: Reach = {
   takes: () => true,
-  ask: "Give the path of a draft, of something in one, of an inbox item, or of an entry that the layout does not know in a project's folder.",
+  ask: "Give the path of a draft, of something in one, of an inbox item, of an entry that the layout does not know in a project's folder, or of the record of a project.",
 }
 
 /** The first folders on a way into a draft, which may be repositories: the drafts folder and the draft's own. */
@@ -104,6 +105,13 @@ export function keptWay(project: Project, names: string[]): WayBelow | undefined
   return { names: [kept, ...below], repositoriesAllowed: 0, isRepository: isTracked }
 }
 
+/** A record by its path, also one that the caller may not know of: that one is refused where it is looked for. */
+async function recordNamed(desk: Desk, parts: string[], signal?: AbortSignal): Promise<Named | undefined> {
+  const [folder = "", ...names] = parts
+  if (!isLayoutFolder(desk, "records", folder) || !recordPlace(desk, names)) return undefined
+  return { kind: "record", home: (await recordsHome(desk, signal))!, names }
+}
+
 /** What a path names, told without a look at anything that lies there. */
 export async function namedAt(desk: Desk, path: string, reach: Reach, signal?: AbortSignal): Promise<Named> {
   const { parts, project } = await readItemPath(desk, path, signal)
@@ -114,7 +122,7 @@ export async function namedAt(desk: Desk, path: string, reach: Reach, signal?: A
     named = inProject && { ...inProject, project: project.id }
   } else {
     const draft = desk.sight.drafts ? draftNamed(desk, rootHome(desk), parts) : undefined
-    named = draft ?? inboxNamed(desk, parts)
+    named = draft ?? inboxNamed(desk, parts) ?? (await recordNamed(desk, parts, signal))
   }
   if (named === undefined || !reach.takes(named)) throw outOfReach(path, reach)
   return named
@@ -171,6 +179,8 @@ async function foundAt(desk: Desk, named: Named, path: string, reach: Reach): Pr
   const { kind, home, names } = named
   const held: string[] = []
   let at = home.at
+  // Any other home was judged by the names that lead to it.
+  if (kind === "record") await requireFolderOnWay(at, path, reach)
   for (const [index, given] of names.entries()) {
     const isLast = index === names.length - 1
     // The drafts folder is called as the layout spells it, as a list gives it.
@@ -184,6 +194,8 @@ async function foundAt(desk: Desk, named: Named, path: string, reach: Reach): Pr
   const name = held.at(-1)!
   await requireItem(at, name, path)
   const from = held.join("/")
+  // Only after the same looks as for a record that is not there.
+  if (kind === "record" && !tellsProject(home, from)) throw unknownItem(path)
   return { path: posix.join(home.path, from), at, name, home, from }
 }
 

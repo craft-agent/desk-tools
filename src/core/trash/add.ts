@@ -15,7 +15,7 @@ import { runItems } from "../writes/run"
 import { toFreeSpace, toFreeSpaceField } from "./free-space"
 
 const DESCRIPTION = [
-  "Let go of drafts, inbox items and stray entries: each is moved into the trash of where it lies, and a restore brings it back there.",
+  "Let go of drafts, inbox items, stray entries and records of projects: each is moved into the trash of where it lies, and a restore brings it back there.",
   "It takes no kept file and no guide.",
   "The person is asked every time; let nothing go unless the person said so.",
   "An item that git ties to its place is refused.",
@@ -107,7 +107,7 @@ export function trashAddTool(initCommand: string, emptyCommand: (layoutFile: str
         .min(1)
         .max(MAX_ITEMS)
         .describe(
-          "What to let go, by paths from the desk's root as a list gives them: a draft, a file or folder in one, an inbox item, or an entry of a project's folder that the layout does not know.",
+          "What to let go, by paths from the desk's root as a list gives them: a draft, a file or folder in one, an inbox item, an entry of a project's folder that the layout does not know, or the record of a project.",
         ),
     }),
     output: outputSchema,
