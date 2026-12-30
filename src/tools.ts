@@ -5,9 +5,11 @@ import { inboxMoveTool } from "./core/filing/move"
 import { promoteTool } from "./core/filing/promote"
 import { inboxReadTool } from "./core/inbox/read"
 import { layoutReadTool } from "./core/layout"
+import { personDiscardTool } from "./core/people/discard"
 import { personEditTool } from "./core/people/edit"
 import { personEnsureTool } from "./core/people/ensure"
 import { personReadTool } from "./core/people/read"
+import { personRestoreTool } from "./core/people/restore"
 import { projectEditTool } from "./core/projects/edit"
 import { projectEnsureTool } from "./core/projects/ensure"
 import { projectReadTool } from "./core/projects/read"
@@ -33,4 +35,6 @@ export const ALL_TOOLS: ToolSpec[] = [
   personReadTool(INIT_COMMAND, peopleEmptyCommand),
   personEnsureTool(INIT_COMMAND),
   personEditTool(INIT_COMMAND),
+  personDiscardTool(INIT_COMMAND),
+  personRestoreTool(INIT_COMMAND),
 ]
