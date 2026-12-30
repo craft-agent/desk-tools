@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { refusal } from "../layout/desk.testing"
 import { removeTemporaryFolders, withMode } from "../layout/load.testing"
 import type { AreaProjects } from "../layout/desk"
+import { nameKey } from "../layout/names"
 import type { KnownProject } from "../projects/known"
 import { putCard } from "../projects/known.testing"
 import { personProjects } from "./projects"
@@ -138,11 +139,12 @@ describe("a project of a record", () => {
 })
 
 describe("a record's path that a visible folder matches by another spelling", () => {
-  const area = { area: { name: "Projects" } } as AreaProjects
+  const area = { area: { name: "Projects", marks: new Map(), withoutFolder: new Map() } } as unknown as AreaProjects
   const visible = { name: "acme", area: "Projects", path: "Projects/acme" } as KnownProject
   const known = (hidden: string[]) => {
-    const entry = { ...area, hidden: new Set(hidden), unlisted: false }
-    return { areas: [entry], projects: [visible], unread: [], strayIn: [] }
+    const entry = { ...area, projects: [], hidden: new Set(hidden), unlisted: false }
+    const isWithheld = (_: unknown, name: string) => hidden.some((other) => nameKey(other) === nameKey(name))
+    return { areas: [entry], projects: [visible], isWithheld }
   }
   const recorded = [{ project: "Projects/Acme", roles: [], otherKeys: [] }]
 

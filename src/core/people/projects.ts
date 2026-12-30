@@ -2,7 +2,7 @@ import { z } from "zod"
 import type { AreaProjects, Desk } from "../layout/desk"
 import { nameKey } from "../layout/names"
 import { projectsNamed } from "../projects/find"
-import { isPartlyClosed, type KnownProject, type KnownProjects } from "../projects/known"
+import { isPartlyClosed, type KnownProjects } from "../projects/known"
 import type { PersonProject } from "./record"
 
 export const shownProjectSchema = z.object({
@@ -28,13 +28,23 @@ export function closedAreas(desk: Desk, areas: readonly AreaProjects[]): Readonl
 }
 
 /** What is known of the projects, as far as a path is looked up in it. */
-type Known = Pick<KnownProjects, "areas" | "projects">
+type Known = Pick<KnownProjects, "areas" | "projects" | "isWithheld">
 
-/** Whether a match by another spelling of its folder stands for a hidden folder that the name can mean too. */
-function meansHidden(area: AreaProjects | undefined, name: string, match: KnownProject): boolean {
+/**
+ * Whether a recorded name means something that is closed to the caller, so that
+ * it stands for no other project, such as one whose record gives that name. A
+ * visible folder that is spelled so is the one that is meant.
+ */
+function meansClosed(known: Known, { area, projects, hidden }: AreaProjects, name: string): boolean {
   const key = nameKey(name)
-  if (match.name === name || nameKey(match.name) !== key) return false
-  return [...(area?.hidden ?? [])].some((hidden) => nameKey(hidden) === key)
+  const folders = projects.filter((project) => nameKey(project.name) === key)
+  if (folders.some((project) => project.name === name)) return false
+  // A mark that a visible folder carries itself closes nothing, also where this caller's settings alone open it.
+  const isOwnMark =
+    folders.some((project) => area.marks.has(project.id)) &&
+    !area.withoutFolder.has(key) &&
+    ![...hidden].some((other) => nameKey(other) === key)
+  return !isOwnMark && known.isWithheld(area, name)
 }
 
 /**
@@ -50,7 +60,8 @@ function resolved(
   const [areaName, name] = path.split("/") as [string, string]
   const area = known.areas.find((entry) => nameKey(entry.area.name) === nameKey(areaName))
   const matches = projectsNamed(known.projects, path)
-  if (matches.length === 1 && !meansHidden(area, name, matches[0]!)) return { project: matches[0]!.path }
+  const isClosed = area !== undefined && closed.has(area) && meansClosed(known, area, name)
+  if (matches.length === 1 && !isClosed) return { project: matches[0]!.path }
   if (area === undefined ? closed.size > 0 : closed.has(area)) return undefined
   return matches.length === 0 && !area?.unlisted ? { project: path, gone: true } : { project: path }
 }
