@@ -99,6 +99,29 @@ describe("writing a record", () => {
     expect(await namesIn(root, "cards/Projects")).toEqual([])
   })
 
+  test.each([
+    [
+      "EXDEV",
+      "invalid_argument",
+      "other_volume",
+      `"${FILE}" cannot be made: its folder and the trash of the records do not lie on one volume, which writing without overwriting needs. A person writes it with their own tools.`,
+    ],
+    [
+      "EACCES",
+      "forbidden",
+      "not_writable",
+      `What "${FILE}" needs cannot be made: a folder that this call changes may not be written. Change its permissions, then try again.`,
+    ],
+  ])(
+    "names the record where the move refuses the file that it is written in: %s",
+    async (system, code, reason, told) => {
+      const { root, write } = await writing()
+      const fault = faulty((coming) => coming.op === "link", system)
+      expect(await refusal(write(fault.disk))).toEqual({ code, message: told, details: { reason } })
+      expect(await namesIn(root, "cards/Projects")).toEqual([])
+    },
+  )
+
   test("is stale where the desk has gone", async () => {
     const { root, write } = await writing()
     await rename(root, `${root}-aside`)

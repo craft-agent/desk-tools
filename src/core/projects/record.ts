@@ -9,7 +9,7 @@ import { repeatedKeyDetail, repeatedKeys } from "../layout/same-keys"
 export const RECORD_VERSION = 1
 
 /** The most a record may hold, so that reading those of every project stays cheap. */
-const MAX_RECORD_BYTES = 64 * 1024
+export const MAX_RECORD_BYTES = 64 * 1024
 
 /** The most problems of one record that are told, so that a wrong file does not fill an answer. */
 const MAX_PROBLEMS = 10
@@ -166,7 +166,8 @@ export function valueProblems(value: unknown): RecordProblem[] {
   return wrongValues(recordSchema.safeParse(value).error).slice(0, MAX_PROBLEMS)
 }
 
-function judge(text: string, value: unknown): RecordReading {
+/** What a reader takes a record's text and the value of it for. */
+export function judgeRecord(text: string, value: unknown): RecordReading {
   const otherVersion = versionProblem(value)
   if (otherVersion !== undefined) return { state: "broken", problems: [otherVersion] }
   const repeated = repeatedKeys(text, MAX_PROBLEMS).map((path): RecordProblem => {
@@ -177,21 +178,39 @@ function judge(text: string, value: unknown): RecordReading {
   return { state: "broken", problems: [...repeated, ...wrongValues(shaped.error)].slice(0, MAX_PROBLEMS) }
 }
 
-function brokenBy({ kind, detail }: JsonProblem | { kind: "unreadable"; detail: string }): RecordReading {
+function brokenBy({
+  kind,
+  detail,
+}: JsonProblem | { kind: "unreadable"; detail: string }): Extract<RecordReading, { state: "broken" }> {
   return { state: "broken", problems: [{ kind, where: "", detail }] }
 }
 
+/** A record as a file gives it, with its text where it can be read and is valid. */
+export type RecordSource =
+  (Extract<RecordReading, { state: "there" }> & { text: string }) | Exclude<RecordReading, { state: "there" }>
+
 /**
- * Reads one record; a link is not followed. It throws for a cancellation
- * alone, since nothing in a file may stop a call.
+ * Reads one record with its text; a link is not followed. It throws for a
+ * cancellation alone, since nothing in a file may stop a call.
  */
-export async function readRecordFile(
+export async function readRecordSource(
   file: string,
   signal?: AbortSignal,
-): Promise<RecordReading | { state: "missing" }> {
+): Promise<RecordSource | { state: "missing" }> {
   throwIfAborted(signal)
   const reading = await readJsonFile(file, { maxBytes: MAX_RECORD_BYTES, followLink: false }, signal)
   if (reading.state === "missing") return reading
   if (reading.state === "unreadable") return brokenBy({ kind: "unreadable", detail: reading.detail })
-  return reading.state === "broken" ? brokenBy(reading.problem) : judge(reading.text, reading.value)
+  if (reading.state === "broken") return brokenBy(reading.problem)
+  const judged = judgeRecord(reading.text, reading.value)
+  return judged.state === "there" ? { state: judged.state, record: judged.record, text: reading.text } : judged
+}
+
+/** Reads one record as `readRecordSource` does, without its text. */
+export async function readRecordFile(
+  file: string,
+  signal?: AbortSignal,
+): Promise<RecordReading | { state: "missing" }> {
+  const source = await readRecordSource(file, signal)
+  return source.state === "there" ? { state: source.state, record: source.record } : source
 }
