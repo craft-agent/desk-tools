@@ -6,6 +6,7 @@
  * package can say, and whoever made or sent the file wrote them. Some harnesses
  * let a setting give such a file another name; no fixed list covers those.
  */
+import { nameKey } from "../layout/names"
 import type { ItemKind } from "./kind"
 
 /** Files, and links, of these names in lower case. */
@@ -148,12 +149,12 @@ function isListedFile(name: string, parent: string): boolean {
     FILE_NAMES.has(name) ||
     name.endsWith(FILE_END) ||
     FILE_STARTS.some((start) => name.startsWith(start)) ||
-    (IN_FOLDER.get(parent.toLowerCase())?.files.has(name) ?? false)
+    (IN_FOLDER.get(nameKey(parent))?.files.has(name) ?? false)
   )
 }
 
 function isListedFolder(name: string, parent: string): boolean {
-  return FOLDER_NAMES.has(name) || (IN_FOLDER.get(parent.toLowerCase())?.folders.has(name) ?? false)
+  return FOLDER_NAMES.has(name) || (IN_FOLDER.get(nameKey(parent))?.folders.has(name) ?? false)
 }
 
 /**
@@ -162,7 +163,7 @@ function isListedFolder(name: string, parent: string): boolean {
  * folder, since it is never followed.
  */
 export function isInstructions(name: string, parent: string, kind: ItemKind): boolean {
-  const key = name.toLowerCase()
+  const key = nameKey(name)
   if (key === GIT_NAME) return true
   if (kind === "file") return isListedFile(key, parent)
   if (kind === "folder") return isListedFolder(key, parent)
