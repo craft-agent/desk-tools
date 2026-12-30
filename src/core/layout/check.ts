@@ -8,7 +8,10 @@ import type { LayoutFile } from "./schema"
 export const LAYOUT_VERSION = 1
 const DEFAULT_GUIDE = "AGENTS.md"
 
-/** What a project needs and may hold; `free` says that it keeps a form of its own. */
+/**
+ * What a project needs and may hold. `free` says that nothing is held against
+ * it: it keeps a form of its own, or the layout gives none.
+ */
 export type ProjectForm = {
   kept: readonly string[]
   required: readonly string[]
@@ -16,7 +19,8 @@ export type ProjectForm = {
   free: boolean
 }
 
-const NO_FORM: ProjectForm = { kept: [], required: [], other: [], free: false }
+/** Where no form is given, nothing is named as kept, and all that a project holds would else look out of place. */
+const NO_FORM: ProjectForm = { kept: [], required: [], other: [], free: true }
 /** The keys of a form whose items are names of their own; `required` only picks among them. */
 const NAMING_KEYS = ["kept", "other"] as const
 
@@ -83,7 +87,7 @@ function effectiveForm(base: ProjectForm, declared: DeclaredForm): ProjectForm {
     kept: declared.kept ?? base.kept,
     required: declared.required ?? base.required,
     other: declared.other ?? base.other,
-    free: base.free,
+    free: false,
   }
 }
 

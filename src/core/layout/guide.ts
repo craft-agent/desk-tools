@@ -145,13 +145,17 @@ export async function readFound(
   }
 }
 
-/** The guide of a place with its text, without a byte order mark. Text that is no UTF-8 is `unreadable`. */
+/**
+ * The guide of a place with its text, without a byte order mark. Text that is
+ * no UTF-8 is `unreadable`. `id` is that of the file that was judged, so that
+ * one file can be told where it stands as two guides.
+ */
 export async function readGuide(
   desk: Desk,
   folder: string,
   maxBytes: number,
   signal?: AbortSignal,
-): Promise<GuideReading> {
+): Promise<GuideReading & { id?: string }> {
   const found = await findGuide(desk, folder, signal)
-  return found.state === "there" ? readFound(found, maxBytes, signal) : found
+  return found.state === "there" ? { ...(await readFound(found, maxBytes, signal)), id: found.id } : found
 }

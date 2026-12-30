@@ -86,7 +86,7 @@ function head(root: string) {
 
 /** An area with no mark, no form and no guide, but for its projects. */
 function bare(name: string) {
-  return { name, audience: "private", guide: "none", form: { kept: [], required: [], other: [] } }
+  return { name, audience: "private", guide: "none", form: { kept: [], required: [], other: [], free: true } }
 }
 
 describe("desk_layout_read", () => {
@@ -128,7 +128,9 @@ describe("desk_layout_read", () => {
       ["Projects/Acme", { ...PROJECTS, projects: [ACME] }],
       ["Key", { ...VAULT, projects: [KEY] }],
     ] as const) {
-      expect(await view(file, {}, { project })).toStrictEqual({ ...head(root), areas: [area] })
+      const { inbox: _inbox, drafts, ...desk } = head(root)
+      const alone = { ...desk, drafts: { folder: drafts.folder }, areas: [area] }
+      expect(await view(file, {}, { project })).toStrictEqual(alone)
     }
   })
 
@@ -187,7 +189,7 @@ describe("desk_layout_read", () => {
   test("is a read tool that describes every field it takes and gives", () => {
     expect([tool.id, tool.title, tool.toolset, tool.class]).toEqual([
       "desk_layout_read",
-      "Show the desk",
+      "Show and check the desk",
       "work",
       "read",
     ])

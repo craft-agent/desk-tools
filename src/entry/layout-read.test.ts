@@ -118,7 +118,7 @@ function expected(root: string, projects: (typeof ACME | typeof LEDGER)[], left_
         name: "Projects",
         audience: "private",
         guide: "none",
-        form: { kept: [], required: [], other: [] },
+        form: { kept: [], required: [], other: [], free: true },
         projects: projects.map(([name, audience, guide]) => ({ path: `Projects/${name}`, audience, guide })),
       },
     ],

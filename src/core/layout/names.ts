@@ -1,5 +1,5 @@
 /** The longest name a folder or a file can have on the usual volumes, in bytes of UTF-8. */
-const MAX_NAME_BYTES = 255
+export const MAX_NAME_BYTES = 255
 
 /** A path separator, or a control character that could forge a line wherever the name is shown. */
 const NOT_IN_A_NAME = /[/\p{Cc}]/u
