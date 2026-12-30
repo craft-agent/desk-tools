@@ -914,13 +914,14 @@ and every entry point checks them the same way.
     just made for it.
 
 - **The old name of a file or a link is given up in the trash.** It is renamed
-  into a folder of its own there, with a record. It is removed once it has
-  proved to be what lay at the old name right before the move, by its device and
-  its number there, and only while the new name still holds the same. An editor
-  may have saved a new file under the old name in between: that one goes back to
-  where it lay, and the result names it. A discarded item proves itself the same
-  way and then stays. In a restore the old name lies in the trash already, and
-  is checked and removed there.
+  into a folder of its own there, with a record. The name there is removed once
+  it has proved to be the item, and only after a look, later than that rename,
+  has found the same item at its new name. The number of links proves nothing:
+  it counts names that somebody else may be about to remove. An editor may have
+  saved a new file under the old name in between: that one goes back to where it
+  lay, and the result names it. A discarded item proves itself the same way and
+  then stays. In a restore the old name lies in the trash already. It is renamed
+  there once more, into a folder made for it, and is checked and removed there.
 - **What a volume refuses is found out before anything has left its place.**
   Only making a hard link tells whether one can be made, and a restore needs one
   too. So a file that is to be discarded or replaced, and one that takes
@@ -929,23 +930,35 @@ and every entry point checks them the same way.
   and the call says why. No other way of moving stands in, since it would give
   up a promise where nobody sees it.
 
+- **An item is known by its device and its number, and right before the first
+  step and after it also by its size and the time its content changed.** Some
+  volumes give the number of a deleted file to the next one at once, so a number
+  alone proves something only while a name of the call's own holds the file.
 - **Two paths are two names only when their folders differ**, by device and
   number. On a volume that folds case or normalizes letters, two spellings can
   be one name, and taking the old one away would take the file with it. A move
   within one folder is therefore refused.
 - **A step that fails takes back the ones before it.** A file that was to be
   replaced returns from the trash when the new one does not arrive, and a new
-  name is taken back the way an old one is given up. Where that fails as well,
-  `errors` says where each file lies now.
-- **An interruption loses nothing.** At worst it leaves a file under two names,
-  one of them perhaps in the trash. A call that finds the very same file at the
-  destination, or a link with the same target, gives up the old name and counts
-  the item as moved.
+  name is taken back the way an old one is given up. Nothing that is taken back
+  replaces anything either. Where that fails as well, the error says where each
+  file lies now.
+- **An interruption loses nothing.** It can leave a file under two names, one of
+  them perhaps in the trash, and in the middle of a replacement the old file in
+  the trash alone, with its place empty. A call that finds the very same file at
+  the destination, or a link with the same target, gives up the old name and
+  counts the item as moved.
 - **What a move leaves in the trash is told from a discard.** Its record says
-  that a move gave it up. While the file has a second name, by its number of
-  links, the entry is a leftover: a read reports it as one, and no restore takes
-  it. One file would otherwise come back under a second name, and a change to
-  one would change the other.
+  that a move gave it up. While the file has a name outside the trash as well,
+  by its number of links, the entry is a leftover: a read reports it as one, and
+  no restore takes it. One file would otherwise come back under a second name,
+  and a change to one would change the other. What could be the only copy counts
+  as the item, under whatever name an interruption left it there, and comes back
+  like any other. Two cases are beyond this. A name in the trash of another
+  place counts as one outside, so of a file whose last names lie in two trashes
+  each is a leftover until the other is gone. And where a program saved a new
+  file over the item right as a discard was interrupted, one entry can hold
+  both, which only a person can tell apart.
 - **Only a file is replaced, only by a file, and only the one that the check
   found**, by its device and its number there. A folder that meets one of its
   name is a taken name: a merge would mix what is kept with what was drafted,
@@ -969,10 +982,30 @@ and every entry point checks them the same way.
   its old and its new path, and under `errors`, by path, what did not and why. A
   call that moved nothing at all fails, with the code of the first error and all
   of them in its `details`: an empty list would read as a success.
-- **What another process does in the same moment cannot be kept out
+- **The package's own moves take turns.** Each holds a lock in the trash of
+  every place that it changes while it runs, as a rule for a few milliseconds.
+  Two agents can be told to move the same file, and a caller whose call ran out
+  of time tries again while the first one still runs. Each would else take the
+  other's half done steps for its own. The lock lies in the trash because every
+  process that moves something writes there, whatever harness, account folder or
+  container it runs in. One that a dead call left is taken over after 30
+  seconds, and a call that has waited for 10 gives up with nothing moved. A
+  machine that slept in the middle of a move, or a clock that runs ahead of the
+  volume's, can so let two in at once. For a file and a link the order of the
+  steps still holds then: no name goes before another one has been seen to hold
+  the same, though a file can be left in an entry without a record, which a read
+  names. A folder has only the look before its rename.
+- **What another program does in the same moment cannot be kept out
   altogether.** `node:fs` has no call that works from a folder it holds open, so
   a folder on the way can become a link between a look and the step after it.
-  Even then no name that is taken is overwritten.
+  What it does to a name that holds the item is its own act, as it would be
+  without the move: to the new name once the item has arrived there, and to the
+  old one once a file is put back there, be it the item after a step that failed
+  or a newer one that was saved in between. A folder that it swaps for a file,
+  while another file appears at the new name, replaces that one. And what it
+  writes into a box of the trash while a call is at work in it can be lost, but
+  the names in there are random, and nobody has a reason to. In every other case
+  no name that is taken is overwritten, and no content is lost.
 
 ## The trash
 
