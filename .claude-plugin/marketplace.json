@@ -10,7 +10,7 @@
     {
       "name": "desk-tools",
       "source": "./",
-      "description": "Desk tools for coding agents: drafts, an inbox, a restorable trash, projects and people.",
+      "description": "Desk tools for coding agents: drafts, an inbox, projects and a restorable trash.",
       "category": "development"
     }
   ]
