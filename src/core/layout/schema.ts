@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { withoutSecondFaults } from "../schema-issues"
 import { AUDIENCES } from "./audience"
 import { areaNameAt, layoutProblem, type LayoutProblem } from "./problems"
 
@@ -66,7 +67,7 @@ function unfolded(issue: z.core.$ZodIssue): z.core.$ZodIssue[] {
 
 /** The problems of a file that does not have the shape, one for each unknown key. */
 export function schemaProblems(error: z.ZodError, value: unknown): LayoutProblem[] {
-  return error.issues.flatMap(unfolded).flatMap((issue) => {
+  return withoutSecondFaults(error.issues.flatMap(unfolded)).flatMap((issue) => {
     const area = areaNameAt(value, issue.path)
     if (issue.code === "unrecognized_keys") {
       return issue.keys.map((key) =>
