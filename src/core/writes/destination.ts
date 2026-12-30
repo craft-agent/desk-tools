@@ -29,6 +29,8 @@ export type Destination = {
   isRepository: (at: string) => Promise<boolean>
   /** Throws where a folder that is not there cannot be given its name; one that is there keeps it. */
   requireNewName?: (name: string) => void
+  /** How many folders on the way, from the first, have to be there and are never made, and what a missing one is told. */
+  needs?: { folders: number; refusal: () => ToolError }
 }
 
 /** The way of a destination below its base, and what may lie on it. */
@@ -143,6 +145,7 @@ async function walkWay(destination: Destination, making?: { mode: number | undef
     let found = await folderOnWay(destination, at, index, () => destination.requireNewName?.(name))
     let isMade = false
     if (found === undefined) {
+      if (destination.needs && index < destination.needs.folders) throw destination.needs.refusal()
       // Below a folder that is not there is none that is, so each of these would be made.
       for (const further of names.slice(index, -1)) destination.requireNewName?.(further)
       if (making === undefined) {
@@ -228,17 +231,22 @@ export function destinationOverlaps<T extends Moving>(items: readonly T[]): Map<
 }
 
 /**
- * Takes the folders away again that are still empty, the innermost first. One
- * goes only where it and every folder above it, down from the base, still are
- * those that were found or made: what lies at their names by now can be
- * somebody else's.
+ * Takes the folders away again that are still empty, the innermost first, and
+ * gives the paths of those that went. One goes only where it and every folder
+ * above it, down from the base, still are those that were found or made: what
+ * lies at their names by now can be somebody else's.
  */
-export async function unmakeWay(made: readonly Made[]): Promise<void> {
+export async function unmakeWay(made: readonly Made[]): Promise<string[]> {
+  const gone: string[] = []
   for (const { path, way } of [...made].reverse()) {
     await requireWay(way, path)
       .then(() => realDisk.rmdir(way.at(-1)!.at))
-      .catch(() => {})
+      .then(
+        () => void gone.push(path),
+        () => {},
+      )
   }
+  return gone
 }
 
 /**
