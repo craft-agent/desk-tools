@@ -65,7 +65,8 @@ export async function isLink(path: string): Promise<boolean> {
 
 /** Whether a name means one of the folders that the layout names, as a volume compares names. */
 export function isLayoutFolder({ layout }: Desk, folder: keyof Layout["folders"], name: string): boolean {
-  return nameKey(name) === nameKey(layout.folders[folder])
+  const named = layout.folders[folder]
+  return named !== undefined && nameKey(name) === nameKey(named)
 }
 
 export function outOfReach(path: string, noun: ItemNoun): ToolError {

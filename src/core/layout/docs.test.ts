@@ -13,7 +13,7 @@ test("the example of the format's page is a layout that says what the page says 
   await makeFolders(root, "Projects/Acme", "Home/Garden", "Home/Archive")
   const { areas, audiences, folders } = await readyLayout(await layoutFile({ ...JSON.parse(example!), root }))
 
-  expect(folders).toEqual({ drafts: "drafts", inbox: "inbox", trash: ".trash" })
+  expect(folders).toEqual({ drafts: "drafts", inbox: "inbox", trash: ".trash", records: ".records" })
   expect(audiences).toEqual({ drafts: "private", inbox: "restricted" })
   expect(areas.map(({ name, audience }) => [name, audience])).toEqual([
     ["Projects", "private"],

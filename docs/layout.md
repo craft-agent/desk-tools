@@ -22,8 +22,8 @@ It asks where the desk is or should be, which folders at its root group the
 projects, and who may see each of them and the inbox. It then shows the file
 and the folders, and writes nothing before you agree. It makes only what is
 missing: nothing that exists is moved, renamed, changed or given another mode,
-so a second run changes nothing. The root and what is `restricted` are made for
-your account alone.
+so a second run changes nothing. The root, what is `restricted` and the folder of
+the records are made for your account alone.
 
 To run it without questions, give the answers as flags:
 
@@ -54,6 +54,7 @@ lists are yours to make.
   "drafts": { "folder": "drafts" },
   "inbox": { "folder": "inbox", "audience": "restricted" },
   "trash": { "folder": ".trash" },
+  "records": { "folder": ".records" },
   "form": { "kept": ["docs", "data", "assets"], "other": ["README.md"] },
   "areas": [
     { "name": "Projects", "projects": [{ "name": "Acme", "audience": "shared" }] },
@@ -76,6 +77,9 @@ It describes a tree such as this one:
 ├── AGENTS.md         what holds for the whole desk
 ├── drafts/           the drafts of jobs that no single project owns
 ├── inbox/            incoming files, in a folder per source
+├── .records/         what is recorded of the projects
+│   └── Projects/
+│       └── Acme.json
 ├── Projects/
 │   ├── Acme/         may be shown to the people who work on it
 │   │   ├── AGENTS.md what differs in this project
@@ -99,6 +103,7 @@ It describes a tree such as this one:
 | `inbox.folder`     | name, required   | the folder at the root where incoming files wait                                  |
 | `inbox.audience`   | audience         | who may see the inbox                                                             |
 | `trash.folder`     | name, required   | the folder that holds discarded items, at the root, in the inbox and in a project |
+| `records.folder`   | name             | the folder at the root that holds the records of projects; else there are none    |
 | `guide`            | name             | the file whose instructions hold where it lies; `AGENTS.md` unless given          |
 | `form`             | form             | what a project holds                                                              |
 | `areas`            | list, required   | the folders at the root that group projects                                       |
@@ -204,11 +209,13 @@ A guard, a hook or a script can judge a path by the same file:
 1. Put the home directory for a leading `~` in `root`, and take the real path of
    the root and of the path in question. What does not lie below the root is not
    on the desk.
-2. The first folder below the root is the drafts folder, the inbox, the trash or
-   an area. Anything else is nothing the tools touch.
+2. The first folder below the root is the drafts folder, the inbox, the trash, the
+   folder of the records or an area. Anything else is nothing the tools touch.
 3. In an area, the next folder is the project. Its entry gives its audience,
    else the area does, else it is `private`. A file, a link and a folder whose
-   name starts with a dot are no projects, and have the audience of the area.
+   name starts with a dot are no projects, and have the audience of the area. In
+   the folder of the records, `Projects/Acme.json` has the audience of the project
+   `Projects/Acme`, whether that has a folder or not.
 4. Tell folders apart by device and number, as `stat` gives them, and not by
    name: on a volume that folds case, `Acme` and `ACME` are one project. An entry
    holds for its folder also where that turns up in another area.

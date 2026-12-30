@@ -150,7 +150,8 @@ async function folderReached(path: string): Promise<string | undefined> {
 
 async function findDeskFolderIds({ layout }: Desk, signal?: AbortSignal): Promise<ReadonlySet<string> | undefined> {
   const { root, folders, areas } = layout
-  const places = [root, join(root, folders.inbox), join(root, folders.drafts)]
+  const atRoot = [folders.inbox, folders.drafts, ...(folders.records === undefined ? [] : [folders.records])]
+  const places = [root, ...atRoot.map((name) => join(root, name))]
   const ids = new Set<string>()
   for (const area of areas) {
     throwIfAborted(signal)
@@ -178,7 +179,8 @@ const deskIds = new WeakMap<Desk, ReturnType<typeof findDeskFolderIds>>()
 
 /**
  * The ids of the folders that make up the desk: the root, the areas, every
- * project, also one hidden from the caller, the inbox and the drafts folders.
+ * project, also one hidden from the caller, the inbox, the drafts folders and
+ * that of the records.
  * It gives ids and nothing else, so that nothing of a hidden project can be
  * told from it. `undefined` when an area cannot be listed, since the projects
  * in it are then unknown. They are worked out once for an open desk.
