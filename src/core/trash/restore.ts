@@ -1,6 +1,5 @@
 import { z } from "zod"
 import { countSchema, itemKindSchema, readShape } from "../items/fields"
-import { heldName } from "../items/places"
 import { sumOf } from "../items/rows"
 import { walkBudget, type WalkBudget } from "../items/walk"
 import { openDesk } from "../layout/desk"
@@ -15,9 +14,9 @@ import {
   instructionsAt,
   instructionsError,
   landingAt,
-  makeWay,
+  moveIntoWay,
+  overFacts,
   requireRoom,
-  unmakeWay,
   type Landing,
   type Made,
 } from "../writes/destination"
@@ -125,19 +124,13 @@ async function walked(item: Landed, budget: WalkBudget, signal?: AbortSignal): P
  */
 async function bringBack(item: Landed & Looked): Promise<{ made: Made[]; moved: Replaced }> {
   const { at, found, box, home, destination, landing } = item
-  const made = await makeWay(destination, home.trash.closed ? OWNER_FOLDER_MODE : undefined)
-  try {
+  const mode = home.trash.closed ? OWNER_FOLDER_MODE : undefined
+  return moveIntoWay(destination, mode, async () => {
     const entry = { box, item: { at, found } }
     const { over } = landing
-    if (over === undefined) return { made, moved: await restore(realDisk, entry, landing.at) }
-    const folders = destination.names.slice(0, -1)
-    const from = [...folders, await heldName(landing.folder, item.name)].join("/")
-    const facts = { from, bytes: Number(over.found.size ?? 0), files: 1 }
-    return { made, moved: await restoreOver(realDisk, entry, over, home.trash, facts) }
-  } catch (error) {
-    await unmakeWay(made)
-    throw error
-  }
+    if (over === undefined) return restore(realDisk, entry, landing.at)
+    return restoreOver(realDisk, entry, over, home.trash, await overFacts(landing, over))
+  })
 }
 
 /**

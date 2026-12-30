@@ -9,13 +9,14 @@ import { contentOf, isBoxName, itemIn, readRecord, type Box, type BoxRecord } fr
 import { realDisk } from "../moves/disk"
 import { failureOf, outOfReachError } from "../moves/failures"
 import { lookAt, type Identity, type Look } from "../moves/identity"
-import type { Destination } from "../writes/destination"
+import type { Destination, WayBelow } from "../writes/destination"
 import {
   DRAFT_REPOSITORIES,
   draftNamed,
   inboxNamed,
   isHistory,
   isTracked,
+  keptWay,
   strayNamed,
   type Movable,
 } from "../writes/reach"
@@ -47,9 +48,6 @@ export type NamedEntry = {
  * item lies in the box, `path` and `from` where it lay.
  */
 export type OpenedEntry = NamedEntry & Movable & { found: Identity; destination: Destination }
-
-/** Where a record says an item lay, as far as its spelling tells that a restore may put something there. */
-type WayBack = Pick<Destination, "names" | "repositoriesAllowed" | "isRepository">
 
 const NOT_RESTORABLE = {
   record: "has no record that can be read, so nobody knows where it lay",
@@ -110,19 +108,11 @@ export async function namedEntry(desk: Desk, asked: Asked, signal?: AbortSignal)
   }
 }
 
-/** A kept folder or something in it, at any depth; the folder itself is nobody's to put back. */
-function keptBack(project: Project, names: string[]): WayBack | undefined {
-  const [first = "", ...below] = names
-  const kept = project.form.kept.find((name) => nameKey(name) === nameKey(first))
-  if (kept === undefined || below.length === 0 || names.some(isHistory)) return undefined
-  return { names: [kept, ...below], repositoriesAllowed: 0, isRepository: isTracked }
-}
-
 /**
  * A record is judged like a path that a stranger gives: it is read below its
  * home, and leads only where a restore may put something.
  */
-function wayBack(desk: Desk, { home, project, inbox }: NamedEntry, from: string): WayBack | undefined {
+function wayBack(desk: Desk, { home, project, inbox }: NamedEntry, from: string): WayBelow | undefined {
   if (!leadsDown(from)) return undefined
   const names = from.split("/")
   if (inbox) {
@@ -135,7 +125,7 @@ function wayBack(desk: Desk, { home, project, inbox }: NamedEntry, from: string)
     return { names: draft.names, repositoriesAllowed: DRAFT_REPOSITORIES, isRepository: isTracked }
   }
   if (project === undefined) return undefined
-  const kept = keptBack(project, names)
+  const kept = keptWay(project, names)
   if (kept !== undefined) return kept
   const stray = strayNamed(desk, project, names)
   return stray && { names, repositoriesAllowed: 0, isRepository: isTracked }
@@ -219,6 +209,6 @@ export async function openEntry(desk: Desk, named: NamedEntry, signal?: AbortSig
     from: back.names.join("/"),
     way: await wayOn(way, at, given),
     found: look,
-    destination: { ...back, path, base: home.at },
+    destination: { ...back, path, base: home.at, baseId: home.id },
   }
 }
