@@ -1,18 +1,17 @@
-import { join, posix } from "node:path"
+import { join } from "node:path"
 import { ToolError } from "../errors"
 import { noPermission } from "../items/places"
 import { isSystemFile } from "../items/walk"
 import type { Audience } from "../layout/audience"
 import type { ProjectForm } from "../layout/check"
 import { openDesk, type Desk, type Project } from "../layout/desk"
-import { isDenied, type LayoutArea } from "../layout/folders"
+import type { LayoutArea } from "../layout/folders"
 import { isDotName, isPlainName, nameKey } from "../layout/names"
 import { layoutCommand } from "../layout/refusal"
-import { realDisk } from "../moves/disk"
-import { lookAt, type Look } from "../moves/identity"
 import type { ToolContext } from "../tool"
 import { knownProjects, type KnownProject, type KnownProjects } from "./known"
-import { notARecordsFolder } from "./write"
+import { lookOnDesk, requireRecords } from "./on-desk"
+import { invalid } from "./refusals"
 
 /** Which project a call means; `no_folder` says that it has none on the desk. */
 export type PlaceArgs = { area: string; name: string; no_folder?: boolean }
@@ -34,10 +33,6 @@ export type ProjectPlace = {
   folder?: Project
   /** What is known of it already, by its folder or by its record. */
   project?: KnownProject
-}
-
-export function invalid(message: string, reason?: string): ToolError {
-  return new ToolError("invalid_argument", message, reason === undefined ? {} : { details: { reason } })
 }
 
 /** The area that a call names, among those that the caller sees as a whole, with its folder there. */
@@ -63,29 +58,6 @@ function requireProjectName({ layout }: Desk, name: string): void {
   throw invalid(
     `"${name}" is no name for a project: give the name of one folder, with no "/" and no control character, no space at either end and no dot in front, of at most 255 bytes, and none that the system uses for files of its own.`,
   )
-}
-
-/** What lies at a place of the desk that the caller may look at; `path` names it. */
-export async function lookOnDesk(at: string, path: string): Promise<Look | undefined> {
-  try {
-    return await lookAt(realDisk, at)
-  } catch (error) {
-    throw isDenied(error) ? noPermission(path) : error
-  }
-}
-
-/**
- * Fails where the folders of records that lead to `file` cannot be read, since
- * what they hold is then not known. Where the layout names none, there is none.
- */
-export async function requireRecords({ desk, known }: Pick<ProjectPlace, "desk" | "known">, file: string | undefined) {
-  if (file === undefined) return
-  const inArea = posix.dirname(file)
-  for (const path of [posix.dirname(inArea), inArea]) {
-    const look = await lookOnDesk(join(desk.layout.root, path), path)
-    if (look !== undefined && look.kind !== "folder") throw notARecordsFolder(path)
-    if (known.unread.includes(path)) throw noPermission(path)
-  }
 }
 
 /** The project without a folder that a name means by its record: the one spelled so, else the only one. */

@@ -3,15 +3,15 @@ import { ToolError } from "../errors"
 import { nameKey } from "../layout/names"
 import { guideState } from "../layout/guide"
 import type { CallDescription, ToolContext } from "../tool"
-import { requireAccess, trashTaker } from "../writes/checks"
+import { trashTaker } from "../writes/checks"
 import { isReadable } from "../writes/prompt"
 import { describeEnsure } from "./ensure-prompt"
-import { projectsNamed } from "./find"
 import { recordOf } from "./known"
 import { spokenKey } from "./names"
 import { givenFields, recordToWrite, requireFields, type NewProjectRecord, type RecordFields } from "./new-record"
-import { lookOnDesk, projectPlace, type PlaceArgs, type ProjectPlace } from "./place"
-import { cannotMake } from "./write"
+import { lookOnDesk, requireWritable } from "./on-desk"
+import { projectPlace, type PlaceArgs, type ProjectPlace } from "./place"
+import { sharedError, sharedNames } from "./refusals"
 
 export type EnsureArgs = PlaceArgs & RecordFields & { shared_name?: boolean }
 
@@ -27,28 +27,16 @@ export type EnsurePlan = {
   description: CallDescription
 }
 
-/** The projects that have a name which the call brings, by name; none that the caller does not see is asked. */
-function sharedNames(
-  { known, name, folder, project }: ProjectPlace,
+/** The names that the call gives the project and that it does not go by yet. */
+function broughtNames(
+  { name, folder, project }: ProjectPlace,
   { names = [], no_folder }: EnsureArgs,
   record: NewProjectRecord | undefined,
-) {
+): string[] {
   const held = new Set((project && recordOf(project)?.names)?.map(spokenKey))
   if (folder) held.add(spokenKey(folder.name))
   const isNewName = !folder && (!no_folder || (record !== undefined && !project))
-  const brought = [...(isNewName ? [name] : []), ...names.filter((given) => !held.has(spokenKey(given)))]
-  const once = new Map(brought.map((given) => [spokenKey(given), given]))
-  return [...once.values()].flatMap((given) => {
-    const others = projectsNamed(known.projects, given).filter((other) => other !== project)
-    return others.length > 0 ? [{ name: given, projects: others.map(({ path }) => path) }] : []
-  })
-}
-
-function sharedError(shared: ReturnType<typeof sharedNames>): ToolError {
-  const told = shared.map(({ name, projects }) => `"${name}" is a name of ${projects.join(", ")} already.`)
-  const message = `${told.join(" ")} Choose another, or say shared_name: true where the person wants both to have it.`
-  const projects = [...new Set(shared.flatMap((one) => one.projects))]
-  return new ToolError("invalid_argument", message, { details: { reason: "shared_name", names: shared, projects } })
+  return [...(isNewName ? [name] : []), ...names.filter((given) => !held.has(spokenKey(given)))]
 }
 
 /**
@@ -103,11 +91,7 @@ async function requireMakeable({ desk, path, area, folder }: ProjectPlace, plan:
     }
     if ((await lookOnDesk(home.at, home.path)) !== undefined) changed.push((await trashTaker(home)).at)
   }
-  for (const at of changed) {
-    await requireAccess(at, path).catch((error: unknown) => {
-      throw error instanceof ToolError && error.details?.reason === "not_writable" ? cannotMake(path, error) : error
-    })
-  }
+  await requireWritable(changed, path)
 }
 
 /**
@@ -119,7 +103,7 @@ export async function ensurePlan(args: EnsureArgs, ctx: ToolContext, initCommand
   const fields = givenFields(args)
   requireFields(fields)
   const record = await recordToWrite(place, fields, args.no_folder === true, ctx.signal)
-  const shared = sharedNames(place, args, record)
+  const shared = sharedNames(place.known.projects, broughtNames(place, args, record), place.project)
   if (shared.length > 0 && !args.shared_name) throw sharedError(shared)
 
   const { path, folder, audience, area } = place

@@ -4,7 +4,7 @@ import { folderAt, OWNER_FOLDER_MODE } from "../layout/folders"
 import { realDisk } from "../moves/disk"
 import { StepErrors } from "../tool"
 import type { EnsurePlan } from "./ensure-plan"
-import { lookOnDesk } from "./place"
+import { lookOnDesk } from "./on-desk"
 import { appearedError, makeFolder, writeNewRecord } from "./write"
 
 /** The mode of a folder that is made in a project: its owner's alone where the project is restricted. */
