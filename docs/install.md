@@ -65,11 +65,29 @@ rm -rf package craftsamo-desk-tools-<version>.tgz
 ## Claude Code
 
 ```sh
+claude plugin marketplace add craft-agent/plugins
+claude plugin install desk-tools@craft-agent
+```
+
+[craft-agent/plugins](https://github.com/craft-agent/plugins) lists every
+craft-agent package at its latest release. To pin this package to a release
+instead, add its own marketplace at the tag, and do not install it from both:
+
+```sh
 claude plugin marketplace add craft-agent/desk-tools#v<version>
 claude plugin install desk-tools@desk-tools
 ```
 
 ## Codex
+
+```sh
+codex plugin marketplace add craft-agent/plugins
+codex plugin add desk-tools@craft-agent
+```
+
+[craft-agent/plugins](https://github.com/craft-agent/plugins) lists every
+craft-agent package at its latest release. To pin this package to a release
+instead, add its own marketplace at the tag, and do not install it from both:
 
 ```sh
 codex plugin marketplace add craft-agent/desk-tools --ref v<version>

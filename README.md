@@ -24,12 +24,12 @@ The other harnesses install it as a plugin:
 
 ```sh
 # Claude Code
-claude plugin marketplace add craft-agent/desk-tools#v<version>
-claude plugin install desk-tools@desk-tools
+claude plugin marketplace add craft-agent/plugins
+claude plugin install desk-tools@craft-agent
 
 # Codex
-codex plugin marketplace add craft-agent/desk-tools --ref v<version>
-codex plugin add desk-tools@desk-tools
+codex plugin marketplace add craft-agent/plugins
+codex plugin add desk-tools@craft-agent
 
 # Grok Build
 grok plugin install craft-agent/desk-tools@v<version> --trust
@@ -43,8 +43,9 @@ hermes plugins install craft-agent/desk-tools --ref <sha>
 hermes plugins enable desk-tools
 ```
 
-[`docs/install.md`](docs/install.md) covers OpenCode V1, any other MCP host,
-and what each harness needs to know after installing.
+[`docs/install.md`](docs/install.md) covers OpenCode V1, pinning Claude Code
+and Codex to a release, any other MCP host, and what each harness needs to
+know after installing.
 
 The tools do nothing until a layout file says where your desk is. This command
 asks a few questions and [makes one](docs/layout.md#making-one):
