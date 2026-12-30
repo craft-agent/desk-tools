@@ -6,6 +6,7 @@ import { findKnownProject } from "./find"
 import { knownProjects, recordOf, type KnownProject } from "./known"
 import { linkSchema } from "./record"
 import { projectSchema, showProject } from "./shown"
+import { clonesShape, viewedClones } from "./view-clones"
 
 export const viewedSchema = projectSchema.extend({
   seen_by: z.string().describe("Who that audience is."),
@@ -18,7 +19,7 @@ export const viewedSchema = projectSchema.extend({
 })
 
 /** What `view` gives beside what both methods do. */
-export const viewedShape = { project: viewedSchema.optional().describe("view: the project.") }
+export const viewedShape = { project: viewedSchema.optional().describe("view: the project."), ...clonesShape }
 
 /** A project as `view` gives it. */
 export function viewedProject(project: KnownProject) {
@@ -34,6 +35,8 @@ export function viewedProject(project: KnownProject) {
 
 export async function viewProject(name: string, ctx: ToolContext, initCommand: string) {
   const desk = await openDesk(ctx, initCommand)
-  const project = findKnownProject(await knownProjects(desk, ctx.signal), name)
-  return { root: desk.layout.root, project: viewedProject(project) }
+  const known = await knownProjects(desk, ctx.signal)
+  const project = findKnownProject(known, name)
+  const clones = await viewedClones(desk, known, project, ctx.signal)
+  return { root: desk.layout.root, project: viewedProject(project), ...clones }
 }

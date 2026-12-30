@@ -4,6 +4,7 @@ import { isRecord } from "../describe"
 import { readJsonFile, type JsonProblem } from "../json-file"
 import { wherePath } from "../layout/problems"
 import { repeatedKeyDetail, repeatedKeys } from "../layout/same-keys"
+import { withoutSecondFaults } from "../schema-issues"
 import type { RecordProblem } from "./problems"
 
 /** The version of the formats that is read. */
@@ -45,7 +46,7 @@ function versionProblem(value: unknown): RecordProblem | undefined {
 }
 
 function wrongValues(error: z.ZodError | undefined): RecordProblem[] {
-  return (error?.issues ?? []).map(({ path, message }): RecordProblem => {
+  return withoutSecondFaults(error?.issues ?? []).map(({ path, message }): RecordProblem => {
     return { kind: "wrong_value", where: wherePath(path), detail: `${message}.` }
   })
 }

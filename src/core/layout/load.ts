@@ -1,5 +1,6 @@
 import { throwIfAborted } from "../abort"
 import { checkLayout, versionProblem, type CheckedLayout } from "./check"
+import { judgeClonePlaces, type ClonePlace } from "./clone-places"
 import { readLayoutFile } from "./file"
 import { findAreas, resolveRoot, rootFolderProblems, rootPath, type LayoutArea } from "./folders"
 import { areaNameAt, layoutProblem, type LayoutProblem } from "./problems"
@@ -16,6 +17,8 @@ export type Layout = {
   guide: string
   audiences: CheckedLayout["audiences"]
   areas: readonly LayoutArea[]
+  /** The folders off the desk that hold clones; none where the file names none. */
+  clones: readonly ClonePlace[]
 }
 
 /** `shape` is what the file says, there as soon as it has the right shape, for what makes a layout's folders. */
@@ -54,13 +57,15 @@ async function judgeContent(
   const judged = [...repeated, ...checked.problems]
   const givenRoot = rootPath(shape.root)
   const root = await resolveRoot(shape.root)
+  const clones = judgeClonePlaces(shape.clones ?? [], [givenRoot, root])
   if (givenRoot === undefined || root === undefined) {
     const detail = `"${shape.root}" is no absolute path to a folder that is there.`
-    return { state: "invalid", problems: [...judged, layoutProblem("root", ["root"], detail)], shape }
+    const problems = [...judged, layoutProblem("root", ["root"], detail), ...clones.problems]
+    return { state: "invalid", problems, shape }
   }
   const found = await findAreas(root, checked.areas, signal)
   const atRoot = await rootFolderProblems(root, named, found.areas)
-  const problems = [...judged, ...found.problems, ...atRoot]
+  const problems = [...judged, ...found.problems, ...atRoot, ...clones.problems]
   if (problems.length > 0) return { state: "invalid", problems, shape }
   return {
     state: "ready",
@@ -73,6 +78,7 @@ async function judgeContent(
       guide: checked.guide,
       audiences: checked.audiences,
       areas: found.areas,
+      clones: clones.places,
     },
   }
 }

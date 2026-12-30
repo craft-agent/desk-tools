@@ -11,6 +11,7 @@ import {
   type Source,
 } from "../records/read"
 import { checkedText, isLonger, nameSchema, textFault } from "../records/text"
+import { addressText, repositoryAddress, type RepositoryAddress } from "../repositories/address"
 
 const MAX_NAMES = 20
 
@@ -19,6 +20,11 @@ const MAX_SUMMARY_CHARACTERS = 500
 const MAX_LINKS = 50
 
 const MAX_URL_CHARACTERS = 2000
+
+export const MAX_REPOSITORIES = 100
+
+/** In front of an entry of `repositories`, it leaves out what the address names. */
+const LEFT_OUT_MARK = "!"
 
 const SPACE_OR_CONTROL = /[\s\p{Cc}]/u
 
@@ -47,6 +53,22 @@ export const linkSchema = z.object({
   title: nameSchema.optional(),
 })
 
+/** One entry of `repositories`; `text` is as the file has it. */
+export type RepositoryEntry = { text: string; address: RepositoryAddress; leftOut: boolean }
+
+function repositoryEntry(text: string): RepositoryEntry | undefined {
+  const leftOut = text.startsWith(LEFT_OUT_MARK)
+  const address = repositoryAddress(leftOut ? text.slice(LEFT_OUT_MARK.length) : text)
+  return address && { text, address, leftOut }
+}
+
+const repositoryFault = (value: string) => (repositoryEntry(value) ? undefined : "It is no address of a repository")
+
+/** An entry by its address alone, without what else its text holds, such as a user. */
+export function writtenEntry({ address, leftOut }: RepositoryEntry): string {
+  return `${leftOut ? LEFT_OUT_MARK : ""}${addressText(address)}`
+}
+
 /** The shape of a record. A key that is not here breaks nothing. */
 export const recordSchema = z.object({
   /** For a person's editor; nothing reads it. */
@@ -57,6 +79,10 @@ export const recordSchema = z.object({
   status: z.enum(PROJECT_STATUSES).optional(),
   organization: nameSchema.optional(),
   links: z.array(linkSchema).max(MAX_LINKS, `It holds more than ${MAX_LINKS} links`).optional(),
+  repositories: z
+    .array(checkedText(repositoryFault))
+    .max(MAX_REPOSITORIES, `It holds more than ${MAX_REPOSITORIES} repositories`)
+    .optional(),
 })
 
 export type ProjectRecord = {
@@ -67,6 +93,7 @@ export type ProjectRecord = {
   status: ProjectStatus
   organization?: string
   links: readonly { title?: string; url: string }[]
+  repositories: readonly RepositoryEntry[]
   /** The keys that the format does not know, as places in the file, such as `links[0].label`. */
   otherKeys: readonly string[]
 }
@@ -82,13 +109,14 @@ function otherKeys(value: unknown): string[] {
 }
 
 function recordOf(data: z.output<typeof recordSchema>, value: unknown): ProjectRecord {
-  const { names = [], summary, status = "active", organization, links = [] } = data
+  const { names = [], summary, status = "active", organization, links = [], repositories = [] } = data
   return {
     names,
     ...(summary !== undefined && { summary }),
     status,
     ...(organization !== undefined && { organization }),
     links,
+    repositories: repositories.map((text) => repositoryEntry(text)!),
     otherKeys: otherKeys(value),
   }
 }

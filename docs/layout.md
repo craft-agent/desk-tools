@@ -112,6 +112,7 @@ It describes a tree such as this one:
 | `trash.folder`     | name, required   | the folder for discarded items: at the root, in the inbox, the records, a project |
 | `records.folder`   | name             | the folder at the root that holds the records of projects; else there are none    |
 | `people.folder`    | name             | the folder at the root that holds the records of people; else there are none      |
+| `clones`           | list of paths    | folders off the desk that hold clones of repositories, or are one; at most 20     |
 | `guide`            | name             | the file whose instructions hold where it lies; `AGENTS.md` unless given          |
 | `form`             | form             | what a project holds                                                              |
 | `areas`            | list, required   | the folders at the root that group projects                                       |
@@ -181,6 +182,26 @@ project has to have and lacks, and what it holds beside these names, the drafts
 folder, the trash and the guide. A kept folder that is not there is no finding
 unless it is required, and neither is what git keeps in a project that you have
 under git, such as `.git` and `.gitignore`.
+
+## Where clones lie
+
+A project can name [its repositories](records.md#repositories). Which clones of
+them are on this machine, and where, the tools find out in the folders of
+`clones`:
+
+```json
+"clones": ["~/Code", "~/.config"]
+```
+
+Each is absolute, or has `~/` in front as `root` can. It is a clone itself or holds
+clones, up to six levels below it. Folders whose names start with a dot,
+`node_modules` and links are passed over there, and nothing in a clone is looked
+at but the settings of its repository, for the address of its remote.
+
+They lie off the desk. A path that is on it, or that holds it, makes the file
+invalid. Whether a folder is there is looked at only when clones are asked for, so
+that a drive can be away. One that is not there then, or that leads to the desk by
+a link, is passed over, and the answer names it.
 
 ## What makes it invalid
 

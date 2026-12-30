@@ -1,11 +1,11 @@
-import { lstat, readdir, stat } from "node:fs/promises"
+import { lstat, readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { throwIfAborted } from "../abort"
 import { ToolError, isAbortError } from "../errors"
 import type { ToolContext } from "../tool"
 import type { Audience } from "./audience"
 import type { ProjectForm } from "./check"
-import { folderAt, folderId, isGone, type LayoutArea } from "./folders"
+import { folderAt, folderId, folderReached, isGone, type LayoutArea } from "./folders"
 import type { Layout } from "./load"
 import { compareNames, isDotName, nameKey } from "./names"
 import { requireLayout } from "./refusal"
@@ -150,16 +150,6 @@ export async function listProjects(desk: Desk, signal?: AbortSignal): Promise<Ar
     areas.push(await areaProjects(desk.sight, area, marks, signal))
   }
   return areas
-}
-
-/** The id of the folder a path leads to, a link followed, or `undefined` where it leads to none. */
-async function folderReached(path: string): Promise<string | undefined> {
-  try {
-    const stats = await stat(path, { bigint: true })
-    return stats.isDirectory() ? folderId(stats) : undefined
-  } catch {
-    return undefined
-  }
 }
 
 async function findDeskFolderIds({ layout }: Desk, signal?: AbortSignal): Promise<ReadonlySet<string> | undefined> {

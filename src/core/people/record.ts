@@ -4,6 +4,7 @@ import { isDotName, isPlainName } from "../layout/names"
 import type { RecordProblem } from "../records/problems"
 import { readRecord, RECORD_VERSION, unknownKeys, type Reading, type RecordFormat } from "../records/read"
 import { checkedText, nameSchema, textFault } from "../records/text"
+import { withoutSecondFaults } from "../schema-issues"
 
 const MAX_NAMES = 20
 
@@ -73,7 +74,7 @@ const handlesSchema = z.custom<Record<string, string[]>>().superRefine((handles:
       refuse("A service has a name of lowercase letters, digits and single hyphens")
       continue
     }
-    for (const { message, path } of handleListSchema.safeParse(list).error?.issues ?? []) {
+    for (const { message, path } of withoutSecondFaults(handleListSchema.safeParse(list).error?.issues ?? [])) {
       refuse(message, [service, ...path])
     }
   }

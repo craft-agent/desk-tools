@@ -1,8 +1,11 @@
 import { z } from "zod"
+import { withoutSecondFaults } from "../schema-issues"
 import { AUDIENCES } from "./audience"
 import { areaNameAt, layoutProblem, type LayoutProblem } from "./problems"
 
 export const audienceSchema = z.enum(AUDIENCES)
+
+export const MAX_CLONE_PLACES = 20
 
 const formSchema = z.strictObject({
   kept: z.array(z.string()).optional(),
@@ -41,6 +44,7 @@ export const layoutFileSchema = z.strictObject({
   trash: z.strictObject({ folder: z.string() }),
   records: z.strictObject({ folder: z.string() }).optional(),
   people: z.strictObject({ folder: z.string() }).optional(),
+  clones: z.array(z.string()).max(MAX_CLONE_PLACES).optional(),
   guide: z.string().optional(),
   form: formSchema.optional(),
   areas: z.array(areaSchema),
@@ -63,7 +67,7 @@ function unfolded(issue: z.core.$ZodIssue): z.core.$ZodIssue[] {
 
 /** The problems of a file that does not have the shape, one for each unknown key. */
 export function schemaProblems(error: z.ZodError, value: unknown): LayoutProblem[] {
-  return error.issues.flatMap(unfolded).flatMap((issue) => {
+  return withoutSecondFaults(error.issues.flatMap(unfolded)).flatMap((issue) => {
     const area = areaNameAt(value, issue.path)
     if (issue.code === "unrecognized_keys") {
       return issue.keys.map((key) =>

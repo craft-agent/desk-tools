@@ -1289,7 +1289,8 @@ and every entry point checks them the same way.
   submodule, and by the `people` tools the record of a person. No link is
   followed. A link counts as an entry of its own. What
   any other file holds is read with the harness's own tools, under the
-  permissions a person gave them.
+  permissions a person gave them. Off the desk, nothing is opened but the
+  settings of a clone, in the folders that the layout names for clones.
 - **What a move would break is named.** Of links these are a relative one that
   leads out of its item, and an absolute one that leads into it. Of what git
   keeps, a linked worktree, a repository that has one, also a bare one, and a
@@ -1450,6 +1451,35 @@ What holds for the records of projects:
   person's own scripts read the files. A command that prints them would tie each
   script to an installed package.
 
+What holds for the repositories of a project:
+
+- **A project names them by their addresses**, such as `github.com/acme/shop`. An
+  address stands for everything below it as well, so that of an owner takes in a
+  repository that is made tomorrow, and nobody keeps a list. `!` in front leaves
+  one out.
+- **The longest entry that fits decides**, within a record and between those of
+  two projects. Whoever names a repository more exactly has it, so that one can be
+  given to another project without touching the first. Two that name it alike share
+  it.
+- **Nothing in a record belongs to one machine.** Where the clones lie is said in
+  the layout, by the folders that hold them, since a layout is each machine's own.
+  The records can then be kept under git and read elsewhere.
+- **A clone is known by the address of its remote**, as the settings of its
+  repository have it, and not by its path. A path says what somebody thought when
+  they cloned, and some keep all their clones in one folder. The tool reads that
+  file itself and never runs git there: the settings of a repository can name
+  programs that git runs.
+- **What can be read is not recorded**: which repositories an owner has, whether a
+  clone is there, and where. It is looked up with every call, so nothing goes
+  stale. A branch, a status or an issue is told by the tools for git and for the
+  service.
+- **No tool makes a clone, or a link to one.** The answer says where a clone lies.
+  A folder of links needs somebody who mends it, and each person has a way of their
+  own.
+- **That a closed project names a repository too is told by nothing.** A visible
+  one that names its owner has it then, as though the other were not there. A
+  person who minds leaves it out of the visible one.
+
 What holds for making a project and changing its record:
 
 - **Making a project adds what is missing and changes nothing else**: its folder,
@@ -1562,6 +1592,7 @@ took a little over a second on a laptop.
 | the passages that an area's guides have in common   | 10, with the number of all                                 |
 | the layout file                                     | 256 KiB                                                    |
 | the record of a project or a person                 | 64 KiB                                                     |
+| the search for clones                               | 20,000 folders, 10 seconds, six levels below a place       |
 
 - **A write looks through less than a read**, because a prompt has 10 seconds to
   describe a call, and the call is checked again before it runs. One that would

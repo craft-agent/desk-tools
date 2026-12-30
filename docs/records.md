@@ -48,7 +48,8 @@ under git. A link is not followed, neither as a record nor as one of the folders
   "summary": "The website and the shop of Acme, a maker of garden tools.",
   "status": "active",
   "organization": "Acme Holdings",
-  "links": [{ "title": "The shop", "url": "https://shop.acme.example/" }, { "url": "https://status.acme.example/" }]
+  "links": [{ "title": "The shop", "url": "https://shop.acme.example/" }, { "url": "https://status.acme.example/" }],
+  "repositories": ["github.com/acme", "git.example/themes/garden", "!github.com/acme/old-site"]
 }
 ```
 
@@ -65,6 +66,7 @@ under git. A link is not followed, neither as a record nor as one of the folders
 | `links`         | list                | pages of the project, at most 50                                            |
 | `links[].url`   | address, required   | an `http` or `https` address of at most 2000 characters                     |
 | `links[].title` | name                | what is there                                                               |
+| `repositories`  | list of addresses   | [the repositories](#repositories) of the project, at most 100               |
 
 A name has at most 100 characters. No text here is empty, has a line break or
 another control character, or has a space at either end. The folder's own name
@@ -86,6 +88,32 @@ a person into a record, neither a name nor an address, and no password.
   can stand in front of any other name too: `Projects/AGS`.
 - Where a project that the harness may not see has the name as well, nothing says
   so.
+
+## Repositories
+
+An address is that of the host and the path, on any host:
+
+- `github.com/acme/shop` is one repository. `github.com/acme` stands for every one
+  of that owner, also for those that are still to come. Groups in groups work
+  alike: `gitlab.com/acme/tools` stands for all that lies below it.
+- `!github.com/acme/old-site` leaves one out.
+- The longest entry that fits decides. Where one project has `github.com/acme` and
+  another `github.com/acme/shop`, the shop is the other's alone. Two projects that
+  name it alike both have it.
+- An address counts without regard to case and may be written as git takes it, such
+  as `https://github.com/acme/shop.git` or `git@github.com:acme/shop.git`. It has at
+  most 300 characters.
+- Where the remote of a clone goes by an alias of ssh, such as
+  `github-work:acme/shop.git`, the host is the alias: `github-work/acme/shop`.
+
+An agent that looks at the project is told these addresses. Once the layout says
+[where clones lie](layout.md#where-clones-lie), it is also told each clone that
+belongs to the project, with its path, and which of the addresses no clone was
+found of. Nothing is cloned, and no service is asked.
+
+Where a project that a harness may not see names a repository of a visible one's
+owner, that harness is told it as the visible project's, and nothing says
+otherwise. Leave it out there with `!` where that is not what you want.
 
 ## Changing one and letting it go
 
