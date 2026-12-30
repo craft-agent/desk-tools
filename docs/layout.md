@@ -121,7 +121,8 @@ It describes a tree such as this one:
 
 An entry of `projects` has the `name` of the project's folder, and what differs
 there: an `audience`, a `form`, or both. With `"folder": "none"` the project may
-be without its folder, and the entry says who may see its record.
+be without its folder, and the entry says who may see its record. What a record
+is, and how to write one, is on [a page of its own](records.md).
 
 A key that is not in the table makes the file invalid, since a misspelt one
 would otherwise do nothing without a word. So does a key that one object gives
