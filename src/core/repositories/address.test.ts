@@ -28,6 +28,9 @@ describe("an address", () => {
     ["github.com/acme/shop/", SHOP],
     ["github.com/acme/shop.git/", SHOP],
     ["github.com/acme/shop/.git", SHOP],
+    ["github.com/acme/shop.GIT", SHOP],
+    ["github.com/acme/shop.git.git", SHOP],
+    ["github.com/acme/shop.git/.git", SHOP],
     ["github-work:acme/shop", "github-work/acme/shop"],
     ["github-work/acme/shop", "github-work/acme/shop"],
     ["https://github.com/acme/shop/pull/12?w=1#top", `${SHOP}/pull/12`],
@@ -48,7 +51,12 @@ describe("an address", () => {
   })
 
   test("is read again from its own text as it was", () => {
-    for (const given of ["git@[2001:db8::1]:acme/shop", "https://git.sr.ht/~jane/shop", "github-work:acme/a:b"]) {
+    for (const given of [
+      "git@[2001:db8::1]:acme/shop",
+      "https://git.sr.ht/~jane/shop",
+      "github-work:acme/a:b",
+      "github.com/acme/shop.git.git",
+    ]) {
       expect(textOf(textOf(given)!)).toBe(textOf(given)!)
     }
   })

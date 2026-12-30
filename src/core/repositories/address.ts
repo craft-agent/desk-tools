@@ -33,6 +33,9 @@ const NO_HOST_START = /^[.~!]/
 
 const DRIVE_LETTER = /^[a-z]$/i
 
+/** All of them go, so that an address is read again from its own text as it was. */
+const GIT_ENDINGS = /(?:\/*\.git)+$/i
+
 type Parts = { authority: string; path: string }
 
 function atFirstSlash(text: string): Parts | undefined {
@@ -62,7 +65,7 @@ const withoutOuterSlashes = (path: string) => path.replace(/^\/+|\/+$/g, "")
 
 /** An `@` in the first name is what a password with a `/` in it leaves of a URL. */
 function pathOf(text: string): string | undefined {
-  const path = withoutOuterSlashes(withoutOuterSlashes(text).replace(/\.git$/, ""))
+  const path = withoutOuterSlashes(text).replace(GIT_ENDINGS, "")
   const segments = path.split("/")
   const isNoName = (segment: string) => segment === "" || segment === "." || segment === ".."
   return segments[0]!.includes("@") || segments.some(isNoName) ? undefined : path
