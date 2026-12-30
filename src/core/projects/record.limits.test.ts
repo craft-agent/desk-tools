@@ -40,6 +40,13 @@ describe("a limit", () => {
       (size) => ({ links: [{ url: ADDRESS + WIDE.repeat(size - ADDRESS.length) }] }),
       "links[0].url",
     ],
+    ["of the repositories", 100, (size) => ({ repositories: Array(size).fill("github.com/acme") }), "repositories"],
+    [
+      "of a repository's address",
+      300,
+      (size) => ({ repositories: [`!a.example/${WIDE.repeat(size - "a.example/".length)}`] }),
+      "repositories[0]",
+    ],
   ])("%s holds at %d and not one past it", async (_, limit, of, where) => {
     expect(await judgedOf({ version: 1, ...of(limit) })).toBe("there")
     expect(await judgedOf({ version: 1, ...of(limit + 1) })).toEqual([`wrong_value ${where}`])

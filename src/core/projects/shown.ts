@@ -2,7 +2,7 @@ import { z } from "zod"
 import { audienceSchema } from "../layout/schema"
 import { problemOf, problemSchema } from "../records/problems"
 import type { KnownProject } from "./known"
-import { PROJECT_STATUSES } from "./record"
+import { PROJECT_STATUSES, writtenEntry } from "./record"
 
 const RECORD_STATES = ["there", "none", "broken"] as const
 
@@ -16,6 +16,12 @@ export const projectSchema = z.object({
   summary: z.string().optional(),
   status: z.enum(PROJECT_STATUSES).optional(),
   organization: z.string().optional(),
+  repositories: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "The repositories that the record names, by address: one for a single repository, one for all below an owner, with ! in front for one that is left out.",
+    ),
   problems: z.array(problemSchema).optional().describe("Where a broken record is wrong."),
 })
 
@@ -26,7 +32,7 @@ export function showProject({ path, audience, folder, record }: KnownProject): S
   const reading = record?.reading
   if (reading === undefined) return { ...shown, record: "none" }
   if (reading.state === "broken") return { ...shown, record: "broken", problems: reading.problems.map(problemOf) }
-  const { names, summary, status, organization } = reading.record
+  const { names, summary, status, organization, repositories } = reading.record
   return {
     ...shown,
     record: "there",
@@ -34,5 +40,6 @@ export function showProject({ path, audience, folder, record }: KnownProject): S
     ...(summary !== undefined && { summary }),
     status,
     ...(organization !== undefined && { organization }),
+    ...(repositories.length > 0 && { repositories: repositories.map(writtenEntry) }),
   }
 }

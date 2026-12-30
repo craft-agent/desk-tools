@@ -20,7 +20,7 @@ async function problemsOf(content: unknown): Promise<string[]> {
   return read.problems.map(({ kind, where }) => `${kind} ${where}`.trim())
 }
 
-const EMPTY = { names: [], status: "active" as const, links: [], otherKeys: [] }
+const EMPTY = { names: [], status: "active" as const, links: [], repositories: [], otherKeys: [] }
 
 const URL_ = "https://acme.example/"
 
@@ -79,8 +79,23 @@ describe("a value that a key does not take", () => {
     ["an address with a line break", { links: [{ url: "https://acme.example/\n" }] }, "links[0].url"],
     ["an empty title", { links: [{ url: URL_, title: "" }] }, "links[0].title"],
     ["a title that is no text", { links: [{ url: URL_, title: 2 }] }, "links[0].title"],
+    ["repositories that are no list", { repositories: "github.com/acme" }, "repositories"],
+    ["a repository that is no text", { repositories: [1] }, "repositories[0]"],
+    ["a host alone for a repository", { repositories: ["github.com/acme", "github.com"] }, "repositories[1]"],
+    ["a path on a disk for a repository", { repositories: ["/srv/git/shop.git"] }, "repositories[0]"],
+    ["a mark alone", { repositories: ["!"] }, "repositories[0]"],
+    ["a mark given twice", { repositories: ["!!github.com/acme"] }, "repositories[0]"],
+    ["a mark with a space behind it", { repositories: ["! github.com/acme"] }, "repositories[0]"],
   ])("is %s", async (_, given, where) => {
     expect(await problemsOf({ version: 1, ...given })).toEqual([`wrong_value ${where}`])
+  })
+
+  test("is told of a repository without quoting it, since it can hold a password", async () => {
+    const read = await reading({ version: 1, repositories: ["jane:s3cret@github.com:acme/shop"] })
+    expect(read).toEqual({
+      state: "broken",
+      problems: [{ kind: "wrong_value", where: "repositories[0]", detail: "It is no address of a repository." }],
+    })
   })
 
   test("is told in one sentence for a person", async () => {
