@@ -119,6 +119,26 @@ describe("the question before a record is changed", () => {
     expect(await asked(file, args, { language })).toContain(fact)
   })
 
+  test.each([
+    ["en", "Fields: repositories", "Shared with: Projects/Beta", "--- Changes ---"],
+    ["ja", "変更する項目: repositories", "同じ名前・リポジトリのプロジェクト: Projects/Beta", "--- 変更内容 ---"],
+  ])("shows in %s the addresses that go and that come", async (language, fields, shared, heading) => {
+    const { file } = await cardDesk([{ name: "Projects" }], ["Projects/Acme", "Projects/Beta"], {
+      "Projects/Acme": { repositories: ["https://jane:hunter2@github.com/acme/old.git"] },
+      "Projects/Beta": { repositories: ["github.com/acme/shop"] },
+    })
+    const args = {
+      project: "Acme",
+      add_repositories: ["https://jane:hunter2@GitHub.com/acme/shop.git"],
+      remove_repositories: ["github.com/acme/old"],
+    }
+    const message = await asked(file, args, { language })
+    expect(message).toContain(`${fields}\n`)
+    expect(message).toContain(shared)
+    expect(message).toContain(`${heading}\n\nrepositories\n- "github.com/acme/old"\n+ "github.com/acme/shop"`)
+    expect(message).not.toMatch(/jane|hunter2/)
+  })
+
   test("is not asked where the call cannot run", async () => {
     const { file } = await editDesk()
     const { asked, run } = await nativeTool(TOOL, { layout_file: file, toolsets: ["projects"] })
@@ -146,8 +166,9 @@ describe("the question before a record is changed", () => {
 
 /** Every name, summary, organization and address that a record holds. */
 const heldIn = async (root: string): Promise<string[]> => {
-  const { names = [], summary, organization, links = [] } = JSON.parse(await recordText(root))
-  return [...names, summary, organization, ...links.map(({ url }: { url: string }) => url)].filter(Boolean)
+  const { names = [], summary, organization, links = [], repositories = [] } = JSON.parse(await recordText(root))
+  const urls = links.map(({ url }: { url: string }) => url)
+  return [...names, summary, organization, ...urls, ...repositories].filter(Boolean)
 }
 
 describe("an MCP client", () => {
@@ -156,8 +177,11 @@ describe("an MCP client", () => {
     { project: "Acme", remove_names: ["ags", "Acme Garden Shop"], remove_links: [SHOP, STATUS_PAGE] },
     { project: "Acme", clear: ["summary"], old_summary: "The shop of Acme." },
     { project: "Acme", organization: "Beta Club", old_organization: "Acme Holdings" },
+    { project: "Acme", remove_repositories: ["!github.com/acme/old"] },
   ])("shows in the arguments everything that is lost: %j", async (args) => {
-    const { root, file } = await editDesk()
+    const { root, file } = await editDesk(
+      "remove_repositories" in args ? { version: 1, repositories: ["!github.com/acme/old"] } : HAND,
+    )
     const before = await heldIn(root)
     await edit(file, args)
     const after = await heldIn(root)
@@ -185,6 +209,8 @@ describe("a grant", () => {
     [{ projects: ["Projects"], shared_name: false, fields: ["names", "status"] }, { add_names: ["Yard"] }, true],
     [{ projects: ["Projects/Beta"] }, { status: "ended" }, false],
     [{ fields: ["status"] }, { status: "ended", add_names: ["Yard"] }, false],
+    [{ fields: ["repositories"] }, { add_repositories: ["github.com/acme"] }, true],
+    [{ fields: ["links"] }, { add_repositories: ["github.com/acme"] }, false],
     [{ shared_name: false }, { add_names: ["Shed"], shared_name: true }, false],
   ])("of %j covers %j: %p", async (bounds, args, covered) => {
     const { file } = await editDesk()
