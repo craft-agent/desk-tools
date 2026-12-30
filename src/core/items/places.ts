@@ -2,6 +2,7 @@ import { lstat, readdir } from "node:fs/promises"
 import { isAbsolute, join, sep } from "node:path"
 import { ToolError } from "../errors"
 import type { Desk, Project } from "../layout/desk"
+import { folderId } from "../layout/folders"
 import type { Layout } from "../layout/load"
 import { nameKey } from "../layout/names"
 import { findProject } from "../projects/find"
@@ -27,13 +28,19 @@ export function itemSpellings({ root, givenRoot }: Layout, path: string): string
 /**
  * The name of an entry as the disk spells it, since a volume that folds case
  * finds it under another spelling too; the given name where nothing is found.
+ * A volume can keep names apart that `nameKey` takes for one, such as two that
+ * differ by a joiner alone, so the entry it found is told by its number.
  */
 export async function heldName(folder: string, name: string): Promise<string> {
+  const idOf = async (entry: string) => folderId(await lstat(join(folder, entry), { bigint: true }))
   try {
     const names = await readdir(folder)
     if (names.includes(name)) return name
-    await lstat(join(folder, name))
-    return names.find((other) => nameKey(other) === nameKey(name)) ?? name
+    const found = await idOf(name)
+    for (const other of names) {
+      if (nameKey(other) === nameKey(name) && (await idOf(other)) === found) return other
+    }
+    return name
   } catch {
     return name
   }
