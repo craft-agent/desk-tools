@@ -7,5 +7,5 @@ export const toFreeSpaceField = z
 
 /** What `toFreeSpaceField` says, where `command` empties the trashes of the desk as a person types it. */
 export function toFreeSpace(command: string): string {
-  return `Nothing is freed before a person empties the trash, with this command in a terminal: ${command}`
+  return `Nothing is freed before a person empties the trash. In a terminal of their own, this command goes through the whole desk, shows what lies in its trashes and asks before it deletes any of it: ${command}`
 }

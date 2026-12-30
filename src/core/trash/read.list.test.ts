@@ -23,7 +23,7 @@ describe("desk_trash_read list", () => {
   test("names the command that frees the space, where anything lies there", async () => {
     const { file } = await filledDesk()
     expect((await list(file)).to_free_space).toBe(
-      `Nothing is freed before a person empties the trash, with this command in a terminal: demo-cli trash empty ${file}`,
+      `Nothing is freed before a person empties the trash. In a terminal of their own, this command goes through the whole desk, shows what lies in its trashes and asks before it deletes any of it: demo-cli trash empty ${file}`,
     )
     expect(await list(file, { min_days: 1 })).not.toHaveProperty("to_free_space")
   })
