@@ -1,0 +1,134 @@
+# Records of people
+
+A record says who somebody is: the names and handles that a person goes by, the
+languages to write to them in, and what else it takes to answer them well. An
+agent that meets a name or a handle in a message looks it up there. The
+[conventions](conventions.md#records) give the reasons for what follows.
+
+## Turning them on
+
+1. Name a folder for them in the [layout](layout.md), with a name of your own
+   choice: `"people": { "folder": ".people" }`.
+2. Run the command [`init`](layout.md#making-one) once more. It makes the folder
+   for your account alone and changes nothing else.
+3. Add `people` to the setting [`toolsets`](settings.md) of each harness that is
+   to have them. It is off by default, and apart from `projects`.
+
+Turning the toolset off takes the tools away and not the files. An agent with a
+shell or file tools of its own can still read them, and keeping it from that is
+for a rule of your harness, which has to name this folder.
+
+## Where a record lies
+
+In the folder that the layout names, one file for each person:
+`.people/jane-doe.json`. The file can have any name that a file may have before
+`.json`. It is what tells two people of one name apart, and a call can give it in
+place of a name.
+
+Entries whose names start with a dot are passed over, so you can keep the records
+under git. A link is not followed.
+
+## An example
+
+```json
+{
+  "version": 1,
+  "names": ["Jane Doe", "Jane", "JD"],
+  "handles": {
+    "github": ["janedoe"],
+    "telegram": ["@jane_d"],
+    "email": ["jane@acme.example"],
+    "phone": ["+1 555 0100"]
+  },
+  "languages": ["en", "ja"],
+  "time_zone": "America/New_York",
+  "notes": ["Prefers a short message with the question first."],
+  "projects": [{ "project": "Projects/Acme", "roles": ["design"], "note": "Decides on everything that customers see." }]
+}
+```
+
+## The keys
+
+| Key                  | Type                    | Meaning                                                                     |
+| -------------------- | ----------------------- | --------------------------------------------------------------------------- |
+| `$schema`            | text                    | for your editor; no tool reads it                                           |
+| `version`            | number, required        | the version of the format, `1`                                              |
+| `names`              | list of names, required | what the person is called, at most 20; first the one to use in a text       |
+| `self`               | `true`                  | the record is your own                                                      |
+| `handles`            | object                  | for each service, by its name, the handles there, at most 10 for each of 30 |
+| `languages`          | list of language tags   | the languages to write in, the preferred one first, such as `ja` or `pt-BR` |
+| `time_zone`          | name of a time zone     | such as `Asia/Tokyo`                                                        |
+| `notes`              | list of texts           | what helps to answer the person, at most 50, each of at most 500 characters |
+| `projects`           | list                    | the projects that the person works on, at most 50                           |
+| `projects[].project` | path, required          | the project by its path, such as `Projects/Acme`                            |
+| `projects[].roles`   | list of names           | what the person does there, in short words, at most 10                      |
+| `projects[].note`    | text                    | what else there is to say of it; at most 500 characters                     |
+
+A name has at most 100 characters and a handle at most 200. The name of a service
+has lowercase letters, digits and single hyphens. No text here is empty, has a
+line break or another control character, or has a space at either end.
+
+Any other key stays as you wrote it. No tool reads anything into it, and the tool
+that shows a record names it, so that a misspelt one is seen.
+
+Write what helps to answer the person, and nothing that you would not want an
+agent to know. A note is handed over as it stands: name no project in it that is
+closed to some of your agents, and keep no password there.
+
+## Finding a person
+
+The answer says of everybody it gives how the query matched. These match as a
+whole:
+
+| `matched_by` | The query is                                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `handle`     | a handle of the person, with or without the `@` in front and the address of the service                           |
+| `name`       | one of the names, without regard to case, to the width of a letter and to how many spaces stand between two words |
+| `file`       | the name of the file                                                                                              |
+
+Everybody who matches in one of these ways is given, and beside them the `others`:
+names of further people in which the query stands as a part. A call that says
+which service the handle is from gets those alone who have it there.
+
+Only where nobody matches as a whole come the hints:
+
+| `matched_by`       | The query is                                                              |
+| ------------------ | ------------------------------------------------------------------------- |
+| `handle_elsewhere` | a handle of the person on another service than the one that the call says |
+| `part_of_a_name`   | a word or more of a name, or the beginning of one                         |
+
+A part of a handle finds nobody. These addresses are taken off a handle:
+
+| Service                       | Addresses                         |
+| ----------------------------- | --------------------------------- |
+| `github`                      | `github.com/`                     |
+| `gitlab`                      | `gitlab.com/`                     |
+| `x`                           | `x.com/`, `twitter.com/`          |
+| `telegram`                    | `t.me/`, `telegram.me/`           |
+| `instagram`                   | `instagram.com/`                  |
+| `linkedin`                    | `linkedin.com/in/`                |
+| `bluesky`                     | `bsky.app/profile/`               |
+| `email`                       | `mailto:`                         |
+| `phone`, `whatsapp`, `signal` | `tel:`, `wa.me/`, `signal.me/#p/` |
+
+The handle of any other service is compared as it stands, without regard to case
+and without an `@` in front.
+
+The last three go by telephone numbers. A number is compared by its digits and
+found on all three, whichever of them it is recorded for. Write it with the
+country's in front: `555 0100` and `+1 555 0100` are two numbers here. One in a
+`wa.me/` address always has the country's, and so has the id of a chat on
+WhatsApp, `15550100@s.whatsapp.net`: both count as `+15550100`.
+
+## When a record is broken
+
+The person is not found by what the record says until you have put it right. The
+answer names the file and what is wrong there, with the kinds that
+[the record of a project](records.md#when-a-record-is-broken) has.
+
+## Reading them from outside
+
+A script of yours can read the files as they are, by the rules of the
+[records of projects](records.md#reading-them-from-outside). The version is raised
+when an older reader would misread the file. A key that a later release adds does
+not raise it.

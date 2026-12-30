@@ -701,7 +701,7 @@ and every entry point checks them the same way.
 | draft        | the one folder of one job                                                      |
 | kept folders | the folders of a project whose files stay, such as `docs`, `data` and `assets` |
 | guide        | the `AGENTS.md` at the desk's root, in an area or in a project                 |
-| record       | the JSON file that says what a project is and which names it goes by           |
+| record       | the JSON file that says what a project is, or who a person is                  |
 | inbox        | where incoming files wait, in a folder per source                              |
 | audience     | who may see what lies in a project, in the inbox or in the drafts at the root  |
 | trash        | where discarded items lie, each with a record of where it lay before           |
@@ -809,6 +809,7 @@ and every entry point checks them the same way.
   | a trash                                             | names, sizes, times | a restore                       | a discard, a replacement                          |
   | a guide                                             | its text            | nothing                         | nothing                                           |
   | the record of a project                             | what it says        | a discard, a replacement        | a new version, a restore                          |
+  | the record of a person, by the `people` tools alone | what it says        | nothing                         | nothing                                           |
   | an entry of a project that the layout does not know | its name            | a discard                       | a restore                                         |
 
   What is kept is read with the harness's own tools, under the permissions a
@@ -1285,7 +1286,8 @@ and every entry point checks them the same way.
   is, and the skills say so.
 - **No file on the desk is opened but a guide, the record of a project, a trash's
   record and a `.git` file**, whose one line tells a linked worktree from a
-  submodule, and no link is followed. A link counts as an entry of its own. What
+  submodule, and by the `people` tools the record of a person. No link is
+  followed. A link counts as an entry of its own. What
   any other file holds is read with the harness's own tools, under the
   permissions a person gave them.
 - **What a move would break is named.** Of links these are a relative one that
@@ -1485,6 +1487,40 @@ What holds for making a project and changing its record:
   only where nothing on the desk is closed to the caller. Anybody else is told of
   the trash alone, and never that something in it could be deleted by hand.
 
+What holds for the records of people:
+
+- **They lie in one folder of the desk of their own**, which the layout names, a
+  file for each person, for the owner's account alone. A rule of a harness can
+  then close that folder and leave the records of projects open. The name of the
+  file tells two people of one name apart.
+- **A record holds what it takes to answer a person well**: names, handles, the
+  languages to write in, a time zone, notes, and the projects with the part the
+  person has in each. There is no field for a nationality, a residence or an age.
+  No message needs them, and a field asks to be filled in.
+- **An answer is short.** It says on which services a person has a handle. The
+  handles, numbers and addresses themselves come only for the services that the
+  call names, and notes only of somebody who is looked up. What an agent is not
+  handed cannot end up where it does not belong.
+- **A handle stands under the name of its service**, whichever that is, and is
+  compared without regard to case and without an `@` in front. For the services
+  whose addresses are known it is found with the address too, and a telephone
+  number by its digits, whichever of the services that go by numbers it is on.
+- **A lookup never guesses, and leaves no dead end.** What matches a name or a
+  handle as a whole is given, and all of it, since one of two people is the wrong
+  one. Only where nothing does come the hints, marked as such: the same handle on
+  another service, or a part of a name. Where somebody matches whole, the names of
+  others that hold the query stand beside, so that the one `Jane` who is recorded
+  by the first name alone is not taken for the only one.
+- **A project that the caller may not see is left out of a person's answer**, and
+  its area is named as in any other. That a project is gone is said only where
+  nothing in its area is closed to the caller, who could not tell it from a hidden
+  one otherwise.
+- **The owner of the desk can have a record** that says so with `self`. An agent
+  then tells their messages from those of others.
+- **No other tool says a word of these records**, not even that the layout names a
+  folder for them: neither the view of the desk nor its check, a refusal or the
+  way that a path into that folder is refused.
+
 ## The package's settings
 
 | Setting            | Type                         | Unset                                                                                  |
@@ -1525,7 +1561,7 @@ took a little over a second on a laptop.
 | what the check reads of one guide                   | 400,000 bytes; one past it is too long without a limit too |
 | the passages that an area's guides have in common   | 10, with the number of all                                 |
 | the layout file                                     | 256 KiB                                                    |
-| the record of a project                             | 64 KiB                                                     |
+| the record of a project or a person                 | 64 KiB                                                     |
 
 - **A write looks through less than a read**, because a prompt has 10 seconds to
   describe a call, and the call is checked again before it runs. One that would
@@ -1544,6 +1580,7 @@ took a little over a second on a laptop.
 | `desk-backlog`  | `filing`   | clearing what has piled up, together with the person                                       |
 | `desk-guides`   | `work`     | writing a guide as a prompt                                                                |
 | `desk-projects` | `projects` | finding a project by any of its names, making one, and keeping its record                  |
+| `desk-people`   | `people`   | finding out who somebody is, and what may be done with what is recorded                    |
 
 - **The person decides what is kept, discarded or left.** An agent proposes,
   with its reason, and an item without an answer stays where it is. The prompt
@@ -1568,7 +1605,7 @@ took a little over a second on a laptop.
 | `filing`   | `desk_draft_promote`, `desk_inbox_move`                                       | yes           |
 | `trash`    | `desk_trash_read`, `desk_trash_add`, `desk_trash_restore`                     | yes           |
 | `projects` | `desk_project_read`, `desk_project_ensure`, `desk_project_edit`               | no            |
-| `people`   | settled with the tools                                                        | no            |
+| `people`   | `desk_person_read`, and what changes a record, settled with the tools         | no            |
 | `grants`   | the grant tools of "Writes no one is there to approve"                        | no            |
 
 - **The cut is what a caller can be given**: working on a job, bringing files
