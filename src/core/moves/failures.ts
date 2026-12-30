@@ -120,11 +120,15 @@ export function codeOf(error: unknown): string {
   return typeof code === "string" ? code : "an unexpected error"
 }
 
+/** Why a step failed where that is no refusal, for a message that goes on with it. */
+export function whyOf(error: unknown): string {
+  return error instanceof BusyTrashError ? `another call is at work in "${error.trash}". Try again` : codeOf(error)
+}
+
 /** The failure of what the desk names `path`: a refusal as it is, anything else by its code. */
 export function failureOf(error: unknown, path: string): ToolError {
   if (isToolError(error)) return error
-  const why = error instanceof BusyTrashError ? `another call is at work in "${error.trash}". Try again` : codeOf(error)
-  return new ToolError("upstream_error", `"${path}" could not be moved: ${why}.`, { cause: error })
+  return new ToolError("upstream_error", `"${path}" could not be moved: ${whyOf(error)}.`, { cause: error })
 }
 
 /**

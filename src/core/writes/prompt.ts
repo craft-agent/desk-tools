@@ -3,7 +3,9 @@ import { posix } from "node:path"
 import { HEADLINE_PLACEHOLDER, MAX_TEXT_LENGTH } from "../describe"
 import { ToolError } from "../errors"
 import type { ItemKind } from "../items/kind"
-import type { CallDescription, ToolOptions } from "../tool"
+import { sumOf } from "../items/rows"
+import type { Measure } from "../items/walk"
+import type { CallDescription, CallValue, ToolOptions } from "../tool"
 
 const UNITS = ["kB", "MB", "GB", "TB", "PB"] as const
 /** How many of one unit make the next. */
@@ -31,7 +33,14 @@ const BACKSLASHED = /[\\*_~`|#\-.!()[\]{}+=@]/
  */
 const FRAME_UNITS = 100
 
-export type ListedItem = { path: string; kind: ItemKind; bytes: number }
+export type ListedItem = {
+  path: string
+  kind: ItemKind
+  bytes: number
+  replaces?: boolean
+  /** It holds files that agents take for instructions where it comes to lie. */
+  instructions?: boolean
+}
 
 /** A size by thousands, with a digit after the point below 10 of a unit. */
 export function sizeText(bytes: number): string {
@@ -47,6 +56,14 @@ export function sizeText(bytes: number): string {
   return `${Number(fine) < 10 ? fine : Math.round(value)} ${UNITS[unit]}`
 }
 
+/** The size of the items of a call together, with the number of files where it is more than one file alone. */
+export function sizeValue(measures: readonly Pick<Measure, "kind" | "bytes" | "files">[]): CallValue {
+  const size = sizeText(sumOf(measures, "bytes"))
+  const files = sumOf(measures, "files")
+  if (measures.length === 1 && measures[0]!.kind === "file") return { text: "{size}", values: { size } }
+  return { text: files === 1 ? "{size} in {files} file" : "{size} in {files} files", values: { size, files } }
+}
+
 /** A name or a value as a prompt shows it, so that none draws a line of its own. */
 function shown(text: string): string {
   return text.replace(UNSHOWN, (character) => {
@@ -58,10 +75,11 @@ function shown(text: string): string {
 /** The items by the folder each lies in, in the order of the first of each, with its size. */
 export function itemList(items: readonly ListedItem[]): string {
   const folders = new Map<string, string[]>()
-  for (const { path, kind, bytes } of items) {
+  for (const { path, kind, bytes, replaces, instructions } of items) {
     const folder = posix.dirname(path)
     const name = `${shown(posix.basename(path))}${kind === "folder" ? "/" : ""}`
-    const line = `  ${name}  ${kind === "link" ? "link" : sizeText(bytes)}`
+    const marks = [replaces && "replace", instructions && "instructions"].filter(Boolean).join(", ")
+    const line = `  ${name}  ${kind === "link" ? "link" : sizeText(bytes)}${marks && `  (${marks})`}`
     folders.set(folder, [...(folders.get(folder) ?? []), line])
   }
   return [...folders].flatMap(([folder, lines]) => [`${shown(folder)}/`, ...lines]).join("\n")

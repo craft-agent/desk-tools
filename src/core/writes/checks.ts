@@ -30,6 +30,11 @@ async function statsOf(at: string, path: string): Promise<BigIntStats> {
   return stats
 }
 
+/** What two items of a call are told that are one file under two names, by the paths the call gave. */
+export function oneFileMessage(first: string, second: string): string {
+  return `"${first}" and "${second}" are one file under two names. Move one of them in a call of its own.`
+}
+
 /**
  * The refusal of each item that touches another: the later of two that are one,
  * and the inner of two that lie in one another.
@@ -49,10 +54,7 @@ function overlaps(seen: readonly Seen[]): Map<Seen, ToolError> {
       if (second.item.path === first.item.path) {
         refuse(second, `"${first.path}" and "${second.path}" are one item. Give it once.`)
       } else if (folderId(second.stats) === folderId(first.stats)) {
-        refuse(
-          second,
-          `"${first.path}" and "${second.path}" are one file under two names. Move one of them in a call of its own.`,
-        )
+        refuse(second, oneFileMessage(first.path, second.path))
       } else {
         liesIn(second, first)
         liesIn(first, second)
@@ -62,7 +64,7 @@ function overlaps(seen: readonly Seen[]): Map<Seen, ToolError> {
   return refused
 }
 
-async function requireAccess(folder: string, path: string): Promise<void> {
+export async function requireAccess(folder: string, path: string): Promise<void> {
   try {
     await access(folder, CHANGE_ACCESS)
   } catch (error) {

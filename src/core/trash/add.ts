@@ -5,18 +5,11 @@ import { openDesk } from "../layout/desk"
 import { realDisk } from "../moves/disk"
 import { discard } from "../moves/move"
 import { ANY_TARGET } from "../targets"
-import {
-  confirmWrite,
-  defineTool,
-  type CallDescription,
-  type CallValue,
-  type ToolContext,
-  type ToolSpec,
-} from "../tool"
+import { confirmWrite, defineTool, type CallDescription, type ToolContext, type ToolSpec } from "../tool"
 import type { Translations } from "../words"
 import { checkMovables } from "../writes/checks"
 import { lookAll, MAX_ITEMS, type Looked } from "../writes/look"
-import { asMessage, itemList, itemsPin, requireApproved, requireReadable, sizeText } from "../writes/prompt"
+import { asMessage, itemList, itemsPin, requireApproved, requireReadable, sizeValue } from "../writes/prompt"
 import { movablesAt, type Movable } from "../writes/reach"
 import { runItems } from "../writes/run"
 
@@ -58,14 +51,6 @@ const outputSchema = z.object({
 
 type Discarding = Movable & Looked
 
-function sizeValue(items: readonly Discarding[]): CallValue {
-  const measures = items.map(({ measured }) => measured)
-  const size = sizeText(sumOf(measures, "bytes"))
-  const files = sumOf(measures, "files")
-  if (items.length === 1 && measures[0]!.kind === "file") return { text: "{size}", values: { size } }
-  return { text: files === 1 ? "{size} in {files} file" : "{size} in {files} files", values: { size, files } }
-}
-
 function describeDiscard(items: readonly Discarding[]): CallDescription {
   const only = items.length === 1 ? items[0] : undefined
   return {
@@ -75,7 +60,7 @@ function describeDiscard(items: readonly Discarding[]): CallDescription {
     facts: [
       ...(only ? [] : [{ label: "Count", value: String(items.length) }]),
       { label: "Way back", value: { text: "restorable until a person empties the trash" } },
-      { label: "Size", value: sizeValue(items) },
+      { label: "Size", value: sizeValue(items.map(({ measured }) => measured)) },
     ],
     text: {
       label: "Items",

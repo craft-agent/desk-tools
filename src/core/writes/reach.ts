@@ -32,7 +32,7 @@ export type Named = (
 }
 
 /** The first folders on a way into a draft, which may be repositories: the drafts folder and the draft's own. */
-const DRAFT_REPOSITORIES = 2
+export const DRAFT_REPOSITORIES = 2
 
 function outOfReach(path: string): ToolError {
   const message = `"${path}" is out of reach. Give the path of a draft, of something in one, of an inbox item, or of an entry that the layout does not know in a project's folder.`
@@ -44,17 +44,17 @@ function unknownItem(path: string): ToolError {
 }
 
 /** A repository's own folder of history, which moves with the folder that holds it. */
-const isHistory = (name: string) => nameKey(name) === ".git"
+export const isHistory = (name: string) => nameKey(name) === ".git"
 
 /** A draft, or something in one, by the names from its home; `undefined` for any other path. */
-function draftNamed(desk: Desk, home: TrashHome, names: string[]): Named | undefined {
+export function draftNamed(desk: Desk, home: TrashHome, names: string[]): Named | undefined {
   const [first = "", ...below] = names
   if (!isLayoutFolder(desk, "drafts", first) || below.length === 0 || below.some(isHistory)) return undefined
   return { kind: "draft", home, names: [desk.layout.folders.drafts, ...below] }
 }
 
 /** An entry of a project's own folder that its form does not know; a project of a free form has none. */
-function strayNamed(desk: Desk, project: Project, names: string[]): Named | undefined {
+export function strayNamed(desk: Desk, project: Project, names: string[]): Named | undefined {
   const [name, ...below] = names
   if (name === undefined || below.length > 0 || project.form.free) return undefined
   if (isKnownInProject(desk, project.form, name) || isGitEntry(name)) return undefined
@@ -120,7 +120,7 @@ async function inboxFound(desk: Desk, home: TrashHome, path: string): Promise<Fo
 }
 
 /** Whether git keeps track of what lies in a folder of a draft, where its `.git` is a file as well. */
-async function isTracked(at: string): Promise<boolean> {
+export async function isTracked(at: string): Promise<boolean> {
   return (await isRepository(at)) || (await pointsToRepository(at))
 }
 

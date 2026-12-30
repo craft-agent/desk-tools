@@ -75,6 +75,21 @@ function tooLongError(): ToolError {
   return tooLargeError(message)
 }
 
+/** Refuses a size that no number can say: a record and a result could not, which would show only once it had moved. */
+export function requireSafeSize(bytes: number, path: string): void {
+  if (!Number.isSafeInteger(bytes)) {
+    throw tooLargeError(`"${path}" holds more bytes than can be said exactly. Move it with your own tools.`)
+  }
+}
+
+/** Refuses a call whose items together hold more bytes than a number can say. */
+export function requireSafeTotal(items: readonly { measured: Pick<Measure, "bytes"> }[]): void {
+  const measures = items.map(({ measured }) => measured)
+  if (!Number.isSafeInteger(sumOf(measures, "bytes"))) {
+    throw tooLargeError("The items hold more bytes together than can be said exactly. Move fewer in one call.")
+  }
+}
+
 function unreadError(item: string, unread: Measure["unread"]): ToolError {
   const paths = withinPathBytes(unread.items.map((inItem) => pathIn(item, inItem)))
   const message = `There is no permission to look at all of "${item}". Change the permissions, then try again.`
@@ -114,10 +129,7 @@ export async function lookThrough(item: Walkable, budget: WalkBudget, signal?: A
   const { found, measured, content, pin, mounted } = walked
   if (mounted !== undefined) throw mountedError(pathIn(path, mounted))
   if (measured.ended) throw tooLongError()
-  // The record and the result could not say such a number, which would show only once the item had moved.
-  if (!Number.isSafeInteger(measured.bytes)) {
-    throw tooLargeError(`"${path}" holds more bytes than can be said exactly. Move it with your own tools.`)
-  }
+  requireSafeSize(measured.bytes, path)
   if (measured.unread.total > 0) throw unreadError(path, measured.unread)
   if (measured.gitTies.total > 0) throw tiedError(path, measured.gitTies)
   return { measured, pin, content, found }
@@ -134,9 +146,6 @@ export async function lookAll<I extends ItemPlace & Walkable>(
     ...item,
     ...(await lookThrough(item, budget, signal)),
   }))
-  const measures = looked.map(({ measured }) => measured)
-  if (!Number.isSafeInteger(sumOf(measures, "bytes"))) {
-    throw tooLargeError("The items hold more bytes together than can be said exactly. Move fewer in one call.")
-  }
+  requireSafeTotal(looked)
   return looked
 }
