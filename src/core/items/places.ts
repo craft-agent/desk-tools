@@ -1,15 +1,13 @@
-import type { Dirent } from "node:fs"
 import { lstat, readdir } from "node:fs/promises"
-import { basename, isAbsolute, join, sep } from "node:path"
-import { throwIfAborted } from "../abort"
+import { isAbsolute, join, sep } from "node:path"
 import { ToolError } from "../errors"
 import type { Desk, Project } from "../layout/desk"
-import { isGone } from "../layout/folders"
 import type { Layout } from "../layout/load"
-import { compareNames, nameKey } from "../layout/names"
+import { nameKey } from "../layout/names"
 import { findProject } from "../projects/find"
 import { statsAt } from "./stats"
-import { hasReplacedBytes, isSystemFile } from "./walk"
+
+export { readEntries } from "./entries"
 
 /** An item that a read measures: `path` from the desk's root, `at` on the disk, `name` as the disk has it. */
 export type ItemPlace = { path: string; at: string; name: string }
@@ -24,24 +22,6 @@ const NOT_A_PART: ReadonlySet<string> = new Set(["", ".", ".."])
 /** The other paths an item is known by: the desk's root as the layout's file gives it can reach it through a link. */
 export function itemSpellings({ root, givenRoot }: Layout, path: string): string[] {
   return givenRoot === root ? [] : [join(givenRoot, path)]
-}
-
-/**
- * The entries of a folder by name, the system's files left out: none where the
- * folder is not there, `"unread"` where it is not to be entered, as a link or a
- * file, or cannot be listed.
- */
-export async function readEntries(at: string, signal?: AbortSignal): Promise<Dirent[] | "unread"> {
-  throwIfAborted(signal)
-  try {
-    if (!(await lstat(at)).isDirectory()) return "unread"
-    const entries = await readdir(at, { withFileTypes: true })
-    return entries
-      .filter((entry) => !isSystemFile(entry.name, entry.isFile()))
-      .sort((a, b) => compareNames(a.name, b.name))
-  } catch (error) {
-    return isGone(error) && !hasReplacedBytes(basename(at)) ? [] : "unread"
-  }
 }
 
 /**
