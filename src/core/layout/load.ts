@@ -3,7 +3,7 @@ import { checkLayout, versionProblem, type CheckedLayout } from "./check"
 import { readLayoutFile } from "./file"
 import { findAreas, resolveRoot, rootFolderProblems, rootPath, type LayoutArea } from "./folders"
 import { areaNameAt, layoutProblem, type LayoutProblem } from "./problems"
-import { repeatedKeys } from "./same-keys"
+import { repeatedKeyDetail, repeatedKeys } from "./same-keys"
 import { layoutFileSchema, schemaProblems, type LayoutFile } from "./schema"
 
 export type Layout = {
@@ -27,8 +27,7 @@ export type LayoutReading =
 
 function sameKeyProblems(text: string, value: unknown): LayoutProblem[] {
   return repeatedKeys(text).map((path) => {
-    const detail = `The key "${String(path.at(-1))}" is given twice; only the last would count.`
-    return layoutProblem("same_key", path, detail, areaNameAt(value, path))
+    return layoutProblem("same_key", path, repeatedKeyDetail(path), areaNameAt(value, path))
   })
 }
 

@@ -17,17 +17,23 @@ function closingQuote(text: string, from: number): number {
   return at
 }
 
+/** What a person is told of the key that a path from `repeatedKeys` ends at. */
+export function repeatedKeyDetail(path: readonly PropertyKey[]): string {
+  return `The key "${String(path.at(-1))}" is given twice; only the last would count.`
+}
+
 /**
- * The path of every key that an object of the text gives again, each once.
+ * The path of every key that an object of the text gives again, each once, or
+ * of the first `limit` of them.
  * `JSON.parse` keeps the last of two equal keys without a word, so only the
  * text can tell. The text must be one that `JSON.parse` accepts. The objects
  * and arrays are kept on a list instead of by recursion, so that a deeply
  * nested text cannot overflow the stack.
  */
-export function repeatedKeys(text: string): PropertyKey[][] {
+export function repeatedKeys(text: string, limit = Number.POSITIVE_INFINITY): PropertyKey[][] {
   const repeated: PropertyKey[][] = []
   const open: Frame[] = []
-  for (let at = 0; at < text.length; at++) {
+  for (let at = 0; at < text.length && repeated.length < limit; at++) {
     const char = text[at]
     const frame = open.at(-1)
     if (char === '"') {
