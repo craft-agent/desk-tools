@@ -75,7 +75,8 @@ export function leadsDown(path: string): boolean {
  * The names of a path from the desk's root, judged by its spelling and, where
  * it leads into an area, by whether the caller sees the project it names: a
  * hidden one gets the answer of one that nobody has, before anything at the
- * path is looked at.
+ * path is looked at. Where a name from a record stands for the project, the
+ * names that come back are those of its folder.
  */
 export async function readItemPath(
   desk: Desk,
@@ -88,5 +89,8 @@ export async function readItemPath(
   const parts = path.split("/")
   const [first = "", second] = parts
   const intoArea = second !== undefined && desk.layout.areas.some((area) => nameKey(area.name) === nameKey(first))
-  return { parts, project: intoArea ? await findProject(desk, `${first}/${second}`, signal) : undefined }
+  if (!intoArea) return { parts, project: undefined }
+  const project = await findProject(desk, `${first}/${second}`, signal)
+  const isFolderPath = nameKey(first) === nameKey(project.area) && nameKey(second) === nameKey(project.name)
+  return { parts: isFolderPath ? parts : [project.area, project.name, ...parts.slice(2)], project }
 }
