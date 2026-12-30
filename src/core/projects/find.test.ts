@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { chmod } from "node:fs/promises"
 import { join } from "node:path"
-import { findProject, projectsNamed, type Project } from "./desk"
-import { openAs, refusal } from "./desk.testing"
-import { deskOf, foldsCase, removeTemporaryFolders } from "./load.testing"
+import type { Project } from "../layout/desk"
+import { openAs, refusal } from "../layout/desk.testing"
+import { deskOf, foldsCase, removeTemporaryFolders } from "../layout/load.testing"
+import { findProject, projectsNamed } from "./find"
 
 const HIDDEN = "Secret Prospect"
 

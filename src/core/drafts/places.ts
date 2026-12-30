@@ -1,6 +1,7 @@
 import { join } from "node:path"
 import { heldName, isLayoutFolder, isLink, outOfReach, readEntries, readItemPath } from "../items/places"
-import { findProject, listProjects, type AreaProjects, type Desk, type Project } from "../layout/desk"
+import { listProjects, type AreaProjects, type Desk, type Project } from "../layout/desk"
+import { findProject } from "../projects/find"
 import { readDraftName, type DraftName } from "./name"
 
 /** `path` is from the desk's root, `at` on the disk; `project` is the project's path, `null` at the root. */

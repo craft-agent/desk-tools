@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { mkdir, rename, rm, stat, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { findProject, leftOut, listProjects, type Desk } from "./desk"
+import { findProject } from "../projects/find"
+import { leftOut, listProjects, type Desk } from "./desk"
 import { listed, openAs, refusal } from "./desk.testing"
 import { deskOf, foldsCase, placesOf, removeTemporaryFolders, temporaryFolder } from "./load.testing"
 
