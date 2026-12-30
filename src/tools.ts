@@ -5,6 +5,7 @@ import { inboxMoveTool } from "./core/filing/move"
 import { promoteTool } from "./core/filing/promote"
 import { inboxReadTool } from "./core/inbox/read"
 import { layoutReadTool } from "./core/layout"
+import { personReadTool } from "./core/people/read"
 import { projectEditTool } from "./core/projects/edit"
 import { projectEnsureTool } from "./core/projects/ensure"
 import { projectReadTool } from "./core/projects/read"
@@ -27,4 +28,5 @@ export const ALL_TOOLS: ToolSpec[] = [
   projectReadTool(INIT_COMMAND),
   projectEnsureTool(INIT_COMMAND),
   projectEditTool(INIT_COMMAND),
+  personReadTool(INIT_COMMAND),
 ]

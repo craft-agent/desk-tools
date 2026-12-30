@@ -74,11 +74,14 @@ tells an agent how to use its tools.
 - **Projects** (`projects`, off by default): lists the projects with what is
   [recorded](docs/records.md) of them, finds one by any name it goes by, makes
   a new one with its folders and its record, and changes that record.
+- **People** (`people`, off by default): finds out who a name or a handle from
+  a message means, by what is [recorded](docs/people.md) of the people a person
+  works with.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 
-Still planned, all off by default: the repositories of a project, and the people
-a person works with.
+Still planned, all off by default: the repositories of a project, and keeping
+the records of people.
 
 Every write goes through your harness's approval and names each item it moves;
 [`docs/permissions.md`](docs/permissions.md) says where a harness needs a rule
@@ -99,6 +102,7 @@ write class.
 | [Tools](docs/tools.md)             | every tool, by toolset, with what it does and its write class                 |
 | [Layout](docs/layout.md)           | the file that says what the desk is, with every key it takes                  |
 | [Records](docs/records.md)         | the files that give a project further names, with every key they take         |
+| [People](docs/people.md)           | the files that say who a person is, with every key they take                  |
 | [Settings](docs/settings.md)       | the settings, their flags and variables, and where each harness reads them    |
 | [Permissions](docs/permissions.md) | which calls each harness asks about, and grants for writes no one can approve |
 | [Development](docs/development.md) | adding a tool, declaring its options, and the repository's layout             |
