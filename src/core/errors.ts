@@ -11,6 +11,16 @@ export type ErrorCode =
   | "upstream_error"
   | "internal_error"
 
+/** The codes of a failure that says the call itself cannot run. */
+const REFUSAL_CODES = [
+  "invalid_argument",
+  "forbidden",
+  "not_found",
+  "stale",
+  "unauthenticated",
+  "layout_error",
+] as const satisfies readonly ErrorCode[]
+
 /** A value that JSON can carry. */
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
@@ -44,6 +54,14 @@ export class ToolError extends Error {
 
 export function isToolError(error: unknown): error is ToolError {
   return error instanceof ToolError
+}
+
+/**
+ * Whether an error is a failure that says the call itself cannot run whatever a
+ * person answers; every other failure says nothing about the call.
+ */
+export function isRefusal(error: unknown): error is ToolError & { readonly code: (typeof REFUSAL_CODES)[number] } {
+  return isToolError(error) && REFUSAL_CODES.some((code) => code === error.code)
 }
 
 /** Whether an error is a cancellation, which is never a tool failure to report or record. */
