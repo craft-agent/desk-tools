@@ -13,6 +13,7 @@ agent that meets a name or a handle in a message looks it up there. The
    for your account alone and changes nothing else.
 3. Add `people` to the setting [`toolsets`](settings.md) of each harness that is
    to have them. It is off by default, and apart from `projects`.
+4. Tell an agent there whom you deal with, or write the files yourself.
 
 Turning the toolset off takes the tools away and not the files. An agent with a
 shell or file tools of its own can still read them, and keeping it from that is
@@ -119,6 +120,28 @@ found on all three, whichever of them it is recorded for. Write it with the
 country's in front: `555 0100` and `+1 555 0100` are two numbers here. One in a
 `wa.me/` address always has the country's, and so has the id of a chat on
 WhatsApp, `15550100@s.whatsapp.net`: both count as `+15550100`.
+
+## Changing one and letting it go
+
+An agent with the tools records a person and changes what is recorded. It names in
+the call what it replaces, and leaves every key that it does not know as it is. A
+name or a handle that somebody else has is refused, unless you say that the two are
+two people. You can edit a file by hand at any time. An agent whose call is under
+way then does not overwrite it.
+
+The version before a change, and a record that is let go, lie in a trash in the
+folder of these records. The tools for people bring them back, and the tools for
+the trash do not know of them. You empty it with
+[the command](tools.md#emptying-the-trash) for all the others, which says how many
+records there are and of nobody whose they are.
+
+When you clear a project away, or give its folder another name, the records of the
+people who worked on it stay as they are. Whoever looks one of them up is told that
+the project is gone. Put the old name among the names of
+[the project's record](records.md#names), and it is found again.
+
+What a project that is closed to an agent has to do with a person is told to that
+agent by nothing. A change that it makes leaves that entry where it is.
 
 ## When a record is broken
 

@@ -809,7 +809,7 @@ and every entry point checks them the same way.
   | a trash                                             | names, sizes, times | a restore                       | a discard, a replacement                          |
   | a guide                                             | its text            | nothing                         | nothing                                           |
   | the record of a project                             | what it says        | a discard, a replacement        | a new version, a restore                          |
-  | the record of a person, by the `people` tools alone | what it says        | nothing                         | nothing                                           |
+  | the record of a person, by the `people` tools alone | what it says        | a discard, a replacement        | a new version, a restore                          |
   | an entry of a project that the layout does not know | its name            | a discard                       | a restore                                         |
 
   What is kept is read with the harness's own tools, under the permissions a
@@ -1139,6 +1139,10 @@ and every entry point checks them the same way.
   | `desk_trash_restore`  | administrative    | `*`                                         |
   | `desk_project_ensure` | idempotent change | `*`                                         |
   | `desk_project_edit`   | overwrite         | `*`                                         |
+  | `desk_person_ensure`  | idempotent change | `*`                                         |
+  | `desk_person_edit`    | overwrite         | `*`                                         |
+  | `desk_person_discard` | administrative    | `*`                                         |
+  | `desk_person_restore` | administrative    | `*`                                         |
 
 - **Only the opening of a draft can be answered once and for all.** It makes an
   empty folder in the place that the answer names, and no later call can carry
@@ -1244,8 +1248,11 @@ and every entry point checks them the same way.
   | `unknown_area`         | `not_found`        | no area of that name is open to the caller; those that are stand in `details.areas`                                    |
   | `not_free`             | `invalid_argument` | a new project cannot have that name, for a reason that the caller may not know                                         |
   | `shared_name`          | `invalid_argument` | another project has a name that the call gives, in `details.projects`, and the call does not say so                    |
-  | `recorded`             | `invalid_argument` | the project has a record already, which the call would change                                                          |
+  | `recorded`             | `invalid_argument` | the project or the person has a record already, which the call would change                                            |
   | `no_record`            | `not_found`        | the project has no record that could be changed                                                                        |
+  | `no_people`            | `invalid_argument` | the layout names no folder for the records of people                                                                   |
+  | `unknown_person`       | `not_found`        | nobody is recorded under the name that the call gives                                                                  |
+  | `somebody_has_it`      | `invalid_argument` | another person has a name or a handle that the call gives, in `details.people`, and the call does not say so           |
   | `broken_record`        | `invalid_argument` | the record is not valid, as `details.problems` says, and a person has to put it right first                            |
   | `old_value`            | `invalid_argument` | the call replaces a text that it does not name, or names another one than the one in `details.old`                     |
   | `no_change`            | `invalid_argument` | the record says already what the call gives                                                                            |
@@ -1253,7 +1260,7 @@ and every entry point checks them the same way.
   | `needs_entry`          | `invalid_argument` | the caller could not see the record of a project without a folder that it makes, since the layout has no entry for it  |
   | `too_many`             | `invalid_argument` | what the prompt has to show, a list of items or a record, is longer than a person can read there                       |
   | `too_large`            | `invalid_argument` | the items hold more entries than a write looks through                                                                 |
-  | `ambiguous`            | `invalid_argument` | several projects have the name, listed in `details.projects`                                                           |
+  | `ambiguous`            | `invalid_argument` | several projects or people have the name, listed in `details.projects` or `details.people`                             |
 
 - **A grant can say what a move may do.** One that names targets never covers a
   call whose target is `*`, and one for any target would allow everything. So
@@ -1263,7 +1270,9 @@ and every entry point checks them the same way.
   counts there as `none`, so that a grant can say that nothing reaches a wider
   one. The two tools for projects declare the `projects` that a call may make or
   change, by their paths, whether it may say `shared_name`, and for a change the
-  `fields` of the record. The grant tools show these folders whatever the caller
+  `fields` of the record. Those for people declare whether a call may say
+  `another_person`, and the same `fields`: a grant names nobody, since the grant
+  tools show it to whoever has them. They show these folders whatever the caller
   may see, so they are for one that may see them.
 
 - **A refusal for the layout is `layout_error`**, whose `details.reason` is
@@ -1397,8 +1406,6 @@ and every entry point checks them the same way.
   anything of it or says that it is there, the list of the trash included. A
   caller gets a person's data by being given the tools for it, and in no other
   way.
-- **What a person's record is** is settled with the tools that build it, and is
-  added here with them.
 
 What holds for the records of projects:
 
@@ -1550,6 +1557,24 @@ What holds for the records of people:
 - **No other tool says a word of these records**, not even that the layout names a
   folder for them: neither the view of the desk nor its check, a refusal or the
   way that a path into that folder is refused.
+- **What holds for a change of a project's record holds here**: what a call
+  replaces stands in the call, the version before goes into a trash, and an
+  approval is held against what the record says by then.
+- **Nobody is recorded twice without a word.** A name or a handle that another
+  record has is refused with that record, unless the call says `another_person`.
+  An agent that meets a new handle of somebody would else make a second person of
+  them, and a lookup would find the half of what is known.
+- **Their trash lies in their folder, and the tools of the trash do not know of
+  it.** A list there would name people to a caller that has no `people`. The
+  tools for people discard, list and bring back. The command that empties the
+  trashes takes this one along and tells how many records it holds, and of nobody.
+- **No change of a project changes the record of a person.** One that is gone
+  stays there, and a lookup says so. A folder that a person has renamed is found by
+  the old name as soon as the project's record has it, and the people who work on it
+  with it. What somebody worked on is not undone by clearing up.
+- **A change tells nothing of a project that the caller may not see.** The entry
+  stays as it is, also where the call takes out all the others. Were it named, a
+  prompt or a refusal would say what a read leaves out.
 
 ## The package's settings
 
@@ -1611,7 +1636,7 @@ took a little over a second on a laptop.
 | `desk-backlog`  | `filing`   | clearing what has piled up, together with the person                                       |
 | `desk-guides`   | `work`     | writing a guide as a prompt                                                                |
 | `desk-projects` | `projects` | finding a project by any of its names, making one, and keeping its record                  |
-| `desk-people`   | `people`   | finding out who somebody is, and what may be done with what is recorded                    |
+| `desk-people`   | `people`   | finding out who somebody is, recording it, and what may be done with what is recorded      |
 
 - **The person decides what is kept, discarded or left.** An agent proposes,
   with its reason, and an item without an answer stays where it is. The prompt
@@ -1630,14 +1655,14 @@ took a little over a second on a laptop.
 
 ## Toolsets
 
-| Toolset    | Tools                                                                         | On by default |
-| ---------- | ----------------------------------------------------------------------------- | ------------- |
-| `work`     | `desk_layout_read`, `desk_draft_read`, `desk_draft_ensure`, `desk_inbox_read` | yes           |
-| `filing`   | `desk_draft_promote`, `desk_inbox_move`                                       | yes           |
-| `trash`    | `desk_trash_read`, `desk_trash_add`, `desk_trash_restore`                     | yes           |
-| `projects` | `desk_project_read`, `desk_project_ensure`, `desk_project_edit`               | no            |
-| `people`   | `desk_person_read`, and what changes a record, settled with the tools         | no            |
-| `grants`   | the grant tools of "Writes no one is there to approve"                        | no            |
+| Toolset    | Tools                                                                                                      | On by default |
+| ---------- | ---------------------------------------------------------------------------------------------------------- | ------------- |
+| `work`     | `desk_layout_read`, `desk_draft_read`, `desk_draft_ensure`, `desk_inbox_read`                              | yes           |
+| `filing`   | `desk_draft_promote`, `desk_inbox_move`                                                                    | yes           |
+| `trash`    | `desk_trash_read`, `desk_trash_add`, `desk_trash_restore`                                                  | yes           |
+| `projects` | `desk_project_read`, `desk_project_ensure`, `desk_project_edit`                                            | no            |
+| `people`   | `desk_person_read`, `desk_person_ensure`, `desk_person_edit`, `desk_person_discard`, `desk_person_restore` | no            |
+| `grants`   | the grant tools of "Writes no one is there to approve"                                                     | no            |
 
 - **The cut is what a caller can be given**: working on a job, bringing files
   to where they stay, discarding. A person who wants an agent to draft and
