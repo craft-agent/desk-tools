@@ -2,9 +2,11 @@ import { afterEach, describe, expect, test } from "bun:test"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { removeTemporaryFolders } from "../core/layout/load.testing"
-import { asMessage } from "../core/writes/prompt"
-import { discardCalls, discardPrompts, discardTool, LANGUAGES, promptsDesk } from "./discard-prompts.testing"
+import { asMessage, promptUnits } from "../core/writes/prompt"
+import { discardCalls, discardPrompts, discardTool, HOSTILE, LANGUAGES, promptsDesk } from "./discard-prompts.testing"
 import { nativeTool } from "./native.testing"
+import { promotionDesk } from "./promotion-prompts.testing"
+import { PACKAGE_TOOLS } from "./tools"
 import { visible } from "./visible"
 
 /** What the tests of the Hermes plugin draw on each surface; it has to be what the tool gives now. */
@@ -27,6 +29,19 @@ describe("the count that a prompt is held against", () => {
       expect(String(asked[0]!.metadata!.message).length).toBeLessThanOrEqual(units)
     }
     expect(calls).toHaveLength(2)
+  })
+
+  test.each(LANGUAGES)("is no less than what a promotion with every fact takes, in %s", async (language) => {
+    const promote = PACKAGE_TOOLS.find((tool) => tool.id === "desk_draft_promote")!
+    for (const only of [1, 2]) {
+      // A new name holds no control character; the one of the item still does.
+      const { file, items } = await promotionDesk(HOSTILE, HOSTILE.replace(/\p{Cc}/gu, ""))
+      const args = { items: items.slice(0, only) }
+      const units = promptUnits(await promote.describe!(args, { cwd: "/", options: { layout_file: file } }))
+      const { asked, run } = await nativeTool(promote.id, { layout_file: file, language })
+      await run(args)
+      expect(String(asked[0]!.metadata!.message).length).toBeLessThanOrEqual(units)
+    }
   })
 
   test("stands with real prompts for the tests of the Hermes plugin", async () => {

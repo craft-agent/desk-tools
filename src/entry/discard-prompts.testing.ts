@@ -6,7 +6,7 @@ import { PACKAGE_TOOLS } from "./tools"
 import { promptTranslator, promptWords } from "./words"
 
 /** A name with all that a chat could read as markup or escape, and what a prompt shows as a mark. */
-const HOSTILE = "a \"b\" & <c> 'd' *e* _f_ ~g~ |h| #i -j .k !l (m) [n] {o} +p =q @r `s` \\t\u200b\n\u{1F600}.txt"
+export const HOSTILE = "a \"b\" & <c> 'd' *e* _f_ ~g~ |h| #i -j .k !l (m) [n] {o} +p =q @r `s` \\t\u200b\n\u{1F600}.txt"
 
 const CALLS = {
   "one item": [`${DRAFTS}/${HOSTILE}`],
