@@ -51,7 +51,8 @@ and what each harness needs to know after installing.
 Each toolset comes with a skill that tells an agent how to use its tools.
 
 - **Filing** (`filing`, on by default): moves what is worth keeping out of
-  drafts into a project's kept folders.
+  drafts into a project's kept folders, and what came into the inbox to the
+  draft of its job or into a project.
 - **Trash** (`trash`, on by default): moves drafts and incoming files into a
   trash on the desk, lists what lies there, and brings it back. A person
   [empties it](docs/tools.md#emptying-the-trash) with a command in a terminal.
