@@ -31,6 +31,10 @@ export type AreaProjects = {
   projects: readonly Project[]
   /** Something of the area was left out. */
   leftOut: boolean
+  /** The names of the folders that were left out, for telling their records apart, never to be named. */
+  hidden: ReadonlySet<string>
+  /** The area is there and cannot be listed, whether or not the caller sees it, so `hidden` is not known. */
+  unlisted: boolean
   /**
    * The area is there, the caller sees it as a whole and it cannot be listed.
    * Of a closed one this would say more than that something was left out.
@@ -114,18 +118,27 @@ async function areaProjects(
   signal: AbortSignal | undefined,
 ): Promise<AreaProjects> {
   const closed = !sight.area(area)
-  const none: AreaProjects = { area, projects: [], leftOut: closed, unreadable: false }
+  const none: AreaProjects = {
+    area,
+    projects: [],
+    leftOut: closed,
+    hidden: new Set(),
+    unlisted: false,
+    unreadable: false,
+  }
   if (!area.there) return none
   let all: Project[]
   try {
     all = await readProjects(area, marks, signal)
   } catch (error) {
     if (isAbortError(error)) throw error
-    return { ...none, unreadable: !closed }
+    return { ...none, unlisted: true, unreadable: !closed }
   }
   await checkMarksMet(area, all)
   const projects = all.filter(({ id, audience }) => sight.project(area, id, audience))
-  return { area, projects, leftOut: closed || projects.length < all.length, unreadable: false }
+  const seen = new Set(projects)
+  const hidden = new Set(all.filter((project) => !seen.has(project)).map(({ name }) => name))
+  return { ...none, projects, leftOut: closed || projects.length < all.length, hidden }
 }
 
 /** The projects the caller may see, by area in the layout's order. */

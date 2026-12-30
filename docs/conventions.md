@@ -1404,7 +1404,10 @@ What holds for the records of projects:
 - **A record has the audience of its project.** A caller that may not see the
   one gets nothing of the other, none of its names included. Where a person's
   record names such a project, it is left out as well. A record without a folder
-  takes the mark of its entry, else that of its area.
+  takes the mark of its entry, else that of its area. Where something in the area
+  is closed to the caller, one without an entry is left out too. It can be that of
+  a hidden project whose folder a person has renamed and whose record they
+  forgot, and nothing on the desk tells the two apart.
 - **The file tools take any name a record gives its project**, also with
   `projects` off, since a name should not stop working because a caller may not
   read records. Names are compared whole, without regard to case, to the width of
