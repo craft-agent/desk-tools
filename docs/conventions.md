@@ -821,12 +821,19 @@ and every entry point checks them the same way.
   moved. The trash that a call uses is checked the same way. A call that looked
   at a destination first would answer that a name is taken in a project the
   caller may not see.
+- **The way to an item is looked at again right before it moves**: each folder
+  on it has to be the very one that was found. While a person thinks about the
+  question, one of them can become a link. The same file is then reached through
+  it, unchanged, wherever it lies, and a kept one would go.
 - **A repository is a folder inside a draft, the inbox or a kept folder that
   holds a `.git`, or a bare one.** It moves whole or not at all: git keeps track
   of what lies in it, so no tool takes a file out of one or puts one in. The
   desk, its areas, its projects and a draft's own folder are none in this sense,
   also where somebody keeps them under git: a result is promoted out of a draft
-  in which an agent ran `git init` like out of any other.
+  in which an agent ran `git init` like out of any other. A `.git` in a draft or
+  directly in the inbox is no item of its own, since it holds the history of the
+  folder that it lies in. In a source it is a name like any other, which a
+  sender chose.
 - **An item is named by its path from the desk's root**, with `/` between the
   names, as every result gives it, so what one call returned the next one
   takes. A result gives the root once, for a caller that opens a file with
@@ -905,7 +912,8 @@ and every entry point checks them the same way.
   than for a small one, keeps times and modes, and has no moment in which half
   of a folder has arrived. An item whose destination or whose trash lies on
   another volume is refused: a copy and a delete is neither quick, nor whole
-  when it is interrupted.
+  when it is interrupted. So is one that holds a folder of another volume. That
+  one would come along, and whoever empties the trash would empty it.
 - **Nothing is overwritten, and nothing is taken away unseen.** `node:fs` has no
   rename that keeps what already has the new name, so each kind of item gets
   there by a way of its own:
@@ -973,16 +981,18 @@ and every entry point checks them the same way.
 - **A link is moved and never followed**, as an item and inside one: what it
   leads to is not the item's. A relative link that leads out of its item no
   longer leads where it did, and neither does an absolute one that leads into
-  it, so the prompt and the result name both.
+  it, so the prompt and the result name both. A discard says nothing of them,
+  since a restore brings the item back to where they lead right.
 - **An item that git has tied to a place is refused**: one that holds a linked
   worktree, a repository with linked worktrees, a bare one too, or a folder
   whose repository lies apart from it, at its top or anywhere below. Each side
   keeps the path of the other, and neither finds it after a move by hand. The
-  refusal names the worktrees as git's own folder lists them, and git moves or
-  removes them first.
-- **The items of one call do not touch each other.** The same item twice, an
-  item inside another, two items for one name and a destination inside an item
-  are refused: what the second one does would depend on the first.
+  refusal names each such folder and what ties it, as a look inside the item
+  does, and git moves or removes it first.
+- **The items of one call do not touch each other.** The same item twice, one
+  file under two names, an item inside another, two items for one name and a
+  destination inside an item are refused: what the second one does would depend
+  on the first.
 - **Every item is checked before the first one moves**, and looked at again
   right before its own move. One that fails on the way does not hold up the
   others, since each was shown by itself. The result lists what moved, with
@@ -1086,12 +1096,14 @@ and every entry point checks them the same way.
   replaces a file says `replace`, and one that brings a file harnesses take for
   instructions into a draft or a project says `instruction_files`. Where one is
   missing the call is refused, naming what was found.
-- **A native plugin's prompt adds what the call found.** The headline says how
-  many items go where. The facts say, in this order, the old and the new
-  audience where the new one is wider, how many files are replaced, which items
-  hold files that harnesses take for instructions, which links will no longer
-  lead where they did, the size and the number of files. The text lists every
-  item, grouped by the folder it comes from. A line break in a name is shown
+- **A native plugin's prompt adds what the call found.** The headline names the
+  one item, or says that there are several, and the first fact then says how
+  many: a value in a headline is quoted, and a number in quotes reads as a name.
+  The further facts say, in this order, the old and the new audience where the
+  new one is wider, how many files are replaced, which items hold files that
+  harnesses take for instructions, which links will no longer lead where they
+  did, the size and the number of files. The text lists every item with its
+  size, grouped by the folder it comes from. A line break in a name is shown
   there as `<U+000A>`: the text of a prompt keeps its line breaks, so a name
   could otherwise draw a line of its own. The form that `confirm: "elicitation"`
   adds for an MCP client says the same.
@@ -1099,45 +1111,58 @@ and every entry point checks them the same way.
   longer than the text of a prompt is refused, so that the caller splits it.
   Some chats cut a prompt much earlier. There a person sets `prompt_max_chars`
   to what the chat shows, and the headline, the facts and the list together have
-  to stay within it.
+  to stay within it. The tool does not know the chat, so it counts what no
+  prompt exceeds: a character that a chat may have to escape counts as long as
+  it can be written out, and the lines that every prompt has are added.
 - **No move runs on a prompt that could not show it.** Every tool that moves
   files declares `needsDescription` (see "Write classes"): without its
   description the call is refused, before the question and again before the run.
   Its arguments name paths, and what decides the answer is what lies there. The
   opening of a draft does without, since its arguments say everything.
 - **What was shown is what moves.** The pin is one digest over every entry of
-  every item, with its path, its kind, its device and number, its size, and the
-  times at which its content and its entry last changed, and over what lies at
-  each destination. The time of the last access stays out, since looking at a
-  folder can change it. Where the pin differs at the run, the call fails as
-  `stale` and nothing has moved. What changes after the first item has moved is
-  an entry of `errors`. From there on the time of an entry is no longer
-  compared, because a hard link changes it for every name of a file. An MCP
-  client pins nothing, so there a call is held to its arguments alone.
+  every item, with its path, its kind, its device and number, its mode, its
+  size, and the times at which its content and its entry last changed, and over
+  what lies at each destination. The time of the last access stays out, since
+  looking at a folder can change it. So do the times of folders and the files
+  that the system itself leaves in them: a person who looks into a folder before
+  they answer would otherwise make the call `stale`, and what lies in a folder
+  is in the digest by itself. Where the pin differs at the run, the call fails
+  as `stale` and nothing has moved. The entry point hands the description that
+  it has just found unchanged to the run, and the tool holds its own look
+  against it, so that nothing changes unseen between the two. What changes after
+  the first item has moved is an entry of `errors`. From there on the time of an
+  entry is no longer compared, because a hard link changes it for every name of
+  a file. An MCP client pins nothing, so there a call is held to its arguments
+  alone.
+- **A refusal names every item that cannot go**, in `details.refused`, so that a
+  caller puts a long list right at once. The checks run in stages, reach first,
+  and each judges all items before it refuses. A later one runs only where the
+  one before it refused nothing, so nothing on the disk is looked at while a
+  path of the call is out of reach.
 - **A call that cannot succeed is refused before anyone is asked**: by the
   tool's `gate` where a look at the paths tells, and with its description where
   the items have to be walked. Hard links alone are tried at the run, since
   nothing else tells whether a volume makes them. A refusal names nothing that
   the caller may not see. Its `details.reason` says why, for a caller to act on:
 
-  | `details.reason`    | Code               | Means                                                                                        |
-  | ------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
-  | `unknown_project`   | `not_found`        | no project of that name is there, or the caller may not see it                               |
-  | `unknown_source`    | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`               |
-  | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                  |
-  | `unknown_item`      | `not_found`        | nothing lies at a path that the caller may look at                                           |
-  | `unreadable`        | `forbidden`        | something that the system does not let the tools look at                                     |
-  | `not_writable`      | `forbidden`        | a folder that the call would change may not be written                                       |
-  | `wider_audience`    | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it      |
-  | `taken`             | `invalid_argument` | the name at a destination, or of a draft to open, is taken by something else                 |
-  | `instruction_files` | `invalid_argument` | an item holds files harnesses take for instructions, in `details.files`, and does not say so |
-  | `overlap`           | `invalid_argument` | two items touch each other, or an item and its destination do                                |
-  | `other_volume`      | `invalid_argument` | the item, its destination and its trash do not lie on one volume                             |
-  | `no_hard_links`     | `invalid_argument` | the volume makes no hard link to the file, which a move without overwriting needs            |
-  | `linked_worktree`   | `invalid_argument` | git has tied the item to its place by the worktrees in `details.worktrees`                   |
-  | `too_many`          | `invalid_argument` | the list of items is longer than a person can read in the prompt                             |
-  | `too_large`         | `invalid_argument` | the items hold more entries than a write looks through                                       |
-  | `ambiguous`         | `invalid_argument` | several projects have the name, listed in `details.projects`                                 |
+  | `details.reason`    | Code               | Means                                                                                             |
+  | ------------------- | ------------------ | ------------------------------------------------------------------------------------------------- |
+  | `unknown_project`   | `not_found`        | no project of that name is there, or the caller may not see it                                    |
+  | `unknown_source`    | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`                    |
+  | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                       |
+  | `unknown_item`      | `not_found`        | nothing lies at a path that the caller may look at                                                |
+  | `unreadable`        | `forbidden`        | something that the system does not let the tools look at, in an item in `details.unread`          |
+  | `not_writable`      | `forbidden`        | a folder that the call would change may not be written                                            |
+  | `wider_audience`    | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it           |
+  | `taken`             | `invalid_argument` | the name at a destination, or of a draft to open, is taken by something else                      |
+  | `instruction_files` | `invalid_argument` | an item holds files harnesses take for instructions, in `details.files`, and does not say so      |
+  | `overlap`           | `invalid_argument` | two items touch each other, or an item and its destination do                                     |
+  | `other_volume`      | `invalid_argument` | the item, its destination and its trash do not lie on one volume, or it holds a folder of another |
+  | `no_hard_links`     | `invalid_argument` | the volume makes no hard link to the file, which a move without overwriting needs                 |
+  | `linked_worktree`   | `invalid_argument` | git has tied the item to its place, as `details.git_ties` says                                    |
+  | `too_many`          | `invalid_argument` | the list of items is longer than a person can read in the prompt                                  |
+  | `too_large`         | `invalid_argument` | the items hold more entries than a write looks through                                            |
+  | `ambiguous`         | `invalid_argument` | several projects have the name, listed in `details.projects`                                      |
 
 - **A grant can say what a move may do.** One that names targets never covers a
   call whose target is `*`, and one for any target would allow everything. So
@@ -1288,7 +1313,7 @@ and every entry point checks them the same way.
 | `draft_idle_days`  | whole number, 1 to 3650      | no draft is flagged                                                                    |
 | `inbox_wait_days`  | whole number, 1 to 3650      | no inbox item is flagged                                                               |
 | `guide_max_chars`  | whole number, 500 to 100,000 | no guide is flagged for its length                                                     |
-| `prompt_max_chars` | whole number, 200 to 4000    | the list of a move may have 2000 characters, whatever stands above it                  |
+| `prompt_max_chars` | whole number, 300 to 4000    | the list of a move may have 2000 characters, whatever stands above it                  |
 
 - **A row is the plan until its tool is built**, and a change that settles a
   setting another way changes its row first.
