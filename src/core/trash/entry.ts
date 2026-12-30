@@ -1,4 +1,4 @@
-import { dirname, join, posix } from "node:path"
+import { basename, dirname, join, posix } from "node:path"
 import { isAbortError, ToolError } from "../errors"
 import { hasGitForm, isRepository } from "../items/git-ties"
 import { isLayoutFolder, leadsDown, noPermission, readItemPath } from "../items/places"
@@ -13,7 +13,8 @@ import type { Destination, WayBelow } from "../writes/destination"
 import { draftNamed, draftWay, isHistory, isTracked, keptWay, strayNamed, type Movable } from "../writes/reach"
 import { requireProject, requireWay, wayOn, wayTo } from "../writes/way"
 import { isRecorded } from "./names"
-import { inboxHome, projectHome, rootHome, type TrashHome } from "./places"
+import { inboxHome, projectHome, recordsHome, rootHome, tellsProject, type TrashHome } from "./places"
+import { judgeBox } from "./untold"
 
 /** One item of a restore, as the call gives it. */
 export type Asked = { entry: string; to: string; replace?: true; instruction_files?: true }
@@ -71,19 +72,25 @@ function otherPlace(entry: string, place: string): ToolError {
 }
 
 /** The home whose trash an entry's names lead into, if the caller sees it. */
-function homeOf(desk: Desk, parts: string[], project: Project | undefined): TrashHome | undefined {
+async function homeOf(
+  desk: Desk,
+  parts: string[],
+  project: Project | undefined,
+  signal?: AbortSignal,
+): Promise<TrashHome | undefined> {
   const [trash = "", box = ""] = parts.slice(-2)
   if (!isLayoutFolder(desk, "trash", trash) || !isBoxName(box)) return undefined
   if (project !== undefined) return parts.length === 4 ? projectHome(desk, project) : undefined
   if (parts.length === 2) return desk.sight.drafts ? rootHome(desk) : undefined
-  const isInbox = parts.length === 3 && desk.sight.inbox && isLayoutFolder(desk, "inbox", parts[0]!)
-  return isInbox ? inboxHome(desk) : undefined
+  if (parts.length !== 3) return undefined
+  if (isLayoutFolder(desk, "records", parts[0]!)) return recordsHome(desk, signal)
+  return desk.sight.inbox && isLayoutFolder(desk, "inbox", parts[0]!) ? inboxHome(desk) : undefined
 }
 
 /** The first stage of a restore: the entry and `to` by their names alone. */
 export async function namedEntry(desk: Desk, asked: Asked, signal?: AbortSignal): Promise<NamedEntry> {
   const { parts, project } = await readItemPath(desk, asked.entry, signal)
-  const home = homeOf(desk, parts, project)
+  const home = await homeOf(desk, parts, project, signal)
   if (home === undefined) throw outOfReach(asked.entry)
   const back = await readItemPath(desk, asked.to, signal)
   const name = parts.at(-1)!
@@ -95,7 +102,7 @@ export async function namedEntry(desk: Desk, asked: Asked, signal?: AbortSignal)
     instructionFiles: asked.instruction_files === true,
     home,
     project,
-    inbox: project === undefined && home.path !== "",
+    inbox: home.path === desk.layout.folders.inbox,
     box: { trash: home.trash, at: join(home.trash.at, name) },
   }
 }
@@ -112,6 +119,13 @@ function inboxWay(desk: Desk, names: string[]): WayBelow | undefined {
   return { names, repositoriesAllowed: 0, isRepository }
 }
 
+/** The way back of the record of a project: to its own place in the folder of the records and nowhere else. */
+function recordWay(home: TrashHome, names: string[]): WayBelow | undefined {
+  if (!tellsProject(home, names.join("/"))) return undefined
+  // No folder of the records is taken for a repository: a person may keep them under git.
+  return { names, repositoriesAllowed: names.length - 1, isRepository: isTracked }
+}
+
 /**
  * A record is judged like a path that a stranger gives: it is read below its
  * home, and leads only where a restore may put something.
@@ -119,6 +133,7 @@ function inboxWay(desk: Desk, names: string[]): WayBelow | undefined {
 function wayBack(desk: Desk, { home, project, inbox }: NamedEntry, from: string): WayBelow | undefined {
   if (!leadsDown(from)) return undefined
   const names = from.split("/")
+  if (home.tells) return recordWay(home, names)
   if (inbox) return inboxWay(desk, names)
   const draft = draftNamed(desk, home, names)
   if (draft?.kind === "draft") return draftWay(draft.names)
@@ -166,6 +181,8 @@ async function heldItem(desk: Desk, named: NamedEntry, signal?: AbortSignal) {
   if (trash === undefined) throw unknownEntry(given)
   if (trash.kind !== "folder") throw outOfReachError(home.trash.path)
   if (!(await isFolderOfEntry(box.at, given))) throw unknownEntry(given)
+  // Before anything else of the box: one that the caller is not told of is one that is not there.
+  if ((await judgeBox(realDisk, home, basename(box.at), signal)) !== "told") throw unknownEntry(given)
   await isFolderOfEntry(itemIn(box, ""), given)
   const way = await wayTo(desk.layout.root, itemIn(box, ""), given)
   requireProject(way, home.at, project?.id, given)

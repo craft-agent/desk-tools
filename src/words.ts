@@ -3,6 +3,8 @@ import { DRAFT_ENSURE_TRANSLATIONS } from "./core/drafts/prompt"
 import { FACT_TRANSLATIONS } from "./core/facts"
 import { INBOX_MOVE_TRANSLATIONS } from "./core/filing/move"
 import { DRAFT_PROMOTE_TRANSLATIONS } from "./core/filing/promote"
+import { PROJECT_EDIT_TRANSLATIONS } from "./core/projects/edit-prompt"
+import { PROJECT_ENSURE_TRANSLATIONS } from "./core/projects/ensure-prompt"
 import { TRASH_ADD_TRANSLATIONS } from "./core/trash/add"
 import { TRASH_RESTORE_TRANSLATIONS } from "./core/trash/restore"
 
@@ -14,4 +16,6 @@ export const ALL_TRANSLATIONS: Translations = mergeTranslations(
   INBOX_MOVE_TRANSLATIONS,
   TRASH_ADD_TRANSLATIONS,
   TRASH_RESTORE_TRANSLATIONS,
+  PROJECT_ENSURE_TRANSLATIONS,
+  PROJECT_EDIT_TRANSLATIONS,
 )

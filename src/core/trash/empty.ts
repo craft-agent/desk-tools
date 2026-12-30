@@ -12,6 +12,7 @@ import { eraseBox, realEraseDisk, type EraseDisk } from "./erase"
 import { emptyingName, isAsideInTrash, isEmptyingName } from "./names"
 import { isStillHome, trashHomes, type TrashHome, type TrashScope } from "./places"
 import { isOldEnough, readShown, walkBox, type ShownBox } from "./shown"
+import { judgeBox, judgeStray, noneUntold, noteUntold, withClosed, type Untold } from "./untold"
 
 export type EmptyScope = TrashScope & { olderThan?: number }
 
@@ -26,7 +27,7 @@ export type Doomed = {
   unread: string[]
   /** Trashes and areas that cannot be listed. */
   unlisted: string[]
-  /** Where the caller's settings left something out. */
+  /** Where the caller's settings left something out, and a trash in which they keep something from being named. */
   closed: string[]
 }
 
@@ -79,7 +80,10 @@ async function isAside(disk: Disk, at: string, names: ReadonlySet<string>): Prom
 }
 
 /** What lies in one trash: the boxes that would be deleted, and what is left alone. */
-type Sorted = { boxes: ShownBox[]; unknown: string[]; unread: string[] }
+type Sorted = { boxes: ShownBox[]; unknown: string[]; unread: string[]; untold: Untold }
+
+/** What the caller's settings keep from being shown: areas, and trashes that hold something nobody can place. */
+type Withheld = { areas: Set<string>; trashes: string[] }
 
 /** Sorts what lies in one trash, or `"unlisted"` where it is not to be gone into. */
 async function sortTrash(
@@ -91,7 +95,8 @@ async function sortTrash(
 ): Promise<Sorted | "unlisted"> {
   const names = await namesInTrash(disk, home, mounts)
   if (names === "unlisted") return names
-  const sorted: Sorted = { boxes: [], unknown: [], unread: [] }
+  const untold = noneUntold()
+  const sorted: Sorted = { boxes: [], unknown: [], unread: [], untold }
   const all = new Set(names)
   const counts = trashNames(disk, home.trash)
   const now = Date.now()
@@ -99,6 +104,8 @@ async function sortTrash(
     throwIfAborted(signal)
     const isBox = isBoxName(name) || isEmptyingName(name)
     if (!isBox && (await isAside(disk, join(home.trash.at, name), all))) continue
+    const verdict = isBox ? await judgeBox(disk, home, name, signal) : judgeStray(home)
+    if (!noteUntold(untold, verdict)) continue
     const reading = isBox
       ? await readShown(disk, home, name, counts, signal).catch((error: unknown) => {
           if (isAbortError(error)) throw error
@@ -122,7 +129,7 @@ async function readTrash(
   disk: Disk,
   home: TrashHome,
   scope: EmptyScope,
-  doomed: Doomed,
+  { doomed, withheld }: { doomed: Doomed; withheld: Withheld },
   mounts: ReadonlySet<string>,
   signal?: AbortSignal,
 ) {
@@ -131,7 +138,9 @@ async function readTrash(
     doomed.unlisted.push(home.trash.path)
     return
   }
-  const { boxes, unknown, unread } = sorted
+  const { boxes, unknown, unread, untold } = sorted
+  for (const area of untold.closed) withheld.areas.add(area)
+  if (untold.veiled) withheld.trashes.push(home.trash.path)
   if (boxes.length > 0) doomed.homes.push({ home, boxes })
   for (const path of unknown) doomed.unknown.push(path)
   for (const path of unread) doomed.unread.push(path)
@@ -149,10 +158,14 @@ export async function findDoomed(
     unknown: [],
     unread: [],
     unlisted: areas.filter(({ unreadable }) => unreadable).map(({ area }) => area.name),
-    closed: scope.project === undefined ? leftOut(desk, areas) : [],
+    closed: [],
   }
+  const withheld: Withheld = { areas: new Set(), trashes: [] }
   const mounts = eraseDisk.mountPoints()
-  for (const home of homes) await readTrash(disk, home, scope, doomed, mounts, signal)
+  for (const home of homes) await readTrash(disk, home, scope, { doomed, withheld }, mounts, signal)
+  if (scope.project === undefined) {
+    doomed.closed = [...leftOut(desk, withClosed(areas, withheld.areas)), ...withheld.trashes]
+  }
   return doomed
 }
 

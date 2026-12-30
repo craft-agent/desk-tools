@@ -45,8 +45,8 @@ export const listShape = {
   shared_names: z
     .array(sharedNameSchema)
     .optional()
-    .describe("list: names that several projects have, the first ones by name."),
-  shared_names_total: countSchema.optional().describe("list: how many names several projects have."),
+    .describe("list: names that several projects have, one of those that matched among them, the first ones by name."),
+  shared_names_total: countSchema.optional().describe("list: how many such names there are."),
   not_records: z
     .array(z.string())
     .optional()
@@ -89,8 +89,11 @@ function belongingTo({ projects, unread }: KnownProjects, organization: string):
   })
 }
 
-/** The names that lead to several of these projects, each with its first spelling that does. */
-function sharedNames(projects: readonly KnownProject[]) {
+/**
+ * The names that lead to several of these projects, one of `matched` among
+ * them, each with its first spelling that does.
+ */
+function sharedNames(projects: readonly KnownProject[], matched: ReadonlySet<KnownProject>) {
   const spellings = new Map<string, { owners: Set<KnownProject>; names: Set<string> }>()
   for (const project of sortedByPath(projects)) {
     for (const name of [project.name, ...(recordOf(project)?.names ?? [])]) {
@@ -107,7 +110,7 @@ function sharedNames(projects: readonly KnownProject[]) {
       // A recorded name with a "/" can also mean a name below an area, which is another key.
       if (owners.size < 2 && !name.includes("/")) continue
       const meant = projectsNamed(projects, name)
-      if (meant.length < 2) continue
+      if (meant.length < 2 || !meant.some((project) => matched.has(project))) continue
       shared.push({ name, projects: sortedByPath(meant).map(({ path }) => path) })
       break
     }
@@ -115,8 +118,8 @@ function sharedNames(projects: readonly KnownProject[]) {
   return shared.sort((a, b) => compareNames(a.name, b.name))
 }
 
-function listedBeside({ projects, areas, unread, strayIn }: KnownProjects) {
-  const shared = sharedNames(projects)
+function listedBeside({ projects, areas, unread, strayIn }: KnownProjects, matched: ReadonlySet<KnownProject>) {
+  const shared = sharedNames(projects, matched)
   const unlisted = areas.filter(({ unreadable }) => unreadable).map(({ area }) => area.name)
   const notRead = [...unlisted, ...unread]
   const broken = brokenRecords(projects)
@@ -156,7 +159,7 @@ export async function listRecordedProjects(args: ListArgs, ctx: ToolContext, ini
     projects: page.rows,
     projects_total: rows.length,
     ...(status === undefined && { ended_total: belonging.filter(isEnded).length }),
-    ...listedBeside(known),
+    ...listedBeside(known, new Set(matched)),
     left_out: leftOut(desk, known.areas, []),
     ...(page.cursor !== undefined && { cursor: page.cursor }),
   }

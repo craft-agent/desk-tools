@@ -13,6 +13,8 @@ provides_tools:
   - desk_inbox_move
   - desk_inbox_read
   - desk_layout_read
+  - desk_project_edit
+  - desk_project_ensure
   - desk_project_read
   - desk_trash_add
   - desk_trash_read

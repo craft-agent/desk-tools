@@ -29,10 +29,11 @@ came from, until a person empties it, and comes back to where it lay.
   `desk_trash_add {"paths":["drafts/20260401-site-launch","inbox/mail/scan.pdf"]}`.
   The person is asked once and sees every item. Where the list is refused as
   `too_many`, make one call for each place.
-- **It takes** a draft or something in one, an item of the inbox, and an entry
-  that the layout does not know in a project's folder, which the check of the
-  desk names. It takes nothing that is kept, no guide and nothing inside a
-  repository. For those the person has their own tools.
+- **It takes** a draft or something in one, an item of the inbox, an entry that the
+  layout does not know in a project's folder, which the check of the desk names,
+  and the record of a project, whose folder stays. It takes nothing that is kept,
+  no guide and nothing inside a repository. For those the person has their own
+  tools.
 - **When the person declines, the items stay.** Ask what they want to do
   instead, and do not take another way, such as `rm` or `mv`: a file moved into
   a trash by hand has no record, and nobody can bring it back.
@@ -60,10 +61,12 @@ Nothing has moved then.
 ## What is in the trash
 
 `desk_trash_read {"method":"list"}` gives what was let go last first, with
-`"project":"Acme"` in one project's trash alone.
+`"project":"Acme"` in one project's trash alone, the versions of its record
+included.
 
 - `from` says where it lay, and `reason` whether it was let go (`discarded`) or
-  gave way to another file (`replaced`).
+  gave way to another file (`replaced`). The record of a project is replaced with
+  every change.
 - `leftover` marks a name that a move gave up. Its file has another one, as a
   rule where that move took it, so there is nothing to bring back.
 - `unread` names what the list could not make out, such as a folder that

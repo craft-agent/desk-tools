@@ -10,22 +10,47 @@ const unlessRoot = test.skipIf(process.getuid?.() === 0)
 
 const AREAS = [{ name: "Projects" }, { name: "Work" }]
 
+/** Names that several projects have: of two going on, of one going on and one ended, and of two ended. */
+const sharedDesk = () =>
+  cardDesk(AREAS, ["Projects/Acme", "Projects/Shop", "Work/Acme", "Work/Garden"], {
+    "Projects/Shop": { names: ["Big  Deal", "shop", "SHOP", "Old"], status: "ended" },
+    "Work/Garden": { names: ["big deal", "Ｓhed"], organization: "Beta" },
+    "Work/Shed": { names: ["old"], status: "ended" },
+  })
+
+const SHARED = {
+  acme: { name: "Acme", projects: ["Projects/Acme", "Work/Acme"] },
+  deal: { name: "Big  Deal", projects: ["Projects/Shop", "Work/Garden"] },
+  old: { name: "Old", projects: ["Projects/Shop", "Work/Shed"] },
+  shed: { name: "Shed", projects: ["Work/Garden", "Work/Shed"] },
+}
+
+const sharedIn = async (file: string, args: Record<string, unknown>) => {
+  const result = await list(file, args)
+  return [result.shared_names, result.shared_names_total]
+}
+
 describe("desk_project_read list and shared names", () => {
-  test("names those of folders and records, by their first spelling, whatever the filters say", async () => {
-    const { file } = await cardDesk(AREAS, ["Projects/Acme", "Projects/Shop", "Work/Acme", "Work/Garden"], {
-      "Projects/Shop": { names: ["Big  Deal", "shop", "SHOP"], status: "ended" },
-      "Work/Garden": { names: ["big deal", "Ｓhed"], organization: "Beta" },
-      "Work/Shed": { status: "ended" },
-    })
-    const shared = [
-      { name: "Acme", projects: ["Projects/Acme", "Work/Acme"] },
-      { name: "Big  Deal", projects: ["Projects/Shop", "Work/Garden"] },
-      { name: "Shed", projects: ["Work/Garden", "Work/Shed"] },
-    ]
-    for (const args of [{}, { status: "ended" }, { organization: "Beta" }, { limit: 1 }]) {
-      const result = await list(file, args)
-      expect([result.shared_names, result.shared_names_total]).toEqual([shared, 3])
-    }
+  test("names those of folders and records, by their first spelling, with all that have them", async () => {
+    const { file } = await sharedDesk()
+    expect(await sharedIn(file, { status: "all" })).toEqual([Object.values(SHARED), 4])
+  })
+
+  test.each([
+    [{}, [SHARED.acme, SHARED.deal, SHARED.shed]],
+    [{ status: "ended" }, [SHARED.deal, SHARED.old, SHARED.shed]],
+    [{ organization: "Beta" }, [SHARED.deal, SHARED.shed]],
+  ])("gives those of which one of the projects that matched has them: %j", async (args, shared) => {
+    const { file } = await sharedDesk()
+    expect(await sharedIn(file, args)).toEqual([shared, shared.length])
+  })
+
+  test("gives on every page those of all the projects that matched", async () => {
+    const { file } = await sharedDesk()
+    const shared = [[SHARED.deal, SHARED.old, SHARED.shed], 3]
+    const first = await list(file, { status: "ended", limit: 1 })
+    expect([first.shared_names, first.shared_names_total]).toEqual(shared)
+    expect(await sharedIn(file, { status: "ended", limit: 1, cursor: first.cursor })).toEqual(shared)
   })
 
   test("takes a name with the area in front for what it means", async () => {

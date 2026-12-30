@@ -17,7 +17,7 @@ const pathsAndFroms = async (file: string, paths: string[]) =>
   (await reached(file, paths)).map(({ path, from, home }) => [path, from, home.trash.path])
 
 const OUT = (path: string) =>
-  `"${path}" is out of reach. Give the path of a draft, of something in one, of an inbox item, or of an entry that the layout does not know in a project's folder.`
+  `"${path}" is out of reach. Give the path of a draft, of something in one, of an inbox item, of an entry that the layout does not know in a project's folder, or of the record of a project.`
 
 describe("what is taken", () => {
   test("a draft, a misnamed one and what lies in one at any depth, in a project and at the root", async () => {
