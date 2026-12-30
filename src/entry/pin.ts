@@ -120,7 +120,8 @@ export async function approvalOf(
  * it. When the describer now refuses the call, that refusal is thrown instead
  * of `stale`, and for a tool that needs its description so is whatever now
  * keeps it from being told. A cancellation is rethrown, never turned into
- * `stale`.
+ * `stale`. It resolves to the description it found unchanged, uncut, for the
+ * call's context (`described`), or to nothing without a pin.
  */
 export async function checkPin(
   spec: ApprovalSpec,
@@ -128,11 +129,11 @@ export async function checkPin(
   ctx: ToolContext,
   pin: string | undefined,
   timeoutMs: number = DESCRIBE_TIMEOUT_MS,
-): Promise<void> {
+): Promise<CallDescription | undefined> {
   const refused = await gateRefusal(spec, args, ctx)
   if (refused) throw refused
   if (pin === undefined) {
-    if (!spec.needsDescription) return
+    if (!spec.needsDescription) return undefined
     ctx.signal?.throwIfAborted()
     throw new ToolError(
       "stale",
@@ -141,7 +142,7 @@ export async function checkPin(
   }
   const call = await resolveCall(spec, args, ctx, timeoutMs)
   if (call.refused) throw call.refused
-  if (call.raw !== undefined && pinOf(call.resources, call.raw) === pin) return
+  if (call.raw !== undefined && pinOf(call.resources, call.raw) === pin) return call.raw
   throw new ToolError(
     "stale",
     `${spec.id} did not run: what its approval showed changed before it could run. Call it again to be asked again.`,

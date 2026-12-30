@@ -163,8 +163,8 @@ async function runTool(command: Extract<Command, { name: "run" }>, io: CliIo): P
       grants: command.grants,
       signal: io.signal,
     }
-    await checkPin(spec, args, ctx, command.pin, io.describeTimeoutMs)
-    const result = await invoke(spec, args, ctx)
+    const described = await checkPin(spec, args, ctx, command.pin, io.describeTimeoutMs)
+    const result = await invoke(spec, args, { ...ctx, described })
     writeJson(io, { result })
     return EXIT_OK
   } catch (error) {

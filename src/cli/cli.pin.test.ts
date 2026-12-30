@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test"
 import { z } from "zod"
-import { PIN_PATTERN, defineTool, type ToolSpec } from "../core"
+import { PIN_PATTERN, defineTool, type CallDescription, type ToolSpec } from "../core"
 import { PROJECT } from "../project"
 import { EXIT_FAILED, EXIT_OK, EXIT_USAGE } from "./cli"
 import { ADD_ID, DESCRIBED_ID, TRANSLATIONS, cli, json, specs } from "./testing"
@@ -8,8 +8,8 @@ import { ADD_ID, DESCRIBED_ID, TRANSLATIONS, cli, json, specs } from "./testing"
 const STAMP_ID = "demo_thing_stamp"
 const OTHER_PIN = "0".repeat(64)
 
-/** What the stamp fixture describes now, and how often it ran. */
-const state = { value: "a", runs: 0 }
+/** What the stamp fixture describes now, how often it ran, and the description its last run was given. */
+const state: { value: string; runs: number; described?: CallDescription } = { value: "a", runs: 0 }
 
 const stamp: ToolSpec = defineTool({
   id: STAMP_ID,
@@ -21,7 +21,8 @@ const stamp: ToolSpec = defineTool({
   output: z.object({ runs: z.number() }),
   targets: () => ["north"],
   describe: () => ({ facts: [{ label: "Value", value: state.value }] }),
-  async execute() {
+  async execute(_args, ctx) {
+    state.described = ctx.described
     return { runs: ++state.runs }
   },
 })
@@ -29,6 +30,7 @@ const stamp: ToolSpec = defineTool({
 beforeEach(() => {
   state.value = "a"
   state.runs = 0
+  state.described = undefined
 })
 
 /** The command line over the fixture specs and the stamp fixture. */
@@ -66,6 +68,11 @@ describe("run --pin", () => {
   test("runs the call when what the pin covered is unchanged", async () => {
     const result = await targetThenRun(() => {})
     expect(result).toEqual({ code: EXIT_OK, stdout: '{"result":{"runs":1}}\n', stderr: "" })
+  })
+
+  test("hands the tool the description it compared", async () => {
+    await targetThenRun(() => {})
+    expect(state.described).toEqual({ facts: [{ label: "Value", value: "a" }] })
   })
 
   test("takes the --pin=<hex> form", async () => {

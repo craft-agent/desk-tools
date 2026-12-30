@@ -69,6 +69,8 @@ export type ToolContext = {
   /** The package's own settings the call can read, such as a path to a file of rules. */
   options?: ToolOptions
   signal?: AbortSignal
+  /** The description that the approval of this call rests on, as the entry point has just found it unchanged; absent where nothing was pinned. A tool that acts on what it found compares it with its own look, so that nothing changes unseen in between. */
+  described?: CallDescription
   /** Asks the person to approve; absent when the harness's own approval already covers the call. */
   confirm?(request: ConfirmRequest): Promise<boolean>
   /** Grants, for a call no person can be asked about; absent or not `unattended`, nothing changes. */

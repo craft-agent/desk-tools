@@ -319,8 +319,11 @@ note`). The prompt shows it wherever no headline can stand: a tool without
   answer for the same state: a value that changes on every call, such as the
   time, makes every call `stale`. The check narrows the gap between the
   answer and the run to the moment before `execute`; a tool that must close
-  it entirely still checks inside `execute`. An MCP client draws the call's
-  arguments, not a description, so the MCP server pins nothing.
+  it entirely still checks inside `execute`. For that the entry point hands it
+  the description it has just found unchanged, as `described` in the context,
+  and the tool fails with `stale` where its own look gives another. An MCP
+  client draws the call's arguments, not a description, so the MCP server pins
+  nothing.
 - **The prompt speaks the language set for the harness.** A native plugin
   draws its prompt in the language of the `language` setting, else in the
   harness's own display language where it has one (Hermes's
@@ -620,6 +623,8 @@ and every entry point checks them the same way.
   `elicitation` setting is on; without it the harness's approval stands, and a
   tool that needs a confirmation treats a missing hook as the harness having
   approved the call.
+  `described` is the description that its approval rests on, where one was pinned
+  (see "Write classes").
 - `src/core/` uses only the `node:*` modules and plain dependencies, never a
   runtime's own globals (`Bun.spawn`, `Bun.file`, …), so the same code runs on
   Node and on Bun. It knows no project either: names, prefixes and toolsets
