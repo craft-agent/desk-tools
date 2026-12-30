@@ -26,7 +26,8 @@ const MAX_RECORD_BYTES = 64 * 1024
 /** No move leaves a folder of a box with more entries, so one that has them is not looked through. */
 const MAX_FOLDER_ENTRIES = 64
 
-const RECORD_FILE = "record.json"
+/** The file of a box that says what lies in it. */
+export const RECORD_FILE = "record.json"
 const ITEM_FOLDER = "item"
 /** What macOS puts before a name for the file it keeps beside an entry on a volume without extended attributes. */
 const COMPANION_PREFIX = "._"
