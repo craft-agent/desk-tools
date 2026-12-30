@@ -15,7 +15,7 @@ export type EnsureShown = {
   folders: readonly string[]
   /** The record that the call writes. */
   record?: { file: string; text: string }
-  /** The projects that have a name of this one already, where the call says that both are to have it. */
+  /** The projects that have a name of this one already, or name one of its repositories as it does. */
   shared: readonly string[]
   /** What tells the places that the call writes to from what they were. */
   found: readonly (string | null)[]
@@ -59,6 +59,6 @@ export const PROJECT_ENSURE_TRANSLATIONS: Translations = {
     Audience: "公開範囲",
     Folders: "フォルダ",
     Record: "記録",
-    "Shared with": "同じ名前のプロジェクト",
+    "Shared with": "同じ名前・リポジトリのプロジェクト",
   },
 }

@@ -12,6 +12,7 @@ import { givenFields, recordToWrite, requireFields, type NewProjectRecord, type 
 import { lookOnDesk, requireWritable } from "./on-desk"
 import { projectPlace, type PlaceArgs, type ProjectPlace } from "./place"
 import { sharedError, sharedNames } from "./refusals"
+import { pathsNamingAlike } from "./repositories"
 
 export type EnsureArgs = PlaceArgs & RecordFields & { shared_name?: boolean }
 
@@ -115,6 +116,7 @@ export async function ensurePlan(args: EnsureArgs, ctx: ToolContext, initCommand
     ...missing.map((name) => `${path}/${name}`),
     ...(record ? await missingRecordFolders(place, record) : []),
   ]
+  const alike = record ? pathsNamingAlike(place.known.projects, fields.repositories) : []
   const description = describeEnsure({
     path,
     audience,
@@ -122,13 +124,13 @@ export async function ensurePlan(args: EnsureArgs, ctx: ToolContext, initCommand
     completing: missing.length > 0,
     folders,
     record,
-    shared: [...new Set(shared.flatMap(({ projects }) => projects))],
+    shared: [...new Set([...shared.flatMap(({ projects }) => projects), ...alike])],
     found: [area.id ?? null, folder?.id ?? null, place.project?.record?.file ?? null],
   })
   const plan = { making, missing, record, guideMissing, description }
   await requireMakeable(place, plan)
   if (record && !isReadable(description, ctx.options)) {
-    const message = `The record of "${path}" is longer than a person can read in the prompt. Give a shorter summary, fewer names or fewer links.`
+    const message = `The record of "${path}" is longer than a person can read in the prompt. Give a shorter summary, fewer names, fewer links or fewer repositories.`
     throw new ToolError("invalid_argument", message, { details: { reason: "too_many" } })
   }
   return { place, ...plan }

@@ -112,7 +112,7 @@ describe("the question before a record is changed", () => {
 
   test.each([
     ["en", "Shared with: Projects/Beta"],
-    ["ja", "同じ名前のプロジェクト: Projects/Beta"],
+    ["ja", "同じ名前・リポジトリのプロジェクト: Projects/Beta"],
   ])("names in %s the projects that have a name of it, where the call says so", async (language, fact) => {
     const { file } = await editDesk()
     const args = { project: "Acme", add_names: ["Shed"], shared_name: true }

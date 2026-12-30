@@ -56,7 +56,7 @@ export const linkSchema = z.object({
 /** One entry of `repositories`; `text` is as the file has it. */
 export type RepositoryEntry = { text: string; address: RepositoryAddress; leftOut: boolean }
 
-function repositoryEntry(text: string): RepositoryEntry | undefined {
+export function repositoryEntry(text: string): RepositoryEntry | undefined {
   const leftOut = text.startsWith(LEFT_OUT_MARK)
   const address = repositoryAddress(leftOut ? text.slice(LEFT_OUT_MARK.length) : text)
   return address && { text, address, leftOut }
@@ -64,9 +64,21 @@ function repositoryEntry(text: string): RepositoryEntry | undefined {
 
 const repositoryFault = (value: string) => (repositoryEntry(value) ? undefined : "It is no address of a repository")
 
+export const repositoryTextSchema = checkedText(repositoryFault)
+
 /** An entry by its address alone, without what else its text holds, such as a user. */
 export function writtenEntry({ address, leftOut }: RepositoryEntry): string {
   return `${leftOut ? LEFT_OUT_MARK : ""}${addressText(address)}`
+}
+
+/** The `writtenEntry` of a text that is known to be an entry. */
+export function writtenText(text: string): string {
+  return writtenEntry(repositoryEntry(text)!)
+}
+
+/** What two entries are compared by, each as `writtenEntry` gives it: its address, in any case, and its mark. */
+export function entryKey(written: string): string {
+  return written.toLowerCase()
 }
 
 /** The shape of a record. A key that is not here breaks nothing. */
@@ -80,7 +92,7 @@ export const recordSchema = z.object({
   organization: nameSchema.optional(),
   links: z.array(linkSchema).max(MAX_LINKS, `It holds more than ${MAX_LINKS} links`).optional(),
   repositories: z
-    .array(checkedText(repositoryFault))
+    .array(repositoryTextSchema)
     .max(MAX_REPOSITORIES, `It holds more than ${MAX_REPOSITORIES} repositories`)
     .optional(),
 })
