@@ -2,7 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test"
 import { chmod, rm, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { gitForm } from "../items/read.testing"
-import { removeTemporaryFolders, withMode } from "../layout/load.testing"
+import { deskOf, removeTemporaryFolders, withMode } from "../layout/load.testing"
 import { realDisk } from "../moves/disk"
 import { WRITE_LIMITS } from "../writes/look"
 import { DRAFTS, namesIn, put, writesDesk } from "../writes/writes.testing"
@@ -157,6 +157,18 @@ describe("what the walk finds", () => {
     const to = `Projects/Acme/${from}`
     const error = await refusedBack(file, [{ entry, to }])
     expect(error.details).toEqual({ reason: "instruction_files", files: [to] })
+  })
+
+  test("asks for nothing where a draft comes back into a drafts' folder with a name that harnesses know", async () => {
+    const drafts = "Work/one/.agent"
+    const areas = [{ name: "Work", form: { kept: ["docs"] } }]
+    const { root, file } = await deskOf(areas, [], { drafts: { folder: ".agent" } })
+    await put(root, `${drafts}/job/a.txt`)
+    await put(root, `${drafts}/rules/a.md`)
+    const items = await letGo(file, [`${drafts}/job`, `${drafts}/rules`])
+    expect((await bring(file, [items[0]!])).totals.items).toBe(1)
+    const error = await refusedBack(file, [items[1]!])
+    expect(error.details).toEqual({ reason: "instruction_files", files: [`${drafts}/rules`] })
   })
 
   test("asks for it at the root's drafts too, and never in the inbox", async () => {

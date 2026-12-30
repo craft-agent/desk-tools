@@ -80,6 +80,8 @@ const FOLDER_NAMES: ReadonlySet<string> = new Set([
   // https://antigravity.google/docs/customization-discovery
   ".agents",
   ".agent",
+  "_agents",
+  "_agent",
   // https://code.claude.com/docs/en/claude-directory
   ".claude",
   ".claude-plugin",
@@ -127,8 +129,20 @@ const FOLDER_NAMES: ReadonlySet<string> = new Set([
   ".warp",
 ])
 
-/** What counts only directly in a folder of this name. */
-const IN_FOLDER: ReadonlyMap<string, { files: ReadonlySet<string>; folders: ReadonlySet<string> }> = new Map([
+type Listed = { files: ReadonlySet<string>; folders: ReadonlySet<string> }
+
+/** https://antigravity.google/docs/customization-discovery */
+const IN_AGENTS: Listed = {
+  files: new Set(
+    ["hooks", "mcp_config", "agents", "plugins", "rules", "skills", "workflows"].map((name) => `${name}.json`),
+  ),
+  folders: new Set(["agents", "plugins", "rules", "skills", "workflows"]),
+}
+
+/** What counts directly in a folder of this name, also where the folder itself does not. */
+const IN_FOLDER: ReadonlyMap<string, Listed> = new Map([
+  // A desk can call its drafts' folder like that.
+  ...[".agents", ".agent", "_agents", "_agent"].map((name): [string, Listed] => [name, IN_AGENTS]),
   // https://docs.github.com/en/copilot/reference/hooks-reference
   [
     ".github",

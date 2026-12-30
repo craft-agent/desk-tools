@@ -1303,7 +1303,11 @@ and every entry point checks them the same way.
   harnesses keep their settings, such as `.claude` and `.opencode`, and a
   `.git`, whose hooks are programs that git runs. A name is compared as the volumes
   do that fold case or pass over what nobody sees: `AGENTſ.md` opens as
-  `AGENTS.md` on APFS, and so does one with a joiner in it on HFS+.
+  `AGENTS.md` on APFS, and so does one with a joiner in it on HFS+. The drafts'
+  folder has the name that the person gave it in the layout, and a harness may
+  know that name, as one does `.agent`. It alone makes nothing of the drafts in
+  it: there counts what that harness reads directly in the folder, such as
+  `rules` and `skills`. A mark on every draft would say nothing.
 - **A guide may be a link**, since people keep theirs in a repository. What
   counts is the file it leads to in the end, and its text is read from the very
   file that was judged, by its device and its number. It lies outside the desk

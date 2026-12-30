@@ -10,15 +10,7 @@ import { realDisk } from "../moves/disk"
 import { failureOf, outOfReachError } from "../moves/failures"
 import { lookAt, type Identity, type Look } from "../moves/identity"
 import type { Destination, WayBelow } from "../writes/destination"
-import {
-  DRAFT_REPOSITORIES,
-  draftNamed,
-  isHistory,
-  isTracked,
-  keptWay,
-  strayNamed,
-  type Movable,
-} from "../writes/reach"
+import { draftNamed, draftWay, isHistory, isTracked, keptWay, strayNamed, type Movable } from "../writes/reach"
 import { requireProject, requireWay, wayOn, wayTo } from "../writes/way"
 import { isRecorded } from "./names"
 import { inboxHome, projectHome, rootHome, type TrashHome } from "./places"
@@ -128,9 +120,7 @@ function wayBack(desk: Desk, { home, project, inbox }: NamedEntry, from: string)
   const names = from.split("/")
   if (inbox) return inboxWay(desk, names)
   const draft = draftNamed(desk, home, names)
-  if (draft?.kind === "draft") {
-    return { names: draft.names, repositoriesAllowed: DRAFT_REPOSITORIES, isRepository: isTracked }
-  }
+  if (draft?.kind === "draft") return draftWay(draft.names)
   if (project === undefined) return undefined
   const kept = keptWay(project, names)
   if (kept !== undefined) return kept

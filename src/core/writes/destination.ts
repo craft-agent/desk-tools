@@ -25,6 +25,8 @@ export type Destination = {
   names: readonly string[]
   /** How many folders on the way, from the first, may be repositories. */
   repositoriesAllowed: number
+  /** Whether the way starts with the drafts' folder. */
+  throughDrafts?: boolean
   /** Tells whether any further folder on the way is a repository. */
   isRepository: (at: string) => Promise<boolean>
   /** Throws where a folder that is not there cannot be given its name; one that is there keeps it. */
@@ -34,7 +36,7 @@ export type Destination = {
 }
 
 /** The way of a destination below its base, and what may lie on it. */
-export type WayBelow = Pick<Destination, "names" | "repositoriesAllowed" | "isRepository">
+export type WayBelow = Pick<Destination, "names" | "repositoriesAllowed" | "throughDrafts" | "isRepository">
 
 /** What comes to a destination, and whether a file that lies there may give way to it. */
 export type Arriving = { found: Identity; replace: boolean }
@@ -302,14 +304,17 @@ export function instructionsError(given: string, files: readonly string[]): Tool
  * by paths from the desk's root: the item itself where its name or a folder on
  * the way makes it so, and what the walk found in it. The walk has to have
  * judged the item's entries by the name it gets (see `judgedAs` of `measure`).
+ * The drafts' folder is called what the person chose in the layout. By itself it
+ * makes nothing of the drafts in it, whatever harnesses read from a folder of
+ * that name.
  */
 export function instructionsAt(
-  { path, base, names }: Destination,
+  { path, base, names, throughDrafts }: Destination,
   { kind, instructions }: Pick<Measure, "kind" | "instructions">,
 ): string[] {
-  const isTakenByPlace = names.some((name, index) =>
-    isInstructions(name, names[index - 1] ?? basename(base), index < names.length - 1 ? "folder" : kind),
-  )
+  const isTaken = (name: string, index: number) =>
+    isInstructions(name, names[index - 1] ?? basename(base), index < names.length - 1 ? "folder" : kind)
+  const isTakenByPlace = names.some((name, index) => !(throughDrafts && index === 0) && isTaken(name, index))
   const inside = instructions.items.map((inItem) => pathIn(path, inItem))
   return [...new Set([...(isTakenByPlace ? [path] : []), ...inside])]
 }
