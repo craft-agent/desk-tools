@@ -29,10 +29,11 @@ came from, until a person empties it, and comes back to where it lay.
   `desk_trash_add {"paths":["drafts/20260401-site-launch","inbox/mail/scan.pdf"]}`.
   The person is asked once and sees every item. Where the list is refused as
   `too_many`, make one call for each place.
-- **It takes** a draft or something in one, an item of the inbox, and an entry
-  that the layout does not know in a project's folder, which the check of the
-  desk names. It takes nothing that is kept, no guide and nothing inside a
-  repository. For those the person has their own tools.
+- **It takes** a draft or something in one, an item of the inbox, an entry that the
+  layout does not know in a project's folder, which the check of the desk names,
+  and the record of a project, whose folder stays. It takes nothing that is kept,
+  no guide and nothing inside a repository. For those the person has their own
+  tools.
 - **When the person declines, the items stay.** Ask what they want to do
   instead, and do not take another way, such as `rm` or `mv`: a file moved into
   a trash by hand has no record, and nobody can bring it back.

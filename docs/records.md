@@ -83,6 +83,14 @@ a person into a record, neither a name nor an address, and no password.
 - Where a project that the harness may not see has the name as well, nothing says
   so.
 
+## Letting one go
+
+An agent discards a record like a draft, by its path, and brings it back the same
+way. The project's folder stays where it is. The records have a trash of their
+own, in their folder. An entry there is told of only to a harness that may see
+the project it is of. You empty that trash with [the command](tools.md#emptying-the-trash)
+for all the others.
+
 ## When a record is broken
 
 The project goes on under the name of its folder, and the names of its record

@@ -109,7 +109,7 @@ It describes a tree such as this one:
 | `drafts.audience`  | audience         | who may see the drafts at the root                                                |
 | `inbox.folder`     | name, required   | the folder at the root where incoming files wait                                  |
 | `inbox.audience`   | audience         | who may see the inbox                                                             |
-| `trash.folder`     | name, required   | the folder that holds discarded items, at the root, in the inbox and in a project |
+| `trash.folder`     | name, required   | the folder for discarded items: at the root, in the inbox, the records, a project |
 | `records.folder`   | name             | the folder at the root that holds the records of projects; else there are none    |
 | `guide`            | name             | the file whose instructions hold where it lies; `AGENTS.md` unless given          |
 | `form`             | form             | what a project holds                                                              |
