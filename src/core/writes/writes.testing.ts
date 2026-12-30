@@ -1,11 +1,11 @@
 import { mkdir, readdir, readFile, truncate, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { refusal } from "../layout/desk.testing"
-import { deskOf, INIT_COMMAND, temporaryFolder } from "../layout/load.testing"
+import { deskOf, emptyCommand, INIT_COMMAND, temporaryFolder } from "../layout/load.testing"
 import { invoke, type ToolContext, type ToolOptions } from "../tool"
 import { trashAddTool } from "../trash/add"
 
-export const tool = trashAddTool(INIT_COMMAND)
+export const tool = trashAddTool(INIT_COMMAND, emptyCommand)
 
 export const HIDDEN = "Secret Prospect"
 

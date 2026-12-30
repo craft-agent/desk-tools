@@ -34,6 +34,7 @@ describe("a discard", () => {
       root,
       discarded: [{ path: `${DRAFTS}/job`, entry: row.entry, kind: "folder", bytes: 15, files: 2 }],
       totals: { items: 1, files: 2, bytes: 15 },
+      to_free_space: `Nothing is freed before a person empties the trash, with this command in a terminal: demo-cli trash empty ${file}`,
     })
     expect(row.entry).toMatch(/^Projects\/Acme\/\.trash\/\d{8}T\d{6}-[a-z0-9]{6}$/)
     expect(await namesIn(root, DRAFTS)).toEqual([])

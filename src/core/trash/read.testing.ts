@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { HIDDEN } from "../drafts/read.testing"
 import { readCalls } from "../items/read.testing"
-import { INIT_COMMAND } from "../layout/load.testing"
+import { emptyCommand, INIT_COMMAND } from "../layout/load.testing"
 import type { BoxRecord, TrashPlace } from "../moves/box"
 import { realDisk, type Disk } from "../moves/disk"
 import { faulty, itemAt } from "../moves/moves.testing"
@@ -11,7 +11,7 @@ import { trashReadTool } from "./read"
 
 export { draftsDesk, HIDDEN, withEntryLimit } from "../drafts/read.testing"
 
-export const tool = trashReadTool(INIT_COMMAND)
+export const tool = trashReadTool(INIT_COMMAND, emptyCommand)
 
 export const { call, list } = readCalls(tool)
 

@@ -1,11 +1,23 @@
+import { layoutCommand } from "../core/layout/refusal"
 import { PROJECT } from "../project"
+import { defaultLayoutFile, type Environment } from "./layout-file"
+import { PROJECT_PROFILE } from "./profile"
 
 /** The release this code was built as; the source run unbuilt is none. */
 const VERSION = typeof __VERSION__ === "string" ? __VERSION__ : undefined
 
 /**
- * The command a person runs to make the desk's layout. It goes through npx,
- * since a plugin install puts no program on the person's PATH, and names the
- * release, since npx would else run whatever version its cache holds.
+ * The command line as a person runs it. It goes through npx, since a plugin
+ * install puts no program on the person's PATH, and names the release, since
+ * npx would else run whatever version its cache holds.
  */
-export const INIT_COMMAND = `npx -y -p ${PROJECT.npmPackage}${VERSION === undefined ? "" : `@${VERSION}`} ${PROJECT.cli} init`
+const PROGRAM = `npx -y -p ${PROJECT.npmPackage}${VERSION === undefined ? "" : `@${VERSION}`} ${PROJECT.cli}`
+
+/** The command a person runs to make the desk's layout. */
+export const INIT_COMMAND = `${PROGRAM} init`
+
+/** The command a person runs to delete what lies in the trashes of the desk that a layout file describes. */
+export function trashEmptyCommand(layoutFile: string, env: Environment = process.env): string {
+  const command = `${PROGRAM} trash empty`
+  return layoutFile === defaultLayoutFile(env, PROJECT_PROFILE) ? command : layoutCommand(command, layoutFile)
+}

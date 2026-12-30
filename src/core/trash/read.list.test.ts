@@ -20,6 +20,14 @@ describe("desk_trash_read list", () => {
     expect(tool).toMatchObject({ id: "desk_trash_read", class: "read", toolset: "trash" })
   })
 
+  test("names the command that frees the space, where anything lies there", async () => {
+    const { file } = await filledDesk()
+    expect((await list(file)).to_free_space).toBe(
+      `Nothing is freed before a person empties the trash, with this command in a terminal: demo-cli trash empty ${file}`,
+    )
+    expect(await list(file, { min_days: 1 })).not.toHaveProperty("to_free_space")
+  })
+
   test("gives a row for each box, where it lay from the root", async () => {
     const { root, file } = await filledDesk()
     const result = await list(file)

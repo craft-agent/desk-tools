@@ -14,6 +14,7 @@ import { contentOf, isBoxName, readRecord, trashNames, type Box, type TrashNames
 import { realDisk } from "../moves/disk"
 import { pageRequest, type Order } from "../page"
 import type { ToolContext } from "../tool"
+import { toFreeSpace, toFreeSpaceField } from "./free-space"
 import { isAsideInTrash, isRecorded } from "./names"
 import { isStillHome, trashHomes, type TrashHome } from "./places"
 
@@ -72,6 +73,7 @@ export const listShape = {
     .array(z.string())
     .optional()
     .describe("list: the areas, the inbox and the drafts folder with something closed to this harness."),
+  to_free_space: toFreeSpaceField.optional(),
 }
 
 /** The row of a box, or `undefined` where its record or what lies in it cannot be made out. */
@@ -208,7 +210,10 @@ function totalsOf(entries: readonly Entry[]) {
   }
 }
 
-export async function listTrash(args: ListArgs, ctx: ToolContext, initCommand: string) {
+/** The commands that a list tells of: what makes a layout, and what empties the trashes of a layout file's desk. */
+export type ListCommands = { init: string; empty: (layoutFile: string) => string }
+
+export async function listTrash(args: ListArgs, ctx: ToolContext, { init, empty }: ListCommands) {
   const { project, min_days, sort = "recent", limit, cursor } = args
   const noProject = args.no_project === true
   if (project !== undefined && noProject) {
@@ -216,7 +221,7 @@ export async function listTrash(args: ListArgs, ctx: ToolContext, initCommand: s
   }
   const query = { read: "trash", method: "list", project, no_project: noProject, min_days, sort }
   const pageOf = pageRequest(query, { limit, cursor })
-  const desk = await openDesk(ctx, initCommand)
+  const desk = await openDesk(ctx, init)
   const { homes, areas } = await trashHomes(desk, { project, noProject }, ctx.signal)
   const { entries, unread, stopped } = await readHomes(homes, Date.now(), ctx.signal)
   const matched = entries.filter(({ days }) => min_days === undefined || days >= min_days)
@@ -230,5 +235,6 @@ export async function listTrash(args: ListArgs, ctx: ToolContext, initCommand: s
     ...(page.cursor !== undefined && { cursor: page.cursor }),
     ...unreadOf({ found: [], empty: [], unread, unreadTotal: unread.length, stopped }, unlisted),
     ...(project === undefined && !noProject && { left_out: leftOut(desk, areas) }),
+    ...(matched.length > 0 && { to_free_space: toFreeSpace(empty(desk.layout.file)) }),
   }
 }

@@ -12,6 +12,7 @@ import { lookAll, MAX_ITEMS, type Looked } from "../writes/look"
 import { asMessage, itemList, itemsPin, requireApproved, requireReadable, sizeValue } from "../writes/prompt"
 import { movablesAt, type Movable } from "../writes/reach"
 import { runItems } from "../writes/run"
+import { toFreeSpace, toFreeSpaceField } from "./free-space"
 
 const DESCRIPTION = [
   "Let go of drafts, inbox items and stray entries: each is moved into the trash of where it lies, and a restore brings it back there.",
@@ -47,6 +48,7 @@ const outputSchema = z.object({
     })
     .describe("The sums over what was discarded."),
   errors: z.record(z.string(), z.string()).optional().describe("What was not discarded and why, by path."),
+  to_free_space: toFreeSpaceField,
 })
 
 type Discarding = Movable & Looked
@@ -72,9 +74,10 @@ function describeDiscard(items: readonly Discarding[]): CallDescription {
 
 /**
  * The tool that moves items into the trash. `initCommand` is the command that
- * makes a layout, as a person types it, which a refusal for the layout names.
+ * makes a layout, as a person types it, which a refusal for the layout names,
+ * and `emptyCommand` that which empties the trashes of a layout file's desk.
  */
-export function trashAddTool(initCommand: string): ToolSpec {
+export function trashAddTool(initCommand: string, emptyCommand: (layoutFile: string) => string): ToolSpec {
   async function reached(paths: readonly string[], ctx: ToolContext) {
     const desk = await openDesk(ctx, initCommand)
     const items = await movablesAt(desk, paths, ctx.signal)
@@ -144,6 +147,7 @@ export function trashAddTool(initCommand: string): ToolSpec {
         discarded: done,
         totals: { items: done.length, files: sumOf(done, "files"), bytes: sumOf(done, "bytes") },
         ...(errors && { errors }),
+        to_free_space: toFreeSpace(emptyCommand(desk.layout.file)),
       }
     },
   })

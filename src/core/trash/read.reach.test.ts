@@ -21,7 +21,9 @@ async function desk({ secrets }: { secrets: boolean }) {
   return made
 }
 
-const told = (result: Record<string, any>) => JSON.stringify({ ...result, root: undefined, entries: result.entries })
+/** An answer as text, without what differs between two desks of the tests: their root and their layout file. */
+const told = (result: Record<string, any>, file: string) =>
+  JSON.stringify({ ...result, root: undefined }).replaceAll(file, "<layout file>")
 
 describe("desk_trash_read and a project that may not be seen", () => {
   test.each([{}, { sort: "name" }, { limit: 1 }, { min_days: 2 }, { no_project: true }, { project: "Acme" }])(
@@ -29,8 +31,8 @@ describe("desk_trash_read and a project that may not be seen", () => {
     async (args) => {
       const bare = await desk({ secrets: false })
       const full = await desk({ secrets: true })
-      const answer = told(await list(bare.file, args))
-      expect(told(await list(full.file, args))).toBe(answer)
+      const answer = told(await list(bare.file, args), bare.file)
+      expect(told(await list(full.file, args), full.file)).toBe(answer)
       expect(answer).not.toContain(HIDDEN)
     },
   )
@@ -73,7 +75,7 @@ describe("desk_trash_read and a project that may not be seen", () => {
     try {
       const result = await list(file)
       expect(result).toMatchObject({ entries: [], unread: [`${ACME}/.trash`], unread_total: 1 })
-      expect(told(result)).not.toContain("pitch")
+      expect(told(result, file)).not.toContain("pitch")
     } finally {
       listed.mockRestore()
     }

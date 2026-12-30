@@ -17,9 +17,10 @@ const DESCRIPTION = [
 
 /**
  * The tool that reads the trash. `initCommand` is the command that makes a
- * layout, as a person types it, which a refusal for the layout names.
+ * layout, as a person types it, which a refusal for the layout names, and
+ * `emptyCommand` that which empties the trashes of a layout file's desk.
  */
-export function trashReadTool(initCommand: string): ToolSpec {
+export function trashReadTool(initCommand: string, emptyCommand: (layoutFile: string) => string): ToolSpec {
   return defineTool({
     id: "desk_trash_read",
     title: "Read the trash",
@@ -49,6 +50,6 @@ export function trashReadTool(initCommand: string): ToolSpec {
       ),
     }),
     output: z.object({ ...readShape, ...listShape }),
-    execute: (args, ctx) => listTrash(args, ctx, initCommand),
+    execute: (args, ctx) => listTrash(args, ctx, { init: initCommand, empty: emptyCommand }),
   })
 }
