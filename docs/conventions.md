@@ -139,7 +139,10 @@ Every tool belongs to one class, and the class sets its MCP annotations.
   Claude Code ask even under an allow rule.
 - **A native plugin asks the harness's own permission before every non-read
   call**, since the tools a native plugin adds pass through no harness
-  approval of their own.
+  approval of their own. OpenCode V2 can be set to answer its prompts by itself.
+  The request of an administrative tool therefore says `required` in its
+  metadata, which leaves the answer to the person; an `allow` rule still lets the
+  call run.
 - **It asks for everything the call writes to.** A write tool's `targets`
   resolver names what the call writes to, as the permission rules name it
   (a path, an account, a record). Anything it cannot tell, every tool
@@ -1134,7 +1137,8 @@ and every entry point checks them the same way.
   anything else. A saved answer to a move would say where files go and nothing
   of which files they are. So the moves give `*`, which a native plugin never
   stores, and they are administrative, the class that Claude Code asks about
-  even under an allow rule. For the same reason `claude -p`, where nobody can
+  even under an allow rule, and OpenCode V2 where it answers the other prompts by
+  itself. For the same reason `claude -p`, where nobody can
   answer, denies them, a grant or not. Another MCP client is told no target and
   may store an answer for the whole tool, which no tool can keep it from.
 - **What a person has to know stands in the arguments.** An MCP client draws its

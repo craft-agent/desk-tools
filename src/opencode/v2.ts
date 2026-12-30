@@ -54,7 +54,10 @@ function v2Tool(
           action: spec.id,
           resources,
           save: savedResources(spec, resources),
-          metadata: permissionMetadata(spec, input, resources, description, t),
+          metadata: {
+            ...permissionMetadata(spec, input, resources, description, t),
+            ...(isAskedByHand(spec) ? { required: true } : {}),
+          },
           sessionID,
         })
       }
@@ -67,6 +70,14 @@ function v2Tool(
       return { content: JSON.stringify(result), output: result }
     },
   }
+}
+
+/**
+ * Whether the host leaves the question to the person where it is set to answer
+ * the others by itself, as its terminal UI and `opencode run --auto` can be.
+ */
+function isAskedByHand(spec: Pick<ToolSpec, "class">): boolean {
+  return spec.class === "administrative"
 }
 
 /**

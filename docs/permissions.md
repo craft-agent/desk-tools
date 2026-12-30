@@ -21,7 +21,9 @@ Where a write is asked about, and where it is not:
 
 - **OpenCode** grants any action no rule names, so a write runs unasked unless
   a rule asks for it: add the `desk_*` rule shown under
-  [OpenCode](install.md#opencode).
+  [OpenCode](install.md#opencode). OpenCode V2 can be set to answer its prompts
+  by itself, with `session.permissions` as `autoaccept` in `cli.json`. It still
+  asks you about an administrative tool, such as one that moves files.
 - **Claude Code** asks before every call of an administrative tool, whatever a
   permission mode or an allow rule says, and offers no answer that lasts. The
   [conventions](conventions.md#write-classes) list the classes.
@@ -106,7 +108,8 @@ What lets a write reach the package when no one can answer:
 
 - **OpenCode** `opencode run` rejects every question unless an allow rule
   names the tool (`"permission": { "desk_draft_ensure": "allow" }`) or the
-  run starts with `--auto`.
+  run starts with `--auto`, which V2 does not take as an answer for an
+  administrative tool.
 - **Claude Code** `claude -p` needs the tool in `--allowedTools`, as
   `mcp__plugin_desk-tools_desk-tools__desk_draft_ensure`. It denies an
   administrative tool even then, since nobody can answer its prompt, so a grant
