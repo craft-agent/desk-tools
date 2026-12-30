@@ -1,6 +1,6 @@
 # desk-tools
 
-Desk tools for coding agents: drafts, an inbox, a restorable trash, projects and people.
+Desk tools for coding agents: drafts, an inbox, projects and a restorable trash.
 
 It runs in OpenCode, Claude Code, Codex, Grok Build, Antigravity, Hermes Agent
 and any other MCP host, and needs [Node.js](https://nodejs.org/) 24 or later.
@@ -46,10 +46,23 @@ hermes plugins enable desk-tools
 [`docs/install.md`](docs/install.md) covers OpenCode V1, any other MCP host,
 and what each harness needs to know after installing.
 
+The tools do nothing until a layout file says where your desk is. This command
+asks a few questions and [makes one](docs/layout.md#making-one):
+
+```sh
+npx -y -p @craftsamo/desk-tools desk-tools-cli init
+```
+
 ## Tools and skills
 
-Each toolset comes with a skill that tells an agent how to use its tools.
+A desk is one folder tree on a person's machine that several agents share. One
+layout file describes it for every harness. Each toolset comes with a skill that
+tells an agent how to use its tools.
 
+- **Work** (`work`, on by default): shows how the desk is laid out, lists the
+  drafts and the inbox and looks inside them, and opens the folder of a job
+  together with the instructions that hold there. A second skill teaches how to
+  write those.
 - **Filing** (`filing`, on by default): moves what is worth keeping out of
   drafts into a project's kept folders, and what came into the inbox to the
   draft of its job or into a project. A second skill goes through all that has
@@ -60,17 +73,9 @@ Each toolset comes with a skill that tells an agent how to use its tools.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 
-The desk tools and skills are being built, and none is released yet. A desk is
-one folder tree on a person's machine that several agents share, described by a
-layout file that every harness reads:
-
-| Toolset    | What it will do                                                                                                                                     | On by default |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `work`     | show how the desk is laid out; list the drafts and look inside one; open the folder of a job, with the instructions that hold there; list the inbox | yes           |
-| `filing`   | move what is kept from a draft into its project, and an incoming file into the draft or the project it belongs to                                   | yes           |
-| `trash`    | discard drafts and incoming files into a trash on the desk, list what lies there and bring it back                                                  | yes           |
-| `projects` | keep a record of each project: the names it goes by, its folder and its repositories                                                                | no            |
-| `people`   | keep a record of the people a person works with, and on which projects                                                                              | no            |
+Two more are planned, both off by default: a record of each project with the
+names it goes by and its repositories, and one of the people a person works
+with.
 
 Every write goes through your harness's approval and names each item it moves;
 [`docs/permissions.md`](docs/permissions.md) says where a harness needs a rule

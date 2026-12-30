@@ -1,7 +1,7 @@
 {
   "name": "desk-tools",
   "version": "0.0.0",
-  "description": "Desk tools for coding agents: drafts, an inbox, a restorable trash, projects and people.",
+  "description": "Desk tools for coding agents: drafts, an inbox, projects and a restorable trash.",
   "author": {
     "name": "craftsamo",
     "url": "https://github.com/craft-agent"
