@@ -24,6 +24,15 @@ export type Movable = ItemPlace & { home: TrashHome; from: string; way: Way }
 
 type Found = Omit<Movable, "way">
 
+/** What a call takes out of the inbox; `holder` is the item's folder that it lay in, absent for an item itself. */
+export type FromInbox = Movable & { holder?: { path: string; at: string } }
+
+/** A path into the inbox as far as its spelling tells: an item, or something below one. */
+export type InboxNames = { home: TrashHome; parts: string[] }
+
+/** How many names of a path lead to an item of the inbox at most: the inbox, a source's folder and the item. */
+const ITEM_PARTS = 3
+
 /** What a path names as far as its spelling, the layout and the caller's settings tell; `names` lead from the home. */
 export type Named = (
   { kind: "draft" | "stray"; home: TrashHome; names: string[] } | { kind: "inbox"; home: TrashHome }
@@ -123,11 +132,18 @@ async function requireItem(at: string, name: string, path: string): Promise<void
   if (isSystemFile(name, stats.isFile())) throw unknownItem(path)
 }
 
-/** An item of the inbox, whose way `inboxItemAt` judges. */
-async function inboxFound(desk: Desk, home: TrashHome, path: string, reach: Reach): Promise<Found> {
+/** A folder on the way to an item: one of its own, which a link or a file is not. */
+async function requireFolderOnWay(at: string, path: string, reach: Reach): Promise<void> {
+  const stats = await statsOnWay(at, path)
+  if (stats.isSymbolicLink()) throw outOfReach(path, reach)
+  if (!stats.isDirectory()) throw unknownItem(path)
+}
+
+/** An item of the inbox, whose way `inboxItemAt` judges; `path` is what the call gave, which can lead below it. */
+async function inboxFound(desk: Desk, home: TrashHome, path: string, reach: Reach, itemPath = path): Promise<Found> {
   let item
   try {
-    item = await inboxItemAt(desk, path)
+    item = await inboxItemAt(desk, itemPath)
   } catch (error) {
     throw isToolError(error) && error.details?.reason === "out_of_reach" ? outOfReach(path, reach) : error
   }
@@ -157,9 +173,7 @@ async function foundAt(desk: Desk, named: Named, path: string, reach: Reach): Pr
     at = join(at, name)
     held.push(name)
     if (isLast) continue
-    const stats = await statsOnWay(at, path)
-    if (stats.isSymbolicLink()) throw outOfReach(path, reach)
-    if (!stats.isDirectory()) throw unknownItem(path)
+    await requireFolderOnWay(at, path, reach)
     if (index >= DRAFT_REPOSITORIES && (await isTracked(at))) throw outOfReach(path, reach)
   }
   const name = held.at(-1)!
@@ -174,6 +188,49 @@ export async function movableAt(desk: Desk, named: Named, path: string, reach: R
   const way = await wayTo(desk.layout.root, item.at, path)
   requireProject(way, item.home.at, named.project, path)
   return { ...item, way }
+}
+
+/** What a path names in the inbox, which may lie below an item, told without a look at anything that lies there. */
+export async function inboxNamesAt(desk: Desk, path: string, reach: Reach, signal?: AbortSignal): Promise<InboxNames> {
+  const { parts, project } = await readItemPath(desk, path, signal)
+  const named = project === undefined ? inboxNamed(desk, parts.slice(0, ITEM_PARTS)) : undefined
+  if (named === undefined || !reach.takes(named)) throw outOfReach(path, reach)
+  return { home: named.home, parts }
+}
+
+/**
+ * The item of the inbox at a path, or what lies in one, gone to name by name:
+ * the item's folder and every folder below it on the way is one of its own and
+ * no repository. A sender chooses the names there, so only git's own form
+ * makes one.
+ */
+export async function inboxMovableAt(
+  desk: Desk,
+  { home, parts }: InboxNames,
+  path: string,
+  reach: Reach,
+): Promise<FromInbox> {
+  const item = await inboxFound(desk, home, path, reach, parts.slice(0, ITEM_PARTS).join("/"))
+  let { at, name } = item
+  const below: string[] = []
+  for (const given of parts.slice(ITEM_PARTS)) {
+    await requireFolderOnWay(at, path, reach)
+    if (await isRepository(at)) throw outOfReach(path, reach)
+    name = await heldName(at, given)
+    at = join(at, name)
+    below.push(name)
+  }
+  if (below.length > 0) await requireItem(at, name, path)
+  const way = await wayTo(desk.layout.root, at, path)
+  return {
+    ...item,
+    path: posix.join(item.path, ...below),
+    at,
+    name,
+    from: posix.join(item.from, ...below),
+    way,
+    ...(below.length > 0 && { holder: { path: item.path, at: item.at } }),
+  }
 }
 
 /**

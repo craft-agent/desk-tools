@@ -83,14 +83,19 @@ function shown(text: string): string {
   })
 }
 
+/** Stands between an item and where it goes, so no name of the list may hold it as it is. */
+const ARROW = "→"
+
+const listed = (name: string) => shown(name).replaceAll(ARROW, "<U+2192>")
+
 /** The items by the folder each lies in, in the order of the first of each, with its size. */
 export function itemList(items: readonly ListedItem[]): string {
   const folders = new Map<string, string[]>()
   for (const { path, kind, bytes, to, wider, replaces, instructions, links, newFolder } of items) {
     const folder = posix.dirname(path)
     const slash = kind === "folder" ? "/" : ""
-    const name = `${shown(posix.basename(path))}${slash}`
-    const way = to === undefined ? "" : ` → ${shown(to)}${slash}`
+    const name = `${listed(posix.basename(path))}${slash}`
+    const way = to === undefined ? "" : ` ${ARROW} ${listed(to)}${slash}`
     const marks = [
       wider && "wider audience",
       replaces && "replace",
@@ -103,7 +108,7 @@ export function itemList(items: readonly ListedItem[]): string {
     const line = `  ${name}${way}  ${kind === "link" ? "link" : sizeText(bytes)}${marks && `  (${marks})`}`
     folders.set(folder, [...(folders.get(folder) ?? []), line])
   }
-  return [...folders].flatMap(([folder, lines]) => [`${shown(folder)}/`, ...lines]).join("\n")
+  return [...folders].flatMap(([folder, lines]) => [`${listed(folder)}/`, ...lines]).join("\n")
 }
 
 /** What the pin holds of what lies at a place, which tells a file from one that was written or put there since. */

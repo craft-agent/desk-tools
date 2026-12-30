@@ -846,6 +846,12 @@ and every entry point checks them the same way.
   passes over them, and emptying a trash deletes them without a word. So is a new
   name that does not read as what it is, with a space around it, a control
   character or more than 255 bytes.
+- **A move out of the inbox takes whole items, or what lies in one**, and goes
+  below one draft or below the kept folders of one project. It opens no draft: a
+  job gets its folder together with the guides that hold there. An item's folder
+  in which nothing is left goes, with the folders in it that the call has
+  emptied; one that was empty before keeps it there. A source's folder stays when its last item has left, since whatever
+  saves there expects it.
 - **An item is named by its path from the desk's root**, with `/` between the
   names, as every result gives it, so what one call returned the next one
   takes. A result gives the root once, for a caller that opens a file with
@@ -1140,17 +1146,20 @@ and every entry point checks them the same way.
 - **A native plugin's prompt adds what the call found.** The headline names the
   one item, or says that there are several, and the first fact then says how
   many: a value in a headline is quoted, and a number in quotes reads as a name.
-  The further facts say, in this order, the old and the new audience where the
-  new one is wider, how many files are replaced, how many items hold files that
-  harnesses take for instructions, how many links will no longer lead where they
-  did, how many folders are made, the size and the number of files. The text
-  lists every item with its size, grouped by the folder it comes from, or in a
-  restore by the one it goes back to. A promotion gives beside each the place it
-  goes to, from its project. The list marks which items reach a wider audience,
-  replace a file, hold such files or such links, or lie in a new folder: a fact
-  is cut where it grows long, and the list is not. A line break in a name
-  is shown there as `<U+000A>`: the text of a prompt keeps its line breaks, so a
-  name could otherwise draw a line of its own. The form that `confirm:
+  The further facts say, in this order, the place in full where the headline
+  would cut it, the old and the new audience where the new one is wider, how
+  many files are replaced, how many items hold files that harnesses take for
+  instructions, how many links will no longer lead where they did, how many
+  folders are made, the size and the number of files. The text lists every item
+  with its size, grouped by the folder it comes from, or in a restore by the one
+  it goes back to. A promotion and a move out of the inbox give beside each the
+  place it goes to, from its project or its draft. The list marks which items
+  reach a wider audience, replace a file, hold such files or such links, or lie
+  in a new folder: a fact is cut where it grows long, and the list is not. A
+  line break in a name is shown there as `<U+000A>`: the text of a prompt keeps
+  its line breaks, so a name could otherwise draw a line of its own. An arrow in
+  one is shown as `<U+2192>`, since the list has its own between an item and its
+  place. The form that `confirm:
 "elicitation"` adds for an MCP client says the same.
 - **Nobody is asked about a list they cannot read whole.** A call whose list is
   longer than the text of a prompt is refused, so that the caller splits it.
@@ -1190,27 +1199,27 @@ and every entry point checks them the same way.
   nothing else tells whether a volume makes them. A refusal names nothing that
   the caller may not see. Its `details.reason` says why, for a caller to act on:
 
-  | `details.reason`       | Code               | Means                                                                                             |
-  | ---------------------- | ------------------ | ------------------------------------------------------------------------------------------------- |
-  | `unknown_project`      | `not_found`        | no project of that name is there, or the caller may not see it                                    |
-  | `unknown_source`       | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`                    |
-  | `out_of_reach`         | `forbidden`        | a path that no tool reaches                                                                       |
-  | `unknown_item`         | `not_found`        | nothing lies at a path that the caller may look at                                                |
-  | `not_restorable`       | `invalid_argument` | an entry that no restore takes: a leftover, an empty one, or one whose record leads nowhere       |
-  | `other_place`          | `invalid_argument` | an item of a trash lay elsewhere than the call says, at the path in `details.to`                  |
-  | `unreadable`           | `forbidden`        | something that the system does not let the tools look at, in an item in `details.unread`          |
-  | `not_writable`         | `forbidden`        | a folder that the call would change may not be written                                            |
-  | `wider_audience`       | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it           |
-  | `taken`                | `invalid_argument` | the name at a destination, or of a draft to open, is taken by something else                      |
-  | `instruction_files`    | `invalid_argument` | an item holds files harnesses take for instructions, in `details.files`, and does not say so      |
-  | `overlap`              | `invalid_argument` | two items touch each other, or an item and its destination do                                     |
-  | `several_destinations` | `invalid_argument` | the items of a promotion go into more than one project, all in `details.destinations`             |
-  | `other_volume`         | `invalid_argument` | the item, its destination and its trash do not lie on one volume, or it holds a folder of another |
-  | `no_hard_links`        | `invalid_argument` | the volume makes no hard link to the file, which a move without overwriting needs                 |
-  | `linked_worktree`      | `invalid_argument` | git has tied the item to its place, as `details.git_ties` says                                    |
-  | `too_many`             | `invalid_argument` | the list of items is longer than a person can read in the prompt                                  |
-  | `too_large`            | `invalid_argument` | the items hold more entries than a write looks through                                            |
-  | `ambiguous`            | `invalid_argument` | several projects have the name, listed in `details.projects`                                      |
+  | `details.reason`       | Code               | Means                                                                                                                  |
+  | ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+  | `unknown_project`      | `not_found`        | no project of that name is there, or the caller may not see it                                                         |
+  | `unknown_source`       | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`                                         |
+  | `out_of_reach`         | `forbidden`        | a path that no tool reaches                                                                                            |
+  | `unknown_item`         | `not_found`        | nothing lies at a path that the caller may look at                                                                     |
+  | `not_restorable`       | `invalid_argument` | an entry that no restore takes: a leftover, an empty one, or one whose record leads nowhere                            |
+  | `other_place`          | `invalid_argument` | an item of a trash lay elsewhere than the call says, at the path in `details.to`                                       |
+  | `unreadable`           | `forbidden`        | something that the system does not let the tools look at, in an item in `details.unread`                               |
+  | `not_writable`         | `forbidden`        | a folder that the call would change may not be written                                                                 |
+  | `wider_audience`       | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it                                |
+  | `taken`                | `invalid_argument` | the name at a destination, or of a draft to open, is taken by something else                                           |
+  | `instruction_files`    | `invalid_argument` | an item holds files harnesses take for instructions, in `details.files`, and does not say so                           |
+  | `overlap`              | `invalid_argument` | two items touch each other, or an item and its destination do                                                          |
+  | `several_destinations` | `invalid_argument` | the items of one call go into several projects, or out of the inbox into several drafts, all in `details.destinations` |
+  | `other_volume`         | `invalid_argument` | the item, its destination and its trash do not lie on one volume, or it holds a folder of another                      |
+  | `no_hard_links`        | `invalid_argument` | the volume makes no hard link to the file, which a move without overwriting needs                                      |
+  | `linked_worktree`      | `invalid_argument` | git has tied the item to its place, as `details.git_ties` says                                                         |
+  | `too_many`             | `invalid_argument` | the list of items is longer than a person can read in the prompt                                                       |
+  | `too_large`            | `invalid_argument` | the items hold more entries than a write looks through                                                                 |
+  | `ambiguous`            | `invalid_argument` | several projects have the name, listed in `details.projects`                                                           |
 
 - **A grant can say what a move may do.** One that names targets never covers a
   call whose target is `*`, and one for any target would allow everything. So
@@ -1293,7 +1302,8 @@ and every entry point checks them the same way.
   `AGENTS.md`, `CLAUDE.md`, `.cursorrules` and `SKILL.md`, the folders in which
   harnesses keep their settings, such as `.claude` and `.opencode`, and a
   `.git`, whose hooks are programs that git runs. A name is compared as the volumes
-  do that fold case, on which `AGENTſ.md` opens as `AGENTS.md`.
+  do that fold case or pass over what nobody sees: `AGENTſ.md` opens as
+  `AGENTS.md` on APFS, and so does one with a joiner in it on HFS+.
 - **A guide may be a link**, since people keep theirs in a repository. What
   counts is the file it leads to in the end, and its text is read from the very
   file that was judged, by its device and its number. It lies outside the desk

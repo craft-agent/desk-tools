@@ -10,6 +10,7 @@ provides_tools:
   - desk_grant_create
   - desk_grant_read
   - desk_grant_revoke
+  - desk_inbox_move
   - desk_inbox_read
   - desk_layout_read
   - desk_trash_add

@@ -127,6 +127,9 @@ The names at the root differ from each other, and so do those in a project,
 also where a file system would take two for one: `Docs` and `docs`, or two ways
 to write the same accent.
 
+The first move from or to a project, the inbox or the drafts at the root makes
+the trash of that place, also where nothing is discarded: calls take turns there.
+
 The tools know a folder by its present name alone. When you give the drafts, the
 inbox or the trash another name here, rename the folders that are there along
 with it, or nothing finds what lies in them any more.

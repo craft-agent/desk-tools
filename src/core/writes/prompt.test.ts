@@ -42,6 +42,14 @@ describe("itemList", () => {
       ["drafts/a<U+000A>b/", "  c<U+000D><U+2028><U+202E><U+200B>.txt  1 B", "  d<U+0007>  1 B"].join("\n"),
     )
   })
+
+  test("draws the arrow between an item and its place alone, whatever a name holds", () => {
+    const path = "inbox/a → b/a.csv → docs/a.csv  3 B"
+    // A line's own path ends at the last "/", so the name here is what follows it.
+    expect(itemList([{ path, to: "in/x → y", kind: "file", bytes: 1 }])).toBe(
+      ["inbox/a <U+2192> b/a.csv <U+2192> docs/", "  a.csv  3 B → in/x <U+2192> y  1 B"].join("\n"),
+    )
+  })
 })
 
 const description = (body: string): CallDescription => ({
