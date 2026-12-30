@@ -91,8 +91,9 @@ Nothing has moved then.
 
 Letting go frees nothing, and nothing leaves the trash because of its age. Only
 the person empties it, in a terminal of their own, with the command that
-`to_free_space` gives in the list and after a discard. It shows what goes and
-asks. Before they do, tell them how much lies there, which `totals` of the list
-says, and name what they could still want of it, such as an older version of a
-file. Neither run the command nor answer its question for them: it deletes for
-good.
+`to_free_space` gives in the list and after a discard. It goes through the whole
+desk, not through this discard alone, shows what goes and asks. With
+`--project <name>` it keeps to one project, and with `--check` it only shows.
+Before they do, tell them how much lies there, which `totals` of the list says,
+and name what they could still want of it, such as an older version of a file.
+Neither run the command nor answer its question for them: it deletes for good.
