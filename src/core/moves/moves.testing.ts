@@ -128,7 +128,8 @@ export async function unrecorded(root: string): Promise<string[]> {
   return found
 }
 
-let base: string | undefined
+/** A promise, so that desks made at once share one folder: each would make its own, and only the last be removed. */
+let base: Promise<string> | undefined
 let made = 0
 
 /** A table removes each desk as it is done with: thousands of them take much longer to remove at once. */
@@ -137,14 +138,14 @@ export async function removeDesk({ root }: { root: string }): Promise<void> {
 }
 
 export async function removeDesks(): Promise<void> {
-  if (base) await rm(base, { recursive: true, force: true })
+  if (base) await rm(await base, { recursive: true, force: true })
   base = undefined
 }
 
 /** A desk of two projects, each with a place for items, and a folder that links lead to. */
 export async function makeDesk(): Promise<string> {
-  base ??= await realpath(await mkdtemp(join(tmpdir(), "moves-")))
-  const root = join(base, String((made += 1)))
+  base ??= mkdtemp(join(tmpdir(), "moves-")).then((path) => realpath(path))
+  const root = join(await base, String((made += 1)))
   for (const folder of [`${PLACE}/drafts`, `${OTHER_PLACE}/docs`, "shelf", "elsewhere"]) {
     await mkdir(join(root, folder), { recursive: true })
   }
