@@ -1,0 +1,169 @@
+import type { BigIntStats } from "node:fs"
+import { lstat } from "node:fs/promises"
+import { join, posix } from "node:path"
+import { isToolError, ToolError } from "../errors"
+import { hasSystemCode } from "../grant/store"
+import { inboxItemAt } from "../inbox/places"
+import { isRepository, pointsToRepository } from "../items/git-ties"
+import { heldName, isLayoutFolder, noPermission, readItemPath, type ItemPlace } from "../items/places"
+import { isSystemFile } from "../items/walk"
+import type { Desk, Project } from "../layout/desk"
+import { isDenied, isGone } from "../layout/folders"
+import { isGitEntry, isKnownInProject } from "../layout/known"
+import { nameKey } from "../layout/names"
+import { inboxHome, projectHome, rootHome, type TrashHome } from "../trash/places"
+import { judgeAll } from "./refusals"
+import { requireProject, wayTo, type Way } from "./way"
+
+/**
+ * An item that a call moves, the place whose trash it belongs to, and `from`,
+ * where it lies from there. `way` leads to it from the desk's root.
+ */
+export type Movable = ItemPlace & { home: TrashHome; from: string; way: Way }
+
+type Found = Omit<Movable, "way">
+
+/** What a path names as far as its spelling, the layout and the caller's settings tell; `names` lead from the home. */
+export type Named = (
+  { kind: "draft" | "stray"; home: TrashHome; names: string[] } | { kind: "inbox"; home: TrashHome }
+) & {
+  /** The `folderId` of the project whose folder is the home. */
+  project?: string
+}
+
+/** The first folders on a way into a draft, which may be repositories: the drafts folder and the draft's own. */
+const DRAFT_REPOSITORIES = 2
+
+function outOfReach(path: string): ToolError {
+  const message = `"${path}" is out of reach. Give the path of a draft, of something in one, of an inbox item, or of an entry that the layout does not know in a project's folder.`
+  return new ToolError("forbidden", message, { details: { reason: "out_of_reach" } })
+}
+
+function unknownItem(path: string): ToolError {
+  return new ToolError("not_found", `There is no item "${path}".`, { details: { reason: "unknown_item" } })
+}
+
+/** A repository's own folder of history, which moves with the folder that holds it. */
+const isHistory = (name: string) => nameKey(name) === ".git"
+
+/** A draft, or something in one, by the names from its home; `undefined` for any other path. */
+function draftNamed(desk: Desk, home: TrashHome, names: string[]): Named | undefined {
+  const [first = "", ...below] = names
+  if (!isLayoutFolder(desk, "drafts", first) || below.length === 0 || below.some(isHistory)) return undefined
+  return { kind: "draft", home, names: [desk.layout.folders.drafts, ...below] }
+}
+
+/** An entry of a project's own folder that its form does not know; a project of a free form has none. */
+function strayNamed(desk: Desk, project: Project, names: string[]): Named | undefined {
+  const [name, ...below] = names
+  if (name === undefined || below.length > 0 || project.form.free) return undefined
+  if (isKnownInProject(desk, project.form, name) || isGitEntry(name)) return undefined
+  return { kind: "stray", home: projectHome(desk, project), names: [name] }
+}
+
+export function inboxNamed(desk: Desk, parts: string[]): Named | undefined {
+  const [first = "", second = ""] = parts
+  if (!desk.sight.inbox || !isLayoutFolder(desk, "inbox", first) || parts.length < 2 || parts.length > 3) {
+    return undefined
+  }
+  if (parts.length === 2 && isHistory(second)) return undefined
+  // Where the volume tells the two apart, a source can have a name that means the trash's: no restore
+  // could put anything back into it, so nothing is taken from it either.
+  if (isLayoutFolder(desk, "trash", second)) return undefined
+  return { kind: "inbox", home: inboxHome(desk) }
+}
+
+/** What a path names, told without a look at anything that lies there. */
+async function namedAt(desk: Desk, path: string, signal?: AbortSignal): Promise<Named> {
+  const { parts, project } = await readItemPath(desk, path, signal)
+  let named: Named | undefined
+  if (project !== undefined) {
+    const below = parts.slice(2)
+    const inProject = draftNamed(desk, projectHome(desk, project), below) ?? strayNamed(desk, project, below)
+    named = inProject && { ...inProject, project: project.id }
+  } else {
+    const draft = desk.sight.drafts ? draftNamed(desk, rootHome(desk), parts) : undefined
+    named = draft ?? inboxNamed(desk, parts)
+  }
+  if (named === undefined) throw outOfReach(path)
+  return named
+}
+
+/** What lies on a way, a link not followed. */
+async function statsOnWay(at: string, path: string): Promise<BigIntStats> {
+  try {
+    return await lstat(at, { bigint: true })
+  } catch (error) {
+    if (isGone(error) || hasSystemCode(error, "ENAMETOOLONG")) throw unknownItem(path)
+    if (isDenied(error)) throw noPermission(path)
+    throw error
+  }
+}
+
+/** The end of a way, which may be a link or a repository; a file that the system keeps is nobody's item. */
+async function requireItem(at: string, name: string, path: string): Promise<void> {
+  const stats = await statsOnWay(at, path)
+  if (isSystemFile(name, stats.isFile())) throw unknownItem(path)
+}
+
+/** An item of the inbox, whose way `inboxItemAt` judges. */
+async function inboxFound(desk: Desk, home: TrashHome, path: string): Promise<Found> {
+  let item
+  try {
+    item = await inboxItemAt(desk, path)
+  } catch (error) {
+    throw isToolError(error) && error.details?.reason === "out_of_reach" ? outOfReach(path) : error
+  }
+  await requireItem(item.at, item.name, path)
+  const from = item.source === null ? item.name : `${item.source}/${item.name}`
+  return { path: item.path, at: item.at, name: item.name, home, from }
+}
+
+/** Whether git keeps track of what lies in a folder of a draft, where its `.git` is a file as well. */
+async function isTracked(at: string): Promise<boolean> {
+  return (await isRepository(at)) || (await pointsToRepository(at))
+}
+
+/**
+ * The item at a named path, gone to name by name from its home: every folder on
+ * the way is one of its own, and none inside a draft is a repository.
+ */
+async function foundAt(desk: Desk, named: Named, path: string): Promise<Found> {
+  if (named.kind === "inbox") return inboxFound(desk, named.home, path)
+  const { kind, home, names } = named
+  const held: string[] = []
+  let at = home.at
+  for (const [index, given] of names.entries()) {
+    const isLast = index === names.length - 1
+    // The drafts folder is called as the layout spells it, as a list gives it.
+    const name = kind === "draft" && index === 0 ? given : await heldName(at, given)
+    at = join(at, name)
+    held.push(name)
+    if (isLast) continue
+    const stats = await statsOnWay(at, path)
+    if (stats.isSymbolicLink()) throw outOfReach(path)
+    if (!stats.isDirectory()) throw unknownItem(path)
+    if (index >= DRAFT_REPOSITORIES && (await isTracked(at))) throw outOfReach(path)
+  }
+  const name = held.at(-1)!
+  await requireItem(at, name, path)
+  const from = held.join("/")
+  return { path: posix.join(home.path, from), at, name, home, from }
+}
+
+async function movableAt(desk: Desk, named: Named, path: string): Promise<Movable> {
+  const item = await foundAt(desk, named, path)
+  const way = await wayTo(desk.layout.root, item.at, path)
+  requireProject(way, item.home.at, named.project, path)
+  return { ...item, way }
+}
+
+/**
+ * The items that the paths of a call name, or the refusal of those that are
+ * none. What the paths alone tell is judged for all of them first, so that
+ * nothing on the disk is looked at while one of them is out of reach.
+ */
+export async function movablesAt(desk: Desk, paths: readonly string[], signal?: AbortSignal): Promise<Movable[]> {
+  const named = await judgeAll(paths, paths, (path) => namedAt(desk, path, signal))
+  return judgeAll(named, paths, (item, path) => movableAt(desk, item, path))
+}
