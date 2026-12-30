@@ -57,6 +57,9 @@ const entrySchema = z.object({
 
 type Entry = z.infer<typeof entrySchema>
 
+/** The row of a box, and where in it the item lies, which an empty box has none of. */
+type Found = { row: Entry; at?: string }
+
 export const listShape = {
   entries: z.array(entrySchema).optional().describe("list: the entries of this page."),
   totals: z
@@ -84,7 +87,7 @@ async function readBox(
   names: TrashNames,
   now: number,
   signal: AbortSignal | undefined,
-): Promise<Entry | undefined> {
+): Promise<Found | undefined> {
   const box: Box = { trash: home.trash, at: join(home.trash.at, name) }
   const record = await readRecord(realDisk, box, signal)
   // Judged by its spelling alone: nothing is looked up for what a record says.
@@ -100,7 +103,7 @@ async function readBox(
     return undefined
   }
   const { from, kind, bytes, files, discarded, reason } = record
-  return {
+  const row = {
     entry: `${home.trash.path}/${name}`,
     from: posix.join(home.path, from),
     kind,
@@ -112,6 +115,7 @@ async function readBox(
     ...(content.state === "leftover" && { leftover: true as const }),
     ...(content.state === "empty" && { empty: true as const }),
   }
+  return { row, ...(content.state !== "empty" && { at: content.at }) }
 }
 
 /** The names of a trash's boxes, and the paths of what else lies there, or `"unread"` where it cannot be listed. */
@@ -149,7 +153,7 @@ async function toldBoxes(
   return told
 }
 
-type HomeRead = { entries: Entry[]; unread: string[]; stopped: boolean; closed: Set<string> }
+type HomeRead = { entries: Found[]; unread: string[]; stopped: boolean; closed: Set<string> }
 
 /** The entries of one home's trash; `"unread"` where it cannot be listed, or where the home is another folder by now. */
 async function readHome(
@@ -190,7 +194,11 @@ async function readHome(
  * budget. Where that is spent, the trash it ends in and those after it are
  * named as unread.
  */
-async function readHomes(homes: readonly TrashHome[], now: number, signal: AbortSignal | undefined): Promise<HomeRead> {
+export async function readHomes(
+  homes: readonly TrashHome[],
+  now: number,
+  signal: AbortSignal | undefined,
+): Promise<HomeRead> {
   const budget = walkBudget(READ_LIMITS)
   const all: HomeRead = { entries: [], unread: [], stopped: false, closed: new Set() }
   for (const [at, home] of homes.entries()) {
@@ -249,7 +257,7 @@ export async function listTrash(args: ListArgs, ctx: ToolContext, { init, empty 
   const desk = await openDesk(ctx, init)
   const { homes, areas } = await trashHomes(desk, { project, noProject }, ctx.signal)
   const { entries, unread, stopped, closed } = await readHomes(homes, Date.now(), ctx.signal)
-  const matched = entries.filter(({ days }) => min_days === undefined || days >= min_days)
+  const matched = entries.map(({ row }) => row).filter(({ days }) => min_days === undefined || days >= min_days)
   const rows = matched.map((row) => ({ path: row.entry, row, time: Date.parse(row.discarded) }))
   const page = pageOf(rows, ORDERS[sort])
   const unlisted = areas.filter(({ unreadable }) => unreadable).map(({ area }) => area.name)
