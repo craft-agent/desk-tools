@@ -1,15 +1,10 @@
 import { z } from "zod"
 import { audienceSchema } from "../layout/schema"
+import { problemOf, problemSchema } from "../records/problems"
 import type { KnownProject } from "./known"
-import { PROJECT_STATUSES, RECORD_PROBLEM_KINDS, type RecordProblem } from "./record"
+import { PROJECT_STATUSES } from "./record"
 
 const RECORD_STATES = ["there", "none", "broken"] as const
-
-const problemSchema = z.object({
-  kind: z.enum(RECORD_PROBLEM_KINDS),
-  where: z.string().optional().describe("The place in the file, absent for the file as a whole."),
-  detail: z.string(),
-})
 
 /** What both methods say of a project. */
 export const projectSchema = z.object({
@@ -25,11 +20,6 @@ export const projectSchema = z.object({
 })
 
 type Shown = z.infer<typeof projectSchema>
-
-/** A problem of a record as a result and an error give it. */
-export function problemOf({ kind, where, detail }: RecordProblem) {
-  return { kind, ...(where !== "" && { where }), detail }
-}
 
 export function showProject({ path, audience, folder, record }: KnownProject): Shown {
   const shown = { path, audience, has_folder: folder !== undefined }

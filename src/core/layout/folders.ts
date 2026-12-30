@@ -144,20 +144,20 @@ async function findMarks(
 }
 
 /**
- * What is wrong where the inbox, the drafts folder at the root or the folder of
- * the records is, by its device and number, the folder of an area, of a project
- * that the file names or of another of the three: a folder can be mounted in two
+ * What is wrong where the inbox, the drafts folder at the root or a folder of
+ * records is, by its device and number, the folder of an area, of a project
+ * that the file names or of another of these: a folder can be mounted in two
  * places. One that the layout does not name, that is not there, or that is no
  * folder of its own, is compared with none.
  */
 export async function rootFolderProblems(
   root: string,
-  folders: { drafts: string; inbox: string; records?: string },
+  folders: { drafts: string; inbox: string; records?: string; people?: string },
   areas: readonly Pick<LayoutArea, "id" | "marks">[],
 ): Promise<LayoutProblem[]> {
   const taken = new Set(areas.flatMap(({ id, marks }) => [...(id === undefined ? [] : [id]), ...marks.keys()]))
   const problems: LayoutProblem[] = []
-  for (const key of ["drafts", "inbox", "records"] as const) {
+  for (const key of ["drafts", "inbox", "records", "people"] as const) {
     const name = folders[key]
     if (name === undefined || !isPlainName(name)) continue
     const id = await folderAt(join(root, name))

@@ -40,6 +40,7 @@ export const layoutFileSchema = z.strictObject({
   inbox: markedFolderSchema,
   trash: z.strictObject({ folder: z.string() }),
   records: z.strictObject({ folder: z.string() }).optional(),
+  people: z.strictObject({ folder: z.string() }).optional(),
   guide: z.string().optional(),
   form: formSchema.optional(),
   areas: z.array(areaSchema),

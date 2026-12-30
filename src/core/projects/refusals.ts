@@ -1,9 +1,8 @@
 import { ToolError } from "../errors"
+import { spokenKey } from "../records/names"
+import { problemOf, type RecordProblem } from "../records/problems"
 import { projectsNamed } from "./find"
 import type { KnownProject } from "./known"
-import { spokenKey } from "./names"
-import type { RecordProblem } from "./record"
-import { problemOf } from "./shown"
 
 export function invalid(message: string, reason?: string): ToolError {
   return new ToolError("invalid_argument", message, reason === undefined ? {} : { details: { reason } })

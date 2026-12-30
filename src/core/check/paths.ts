@@ -76,10 +76,12 @@ type Looks = ReturnType<typeof looks>
 /**
  * What the layout names that need not be there, by `nameKey`: its folders and
  * the further names of a form; of forms, only those that the result of a view
- * would give.
+ * would give. The folder of the records of people is left out, since a check
+ * answers as though the layout named none.
  */
 function layoutNames({ desk, listed }: Reach): ReadonlySet<string> {
-  const { folders, areas } = desk.layout
+  const { areas } = desk.layout
+  const { people: _, ...folders } = desk.layout.folders
   const forms = shownAreas(desk, listed).flatMap(({ area, projects }) => [
     area.form,
     ...projects.map((project) => project.form),

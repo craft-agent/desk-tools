@@ -2,7 +2,8 @@ import { afterEach, expect, test } from "bun:test"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { removeTemporaryFolders, temporaryFolder } from "../layout/load.testing"
-import { linkSchema, RECORD_PROBLEM_KINDS, readRecordFile, recordSchema } from "./record"
+import { RECORD_PROBLEM_KINDS } from "../records/problems"
+import { linkSchema, readRecordFile, recordSchema } from "./record"
 
 const PAGE = new URL("../../../docs/records.md", import.meta.url)
 

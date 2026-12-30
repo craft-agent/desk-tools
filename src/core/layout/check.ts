@@ -140,6 +140,7 @@ export function checkLayout(file: LayoutFile): CheckedLayout {
     { name: file.inbox.folder, path: ["inbox", "folder"] },
     { name: file.trash.folder, path: ["trash", "folder"] },
     ...(file.records ? [{ name: file.records.folder, path: ["records", "folder"] }] : []),
+    ...(file.people ? [{ name: file.people.folder, path: ["people", "folder"] }] : []),
     { name: guide, path: ["guide"] },
     ...file.areas.map(({ name }, at) => ({ name, path: ["areas", at, "name"], area: name })),
   ]
