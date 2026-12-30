@@ -74,6 +74,9 @@ included:
   one first. A folder is never merged into one that is there. Give its files one
   by one then.
 - **The draft itself is no item.** You choose what of it is kept.
+- **To change something that is kept**, change a copy of it in a draft, show the
+  person what is different, and bring the copy back with `"replace":true`. The
+  old version then lies in the trash.
 
 ## What came in
 
