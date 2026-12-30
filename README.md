@@ -77,12 +77,12 @@ tells an agent how to use its tools.
   with its folders and its record, and changes that record.
 - **People** (`people`, off by default): finds out who a name or a handle from
   a message means, by what is [recorded](docs/people.md) of the people a person
-  works with.
+  works with, records a person and changes that record.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 
 Still planned, all off by default: recording the repositories of a project
-through the tools, and keeping the records of people.
+through the tools, and letting a record of a person go and bringing it back.
 
 Every write goes through your harness's approval and names each item it moves;
 [`docs/permissions.md`](docs/permissions.md) says where a harness needs a rule

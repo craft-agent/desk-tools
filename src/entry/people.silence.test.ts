@@ -119,6 +119,9 @@ async function desk(withPeople: boolean) {
   })
   await putPerson(made.root, "wartsby.json", '{"version": 1, "names": "brokenwort"')
   await putPerson(made.root, "pellucid.txt", "pellucid")
+  // Leaves the version before in the trash of these records.
+  const change = { person: RECORD, add_notes: ["Writes from zanzibar."] }
+  await invoke(specs.get("desk_person_edit")!, change, { cwd: "/", options: { layout_file: made.file } })
   return made
 }
 
