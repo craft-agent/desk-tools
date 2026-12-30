@@ -1,10 +1,11 @@
 import { join, posix } from "node:path"
 import { MAX_NAME_BYTES } from "../layout/names"
-import { recordsHome, type TrashHome } from "../trash/places"
 import { spokenKey } from "../records/names"
+import { RECORD_VERSION, valueProblems } from "../records/read"
+import { recordsHome, type TrashHome } from "../trash/places"
 import { lookOnDesk, requireRecords } from "./on-desk"
 import type { ProjectPlace } from "./place"
-import { RECORD_VERSION, valueProblems, type ProjectRecord } from "./record"
+import { recordSchema, type ProjectRecord } from "./record"
 import { brokenRecordError, invalid, unholdableError } from "./refusals"
 
 const FIELD_KEYS = ["names", "summary", "status", "organization", "links"] as const
@@ -21,7 +22,7 @@ export function givenFields(args: RecordFields): RecordFields {
 
 /** Refuses what a record cannot hold, naming each argument as a broken record names its keys. */
 export function requireFields(fields: RecordFields): void {
-  const problems = valueProblems({ version: RECORD_VERSION, ...fields })
+  const problems = valueProblems({ version: RECORD_VERSION, ...fields }, recordSchema)
   if (problems.length > 0) throw unholdableError(problems)
 }
 
