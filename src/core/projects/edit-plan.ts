@@ -2,31 +2,24 @@ import { dirname, join } from "node:path"
 import { ToolError } from "../errors"
 import { deskChanged, openDesk, type Desk } from "../layout/desk"
 import type { Item } from "../moves/move"
-import { recordsHome, type TrashHome } from "../trash/places"
+import { changedFields, RECORD_INDENT } from "../records/changes"
+import { keptJson } from "../records/kept-json"
+import { addedNames } from "../records/name-changes"
 import { spokenKey } from "../records/names"
-import type { RecordProblem } from "../records/problems"
-import { MAX_RECORD_BYTES } from "../records/read"
+import { invalid, requireWithinLimit, unholdableError } from "../records/refusals"
+import { recordsHome, type TrashHome } from "../trash/places"
 import type { CallDescription, ToolContext } from "../tool"
 import { trashTaker } from "../writes/checks"
 import { identityOf, isReadable } from "../writes/prompt"
-import { addedNames, requireNewValues, requireOldValues, requireSense, requireTakenOut } from "./edit-checks"
+import { requireNewValues, requireOldValues, requireSense, requireTakenOut } from "./edit-checks"
 import type { EditArgs } from "./edit-checks"
 import { describeEdit } from "./edit-prompt"
-import { changedFields, changeLines, editedRecord, type EditField } from "./edit-record"
+import { EDIT_FIELDS, editedRecord, projectLines, type EditField } from "./edit-record"
 import { findKnownProject } from "./find"
-import { keptJson } from "./kept-json"
 import { knownProjects, type KnownProject, type KnownProjects } from "./known"
 import { lookOnDesk, requireRecords, requireWritable } from "./on-desk"
 import { judgeRecord, readRecordSource, type ProjectRecord } from "./record"
-import { brokenRecordError, invalid, sharedError, sharedNames, unholdableError } from "./refusals"
-
-const INDENT = 2
-
-const TOO_LARGE: RecordProblem = {
-  kind: "too_large",
-  where: "",
-  detail: `It is larger than ${MAX_RECORD_BYTES / 1024} KiB.`,
-}
+import { brokenRecordError, sharedError, sharedNames } from "./refusals"
 
 /** A call that may run, with everything that it found and will do. */
 export type EditPlan = {
@@ -66,13 +59,13 @@ export async function recordToChange(desk: Desk, known: KnownProjects, project: 
 function changedText(held: string, args: EditArgs) {
   const { value, write } = keptJson(held)
   const edited = editedRecord(value, args)
-  const text = `${write(edited, INDENT)}\n`
-  const changed = changedFields(value, edited)
+  const text = `${write(edited, RECORD_INDENT)}\n`
+  const changed = changedFields(value, edited, EDIT_FIELDS)
   // A text that is not written may be any size, such as a compact record that this form would make too large.
-  if (changed.length > 0 && Buffer.byteLength(text) > MAX_RECORD_BYTES) throw unholdableError([TOO_LARGE])
+  if (changed.length > 0) requireWithinLimit(text)
   const reading = judgeRecord(text, JSON.parse(text))
   if (reading.state === "broken") throw unholdableError(reading.problems)
-  return { text, record: reading.record, changed, lines: changeLines(value, edited, changed, write) }
+  return { text, record: reading.record, changed, lines: projectLines(value, edited, changed, write) }
 }
 
 /** The names that the call gives and that the project does not go by yet. */

@@ -2,11 +2,11 @@ import { join, posix } from "node:path"
 import { deskChanged } from "../layout/desk"
 import { folderAt, OWNER_FOLDER_MODE } from "../layout/folders"
 import { realDisk } from "../moves/disk"
+import { appearedError, makeFolder, writeNewRecord } from "../records/write"
 import { StepErrors } from "../tool"
 import type { EnsurePlan } from "./ensure-plan"
 import type { KnownProject } from "./known"
 import { judgeRecord, readRecordFile } from "./record"
-import { appearedError, makeFolder, writeNewRecord } from "./write"
 
 /** The mode of a folder that is made in a project: its owner's alone where the project is restricted. */
 const modeOf = ({ place }: EnsurePlan) => (place.audience === "restricted" ? OWNER_FOLDER_MODE : undefined)

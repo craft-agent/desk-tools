@@ -8,9 +8,9 @@ import { lookAt } from "../moves/identity"
 import { faulty, systemError } from "../moves/moves.testing"
 import { recordsHome } from "../trash/places"
 import { namesIn } from "../writes/writes.testing"
-import { ROOT } from "./calls.testing"
-import { cardDesk } from "./known.testing"
-import { modeOf, snapshot } from "./tree.testing"
+import { ROOT } from "../projects/calls.testing"
+import { cardDesk } from "../projects/known.testing"
+import { modeOf, snapshot } from "../projects/tree.testing"
 import { replaceRecord } from "./write"
 
 afterEach(removeTemporaryFolders)

@@ -5,9 +5,9 @@ import type { Desk } from "../layout/desk"
 import { isDenied } from "../layout/folders"
 import { realDisk } from "../moves/disk"
 import { lookAt, type Look } from "../moves/identity"
+import { cannotMake, notARecordsFolder } from "../records/write"
 import { requireAccess } from "../writes/checks"
 import type { KnownProjects } from "./known"
-import { cannotMake, notARecordsFolder } from "./write"
 
 /** What lies at a place of the desk that the caller may look at; `path` names it. */
 export async function lookOnDesk(at: string, path: string): Promise<Look | undefined> {

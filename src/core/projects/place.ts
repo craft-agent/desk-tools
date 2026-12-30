@@ -8,10 +8,10 @@ import { openDesk, type Desk, type Project } from "../layout/desk"
 import type { LayoutArea } from "../layout/folders"
 import { isDotName, isPlainName, nameKey } from "../layout/names"
 import { layoutCommand } from "../layout/refusal"
+import { invalid } from "../records/refusals"
 import type { ToolContext } from "../tool"
 import { knownProjects, type KnownProject, type KnownProjects } from "./known"
 import { lookOnDesk, requireRecords } from "./on-desk"
-import { invalid } from "./refusals"
 
 /** Which project a call means; `no_folder` says that it has none on the desk. */
 export type PlaceArgs = { area: string; name: string; no_folder?: boolean }
