@@ -101,6 +101,16 @@ export async function folderAt(path: string): Promise<string | undefined> {
   return typeof found === "string" ? undefined : found.id
 }
 
+/** The id of the folder a path leads to, a link followed, or `undefined` where it leads to none. */
+export async function folderReached(path: string): Promise<string | undefined> {
+  try {
+    const stats = await stat(path, { bigint: true })
+    return stats.isDirectory() ? folderId(stats) : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * The projects an area names, each found as a folder of its own and marked by
  * that folder, or by its name where its entry says that it may be without one
