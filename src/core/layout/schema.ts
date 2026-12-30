@@ -13,6 +13,7 @@ const formSchema = z.strictObject({
 const projectSchema = z.strictObject({
   name: z.string(),
   audience: audienceSchema.optional(),
+  folder: z.literal("none").optional(),
   form: z.union([z.literal("free"), formSchema], { error: 'Invalid input: expected "free" or an object' }).optional(),
 })
 

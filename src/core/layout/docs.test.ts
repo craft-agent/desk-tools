@@ -23,6 +23,9 @@ test("the example of the format's page is a layout that says what the page says 
     ["shared"],
     ["private", "restricted"],
   ])
+  expect([...areas[0]!.withoutFolder.values()].map(({ name, audience }) => [name, audience])).toEqual([
+    ["Merger", "restricted"],
+  ])
   const [garden, archive] = [...areas[1]!.marks.values()]
   expect(garden!.form).toEqual({ kept: ["plans"], required: [], other: ["README.md"], free: false })
   expect(archive!.form.free).toBe(true)

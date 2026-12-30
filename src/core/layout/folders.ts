@@ -5,7 +5,7 @@ import { throwIfAborted } from "../abort"
 import { hasSystemCode } from "../grant/store"
 import type { Audience } from "./audience"
 import type { CheckedArea, CheckedLayout, ProjectForm } from "./check"
-import { isDotName, isPlainName } from "./names"
+import { isDotName, isPlainName, nameKey } from "./names"
 import { layoutProblem, type LayoutProblem } from "./problems"
 
 const HOME_MARK = "~"
@@ -31,6 +31,8 @@ export type LayoutArea = {
   form: ProjectForm
   /** The projects the file names, by `folderId`, since two spellings can be one folder. */
   marks: ReadonlyMap<string, ProjectMark>
+  /** The projects the file names that have no folder of their own, by `nameKey`, since only a record can be theirs. */
+  withoutFolder: ReadonlyMap<string, ProjectMark>
 }
 
 /** What lies at a path, a link there not followed: a folder, nothing, or anything else, also what cannot be looked at. */
@@ -101,8 +103,9 @@ export async function folderAt(path: string): Promise<string | undefined> {
 
 /**
  * The projects an area names, each found as a folder of its own and marked by
- * that folder. `marked` holds the folders that any area has an entry for, since
- * two areas can show one folder.
+ * that folder, or by its name where its entry says that it may be without one
+ * and none is there. `marked` holds the folders that any area has an entry for,
+ * since two areas can show one folder.
  */
 async function findMarks(
   path: string,
@@ -111,25 +114,33 @@ async function findMarks(
   marked: Set<string>,
   problems: LayoutProblem[],
   signal: AbortSignal | undefined,
-): Promise<Map<string, ProjectMark>> {
+): Promise<Pick<LayoutArea, "marks" | "withoutFolder">> {
   const marks = new Map<string, ProjectMark>()
-  for (const [index, { name, audience, form }] of area.projects.entries()) {
+  const withoutFolder = new Map<string, ProjectMark>()
+  for (const [index, { name, audience, form, folder }] of area.projects.entries()) {
     throwIfAborted(signal)
     if (!isPlainName(name) || isDotName(name)) continue
     const found = await lookAt(join(path, name))
     const where = ["areas", at, "projects", index, "name"]
-    if (typeof found === "string") {
-      const detail = `"${name}" in "${area.name}" is not there, or is no folder of its own.`
+    if (typeof found !== "string") {
+      if (marked.has(found.id)) {
+        const detail = `"${name}" in "${area.name}" is the folder of another entry.`
+        problems.push(layoutProblem("same_project", where, detail, area.name))
+      } else {
+        marked.add(found.id)
+        marks.set(found.id, { name, audience, form })
+      }
+    } else if (folder !== "none") {
+      const detail = `"${name}" in "${area.name}" is not there, or is no folder of its own. Where only its record is to stay, give its entry "folder": "none".`
       problems.push(layoutProblem("project_folder", where, detail, area.name))
-    } else if (marked.has(found.id)) {
-      const detail = `"${name}" in "${area.name}" is the folder of another entry.`
+    } else if (withoutFolder.has(nameKey(name))) {
+      const detail = `"${name}" in "${area.name}" is the name of another entry.`
       problems.push(layoutProblem("same_project", where, detail, area.name))
     } else {
-      marked.add(found.id)
-      marks.set(found.id, { name, audience, form })
+      withoutFolder.set(nameKey(name), { name, audience, form })
     }
   }
-  return marks
+  return { marks, withoutFolder }
 }
 
 /**
@@ -190,9 +201,9 @@ export async function findAreas(
       }
       seen.add(found.id)
     }
-    const marks = await findMarks(path, area, at, marked, problems, signal)
+    const entries = await findMarks(path, area, at, marked, problems, signal)
     const id = typeof found === "string" ? undefined : found.id
-    result.push({ name, path, there: id !== undefined, id, audience, form, marks })
+    result.push({ name, path, there: id !== undefined, id, audience, form, ...entries })
   }
   return { areas: result, problems }
 }

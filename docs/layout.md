@@ -57,7 +57,13 @@ lists are yours to make.
   "records": { "folder": ".records" },
   "form": { "kept": ["docs", "data", "assets"], "other": ["README.md"] },
   "areas": [
-    { "name": "Projects", "projects": [{ "name": "Acme", "audience": "shared" }] },
+    {
+      "name": "Projects",
+      "projects": [
+        { "name": "Acme", "audience": "shared" },
+        { "name": "Merger", "audience": "restricted", "folder": "none" }
+      ]
+    },
     {
       "name": "Home",
       "audience": "restricted",
@@ -79,7 +85,8 @@ It describes a tree such as this one:
 ├── inbox/            incoming files, in a folder per source
 ├── .records/         what is recorded of the projects
 │   └── Projects/
-│       └── Acme.json
+│       ├── Acme.json
+│       └── Merger.json   closed, also now that the project has no folder
 ├── Projects/
 │   ├── Acme/         may be shown to the people who work on it
 │   │   ├── AGENTS.md what differs in this project
@@ -113,7 +120,8 @@ It describes a tree such as this one:
 | `areas[].projects` | list             | the projects that differ from their area; no other needs an entry                 |
 
 An entry of `projects` has the `name` of the project's folder, and what differs
-there: an `audience`, a `form`, or both.
+there: an `audience`, a `form`, or both. With `"folder": "none"` the project may
+be without its folder, and the entry says who may see its record.
 
 A key that is not in the table makes the file invalid, since a misspelt one
 would otherwise do nothing without a word. So does a key that one object gives
@@ -194,7 +202,9 @@ under git, such as `.git` and `.gitignore`.
 An area that is not there yet is fine: it has no projects. A project of the list
 has to be there. After it was renamed by hand, its entry has to be changed too:
 under the new name the project would take its area's audience, which may be a
-wider one.
+wider one. When you have cleared a project's folder away and its record is to
+stay, keep the entry and give it `"folder": "none"`: without the entry the record
+would take that audience.
 
 A tool refuses every call with `layout_error` while the file is missing, cannot
 be read or is invalid. `details.reason` says which: `missing`, `unreadable` or

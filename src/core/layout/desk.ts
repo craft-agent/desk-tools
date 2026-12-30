@@ -5,7 +5,7 @@ import { ToolError, isAbortError } from "../errors"
 import type { ToolContext } from "../tool"
 import type { Audience } from "./audience"
 import type { ProjectForm } from "./check"
-import { folderId, isGone, type LayoutArea } from "./folders"
+import { folderAt, folderId, isGone, type LayoutArea } from "./folders"
 import type { Layout } from "./load"
 import { compareNames, isDotName, nameKey } from "./names"
 import { requireLayout } from "./refusal"
@@ -96,14 +96,18 @@ export function deskChanged(): ToolError {
 
 /**
  * Fails when a folder that the layout marked is not among the area's projects
- * under the name its entry gives: what stands at that name would take the
- * area's audience without a word.
+ * under the name its entry gives, and when one has appeared at the name of an
+ * entry that had none: what stands there would take the area's audience without
+ * a word.
  */
-function checkMarksMet(area: LayoutArea, projects: readonly Project[]): void {
+async function checkMarksMet(area: LayoutArea, projects: readonly Project[]): Promise<void> {
   const met = [...area.marks].every(([marked, { name }]) =>
     projects.some((project) => project.id === marked && nameKey(project.name) === nameKey(name)),
   )
   if (!met) throw deskChanged()
+  for (const { name } of area.withoutFolder.values()) {
+    if ((await folderAt(join(area.path, name))) !== undefined) throw deskChanged()
+  }
 }
 
 async function areaProjects(
@@ -122,7 +126,7 @@ async function areaProjects(
     if (isAbortError(error)) throw error
     return { ...none, unreadable: !closed }
   }
-  checkMarksMet(area, all)
+  await checkMarksMet(area, all)
   const projects = all.filter(({ id, audience }) => sight.project(area, id, audience))
   return { area, projects, leftOut: closed || projects.length < all.length, unreadable: false }
 }

@@ -88,6 +88,17 @@ describe("a mark that the listing does not meet", () => {
   }
 })
 
+test("a folder that appears for a project without one fails the call as stale, and is marked from the next on", async () => {
+  const areas = [{ name: "Projects", projects: [{ name: "Merger", audience: "restricted", folder: "none" }] }]
+  const { root, file } = await deskOf(areas, ["Projects/Other"])
+  const desk = await openAs(file)
+  expect(await listed(desk)).toEqual({ Projects: ["Other"] })
+  await mkdir(join(root, "Projects", "Merger"))
+  expect(await refusal(listProjects(desk))).toEqual(STALE)
+  expect(await refusal(findProject(desk, "Other"))).toEqual(STALE)
+  expect(await listed(await openAs(file))).toEqual({ Projects: ["Other"] })
+})
+
 describe("one folder in two areas", () => {
   test("has its mark in both, and an unmarked one the audience of each", async () => {
     const { desk } = await openMarked()

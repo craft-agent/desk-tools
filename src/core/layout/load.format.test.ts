@@ -73,6 +73,7 @@ describe("loadLayout on a valid file", () => {
       audience: "private",
       form: desk,
       marks: new Map(),
+      withoutFolder: new Map(),
     })
     expect(area).toMatchObject({ name: "Home", there: true, audience: "restricted", form: home })
     expect(area!.marks).toEqual(

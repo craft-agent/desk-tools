@@ -34,7 +34,10 @@ type Named = { name: string; path: readonly PropertyKey[]; area?: string }
 
 export type CheckedProject = { name: string; audience: Audience; form: ProjectForm }
 
-export type CheckedArea = CheckedProject & { projects: readonly CheckedProject[] }
+/** A project that the file names; `folder` is there where it says that the project may be without one. */
+export type CheckedEntry = CheckedProject & { folder?: "none" }
+
+export type CheckedArea = CheckedProject & { projects: readonly CheckedEntry[] }
 
 /** What a file of the right shape says once marks and forms are inherited, and what is wrong with it. */
 export type CheckedLayout = {
@@ -170,6 +173,7 @@ export function checkLayout(file: LayoutFile): CheckedLayout {
         name: project.name,
         audience: project.audience ?? audience,
         form: judgedForm(form, project.form, [...path, "form"], area.name),
+        ...(project.folder && { folder: project.folder }),
       }
     })
     return { name: area.name, audience, form, projects }
