@@ -55,15 +55,19 @@ function resolved(
   return matches.length === 0 && !area?.unlisted ? { project: path, gone: true } : { project: path }
 }
 
+/** A project of a record as a caller is told of it, with the keys of its entry that no tool knows. */
+export type ToldProject = { shown: ShownProject; otherKeys: readonly string[] }
+
 /** The projects of a record as this caller may be told of them; how many are left out is told nowhere. */
 export function personProjects(
   known: Known,
   closed: ReadonlySet<AreaProjects>,
   recorded: readonly PersonProject[],
-): ShownProject[] {
-  return recorded.flatMap(({ project, roles, note }) => {
+): ToldProject[] {
+  return recorded.flatMap(({ project, roles, note, otherKeys }) => {
     const found = resolved(known, closed, project)
     if (found === undefined) return []
-    return { ...found, ...(roles.length > 0 && { roles: [...roles] }), ...(note !== undefined && { note }) }
+    const shown = { ...found, ...(roles.length > 0 && { roles: [...roles] }), ...(note !== undefined && { note }) }
+    return { shown, otherKeys }
   })
 }

@@ -144,7 +144,7 @@ describe("a record's path that a visible folder matches by another spelling", ()
     const entry = { ...area, hidden: new Set(hidden), unlisted: false }
     return { areas: [entry], projects: [visible], unread: [], strayIn: [] }
   }
-  const recorded = [{ project: "Projects/Acme", roles: [] }]
+  const recorded = [{ project: "Projects/Acme", roles: [], otherKeys: [] }]
 
   // Only a volume that keeps the two spellings apart can hold both folders.
   test("is left out where a hidden folder can be meant", () => {
@@ -153,7 +153,8 @@ describe("a record's path that a visible folder matches by another spelling", ()
   })
 
   test("is the visible one where none is hidden", () => {
-    expect(personProjects(known(["Other"]), new Set(), recorded)).toEqual([{ project: "Projects/acme" }])
+    const told = personProjects(known(["Other"]), new Set(), recorded)
+    expect(told.map(({ shown }) => shown)).toEqual([{ project: "Projects/acme" }])
   })
 })
 

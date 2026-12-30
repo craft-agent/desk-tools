@@ -33,7 +33,14 @@ test("the example of the format's page is a record that says what it shows", asy
       languages: ["en", "ja"],
       timeZone: "America/New_York",
       notes: ["Prefers a short message with the question first."],
-      projects: [{ project: "Projects/Acme", roles: ["design"], note: "Decides on everything that customers see." }],
+      projects: [
+        {
+          project: "Projects/Acme",
+          roles: ["design"],
+          note: "Decides on everything that customers see.",
+          otherKeys: [],
+        },
+      ],
       otherKeys: [],
     },
   })
