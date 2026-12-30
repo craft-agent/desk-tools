@@ -6,7 +6,7 @@ import { wherePath } from "../layout/problems"
 import { repeatedKeyDetail, repeatedKeys } from "../layout/same-keys"
 
 /** The version of the format that is read. */
-const RECORD_VERSION = 1
+export const RECORD_VERSION = 1
 
 /** The most a record may hold, so that reading those of every project stays cheap. */
 const MAX_RECORD_BYTES = 64 * 1024
@@ -155,6 +155,17 @@ function versionProblem(value: unknown): RecordProblem | undefined {
   return { kind: "unknown_version", where: "version", detail: `Only version ${RECORD_VERSION} is read.` }
 }
 
+function wrongValues(error: z.ZodError | undefined): RecordProblem[] {
+  return (error?.issues ?? []).map(({ path, message }): RecordProblem => {
+    return { kind: "wrong_value", where: wherePath(path), detail: `${message}.` }
+  })
+}
+
+/** What is wrong with a value as a record, such as one that is about to be written. */
+export function valueProblems(value: unknown): RecordProblem[] {
+  return wrongValues(recordSchema.safeParse(value).error).slice(0, MAX_PROBLEMS)
+}
+
 function judge(text: string, value: unknown): RecordReading {
   const otherVersion = versionProblem(value)
   if (otherVersion !== undefined) return { state: "broken", problems: [otherVersion] }
@@ -163,10 +174,7 @@ function judge(text: string, value: unknown): RecordReading {
   })
   const shaped = recordSchema.safeParse(value)
   if (shaped.success && repeated.length === 0) return { state: "there", record: recordOf(shaped.data, value) }
-  const wrong = (shaped.error?.issues ?? []).map(({ path, message }): RecordProblem => {
-    return { kind: "wrong_value", where: wherePath(path), detail: `${message}.` }
-  })
-  return { state: "broken", problems: [...repeated, ...wrong].slice(0, MAX_PROBLEMS) }
+  return { state: "broken", problems: [...repeated, ...wrongValues(shaped.error)].slice(0, MAX_PROBLEMS) }
 }
 
 function brokenBy({ kind, detail }: JsonProblem | { kind: "unreadable"; detail: string }): RecordReading {

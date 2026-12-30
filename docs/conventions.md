@@ -1180,12 +1180,12 @@ and every entry point checks them the same way.
   one is shown as `<U+2192>`, since the list has its own between an item and its
   place. The form that `confirm:
 "elicitation"` adds for an MCP client says the same.
-- **Nobody is asked about a list they cannot read whole.** A call whose list is
-  longer than the text of a prompt is refused, so that the caller splits it.
-  How much of it a harness then shows is its own, and
-  [`permissions.md`](permissions.md#what-a-prompt-shows) says it for each.
+- **Nobody is asked about a text they cannot read whole.** A call whose list of
+  items, or whose record, is longer than the text of a prompt is refused, so that
+  the caller splits or shortens it. How much of it a harness then shows is its
+  own, and [`permissions.md`](permissions.md#what-a-prompt-shows) says it for each.
   Some chats cut a prompt much earlier. There a person sets `prompt_max_chars`
-  to what the chat shows, and the headline, the facts and the list together have
+  to what the chat shows, and the headline, the facts and the text together have
   to stay within it. The tool does not know the chat, so it counts what no
   prompt exceeds: a character that a chat may have to escape counts as long as
   it can be written out, and the lines that every prompt has are added.
@@ -1495,7 +1495,7 @@ What holds for making a project and changing its record:
 | `draft_idle_days`  | whole number, 1 to 3650      | no draft is flagged                                                                    |
 | `inbox_wait_days`  | whole number, 1 to 3650      | no inbox item is flagged                                                               |
 | `guide_max_chars`  | whole number, 500 to 100,000 | no guide is flagged for its length                                                     |
-| `prompt_max_chars` | whole number, 300 to 4000    | the list of a move may have 2000 characters, whatever stands above it                  |
+| `prompt_max_chars` | whole number, 300 to 4000    | the text of a prompt may have 2000 characters, whatever stands above it                |
 
 - **A row is the plan until its tool is built**, and a change that settles a
   setting another way changes its row first.

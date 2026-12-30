@@ -201,14 +201,19 @@ export function promptUnits(description: CallDescription): number {
 }
 
 /**
- * Refuses a call of so many items whose list a person could not read whole:
- * longer than the text of a prompt, or, where `prompt_max_chars` is set, too
- * long for a chat together with what stands above it.
+ * Whether a person can read the text of a description whole: no longer than the
+ * text of a prompt, and, where `prompt_max_chars` is set, not too long for a
+ * chat together with what stands above it.
  */
-export function requireReadable(description: CallDescription, items: number, options?: ToolOptions): void {
-  const list = description.text?.body ?? ""
+export function isReadable(description: CallDescription, options?: ToolOptions): boolean {
   const most = options?.prompt_max_chars
-  if (lengthOf(list) <= MAX_TEXT_LENGTH && !(typeof most === "number" && promptUnits(description) > most)) return
+  const fits = lengthOf(description.text?.body ?? "") <= MAX_TEXT_LENGTH
+  return fits && !(typeof most === "number" && promptUnits(description) > most)
+}
+
+/** Refuses a call of so many items whose list a person could not read whole. */
+export function requireReadable(description: CallDescription, items: number, options?: ToolOptions): void {
+  if (isReadable(description, options)) return
   const message =
     items > 1
       ? `The list of these ${items} items is longer than a person can read in the prompt. Move fewer in one call.`

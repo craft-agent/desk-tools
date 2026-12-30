@@ -26,7 +26,8 @@ export const projectSchema = z.object({
 
 type Shown = z.infer<typeof projectSchema>
 
-function problemOf({ kind, where, detail }: RecordProblem) {
+/** A problem of a record as a result and an error give it. */
+export function problemOf({ kind, where, detail }: RecordProblem) {
   return { kind, ...(where !== "" && { where }), detail }
 }
 
