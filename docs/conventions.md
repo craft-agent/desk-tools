@@ -748,8 +748,9 @@ and every entry point checks them the same way.
   that makes one and the second takes a correction.
 - **The folders' names come from the layout**, so a tree that exists is
   described as it is and nothing in it has to move. No folder may be called
-  `.agents`: harnesses look for skills there and would load whatever
-  `SKILL.md` a job holds.
+  `.agents`: harnesses look for skills there and would load whatever `SKILL.md`
+  a job holds. None may be called `.git` either, where a repository's history
+  would pass for drafts.
 - **The root may be a link, and an area may not.** The root is resolved once
   for a call. An area that is a link, and two areas that are one folder, make
   the layout invalid: one project could otherwise be reached under two names,
