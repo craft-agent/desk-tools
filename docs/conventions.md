@@ -1151,6 +1151,8 @@ and every entry point checks them the same way.
   | `unknown_source`    | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`                    |
   | `out_of_reach`      | `forbidden`        | a path that no tool reaches                                                                       |
   | `unknown_item`      | `not_found`        | nothing lies at a path that the caller may look at                                                |
+  | `not_restorable`    | `invalid_argument` | an entry that no restore takes: a leftover, an empty one, or one whose record leads nowhere       |
+  | `other_place`       | `invalid_argument` | an item of a trash lay elsewhere than the call says, at the path in `details.to`                  |
   | `unreadable`        | `forbidden`        | something that the system does not let the tools look at, in an item in `details.unread`          |
   | `not_writable`      | `forbidden`        | a folder that the call would change may not be written                                            |
   | `wider_audience`    | `invalid_argument` | an item would reach a wider audience, both in `details.audiences`, and does not name it           |
