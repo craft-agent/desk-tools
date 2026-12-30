@@ -133,6 +133,34 @@ async function findMarks(
 }
 
 /**
+ * What is wrong where the inbox or the drafts folder at the root is, by its
+ * device and number, the folder of an area, of a project that the file names or
+ * of the other of the two: a folder can be mounted in two places. One that is
+ * not there, or is no folder of its own, is compared with none.
+ */
+export async function rootFolderProblems(
+  root: string,
+  folders: { drafts: string; inbox: string },
+  areas: readonly Pick<LayoutArea, "id" | "marks">[],
+): Promise<LayoutProblem[]> {
+  const taken = new Set(areas.flatMap(({ id, marks }) => [...(id === undefined ? [] : [id]), ...marks.keys()]))
+  const problems: LayoutProblem[] = []
+  for (const key of ["drafts", "inbox"] as const) {
+    const name = folders[key]
+    if (!isPlainName(name)) continue
+    const id = await folderAt(join(root, name))
+    if (id === undefined) continue
+    if (taken.has(id)) {
+      problems.push(
+        layoutProblem("same_area", [key, "folder"], `"${name}" at the root is also another folder of the layout.`),
+      )
+    }
+    taken.add(id)
+  }
+  return problems
+}
+
+/**
  * The areas and their projects as they lie below the root, and what is wrong
  * with them there. A name that is no plain name is not looked up, since it
  * could lead anywhere.

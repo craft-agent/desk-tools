@@ -751,10 +751,11 @@ and every entry point checks them the same way.
   `.agents`: harnesses look for skills there and would load whatever `SKILL.md`
   a job holds. None may be called `.git` either, where a repository's history
   would pass for drafts.
-- **The root may be a link, and an area may not.** The root is resolved once
-  for a call. An area that is a link, and two areas that are one folder, make
-  the layout invalid: one project could otherwise be reached under two names,
-  with two audiences.
+- **The root may be a link, and an area may not.** The root is resolved once for
+  a call. An area that is a link, and two areas that are one folder, make the
+  layout invalid: one project could otherwise be reached under two names, with
+  two audiences. The same is true of an inbox or a drafts folder at the root
+  that is the folder of an area or of a named project.
 - **What the layout says of a project belongs to its folder, not to a
   spelling.** The folder is found once and then known by its device and number.
   On a volume that folds case or normalizes letters, `Acme` and `ACME` are one

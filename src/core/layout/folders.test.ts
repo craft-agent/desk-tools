@@ -2,10 +2,11 @@ import { afterEach, describe, expect, test } from "bun:test"
 import { symlink, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { join } from "node:path"
-import { resolveRoot, rootPath } from "./folders"
+import { resolveRoot, rootFolderProblems, rootPath } from "./folders"
 import {
   deskOf,
   foldsCase,
+  idOf,
   layoutFile,
   makeFolders,
   placesOf,
@@ -111,6 +112,29 @@ describe("loadLayout on what the file says of folders", () => {
       "same_project areas[1].projects[0].name",
     ])
     expect(problems[2]!.detail).toBe('"Acme" in "Projects" is the folder of another entry.')
+  })
+
+  // Only a mount makes one folder of two places, which takes rights: the ids are given as a mount would make them.
+  test("refuses an inbox or a drafts folder that is the folder of an area, a named project or the other", async () => {
+    const { root } = await deskOf([], ["drafts", "inbox"])
+    const [drafts, inbox] = [await idOf(join(root, "drafts")), await idOf(join(root, "inbox"))]
+    const at = async (
+      areas: Parameters<typeof rootFolderProblems>[2],
+      folders = { drafts: "drafts", inbox: "inbox" },
+    ) => (await rootFolderProblems(root, folders, areas)).map(({ kind, where, detail }) => [kind, where, detail])
+    const refused = (key: string) => [
+      "same_area",
+      `${key}.folder`,
+      `"${key}" at the root is also another folder of the layout.`,
+    ]
+    const mark = { name: "Acme", audience: "private" as const, form: { kept: [], required: [], other: [], free: true } }
+    expect(await at([{ id: drafts, marks: new Map() }])).toEqual([refused("drafts")])
+    expect(await at([{ id: undefined, marks: new Map([[inbox, mark]]) }])).toEqual([refused("inbox")])
+    expect(await at([], { drafts: "inbox", inbox: "inbox" })).toEqual([
+      ["same_area", "inbox.folder", '"inbox" at the root is also another folder of the layout.'],
+    ])
+    expect(await at([])).toEqual([])
+    expect(await at([{ id: undefined, marks: new Map() }], { drafts: "gone", inbox: "gone" })).toEqual([])
   })
 
   test("takes one name for a project in each of two areas", async () => {
