@@ -808,7 +808,7 @@ and every entry point checks them the same way.
   | a kept folder                                       | nothing             | a replacement, and nothing else | a promotion, a move from the inbox, a restore     |
   | a trash                                             | names, sizes, times | a restore                       | a discard, a replacement                          |
   | a guide                                             | its text            | nothing                         | nothing                                           |
-  | the record of a project                             | what it says        | nothing                         | nothing                                           |
+  | the record of a project                             | what it says        | a discard, a replacement        | a new version, a restore                          |
   | an entry of a project that the layout does not know | its name            | a discard                       | a restore                                         |
 
   What is kept is read with the harness's own tools, under the permissions a
@@ -1086,10 +1086,10 @@ and every entry point checks them the same way.
   between a look and the step after it cannot be kept out here either: a file
   that it writes over right then goes, and so do the last two names of a file
   when two runs take them from two trashes at once.
-- **Each project has a trash of its own, and so have the inbox and the root**,
-  the root for the drafts that lie there. An item goes into the trash of where
-  it came from, so a discard neither shows it to a wider audience nor takes it
-  off its volume. A project that is renamed takes its trash along, and so does
+- **Each project has a trash of its own, and so have the inbox, the records and
+  the root**, the root for the drafts that lie there. An item goes into the
+  trash of where it came from, so a discard neither shows it to a wider audience
+  nor takes it off its volume. A project that is renamed takes its trash along, and so does
   one that a person deletes by hand. A read shows them as one.
 - **A trash is no project, no source, no draft and no unknown entry.** The tools
   for the trash alone list it and take from it. It is made with a `.gitignore`
@@ -1129,13 +1129,15 @@ and every entry point checks them the same way.
   Where a harness runs a write unless a rule says otherwise,
   [`permissions.md`](permissions.md) gives the rule.
 
-  | Tool                 | Class             | Target                                      |
-  | -------------------- | ----------------- | ------------------------------------------- |
-  | `desk_draft_ensure`  | idempotent change | the drafts folder that the draft is made in |
-  | `desk_draft_promote` | administrative    | `*`                                         |
-  | `desk_inbox_move`    | administrative    | `*`                                         |
-  | `desk_trash_add`     | administrative    | `*`                                         |
-  | `desk_trash_restore` | administrative    | `*`                                         |
+  | Tool                  | Class             | Target                                      |
+  | --------------------- | ----------------- | ------------------------------------------- |
+  | `desk_draft_ensure`   | idempotent change | the drafts folder that the draft is made in |
+  | `desk_draft_promote`  | administrative    | `*`                                         |
+  | `desk_inbox_move`     | administrative    | `*`                                         |
+  | `desk_trash_add`      | administrative    | `*`                                         |
+  | `desk_trash_restore`  | administrative    | `*`                                         |
+  | `desk_project_ensure` | idempotent change | `*`                                         |
+  | `desk_project_edit`   | overwrite         | `*`                                         |
 
 - **Only the opening of a draft can be answered once and for all.** It makes an
   empty folder in the place that the answer names, and no later call can carry
@@ -1146,12 +1148,20 @@ and every entry point checks them the same way.
   itself. For the same reason `claude -p`, where nobody can
   answer, denies them, a grant or not. Another MCP client is told no target and
   may store an answer for the whole tool, which no tool can keep it from.
+- **What makes a project and what changes its record give `*` as well, and are not
+  administrative.** A project is made once, and each change of a record says
+  something else, so an answer for later calls would be for words that nobody has
+  read. But no file of a person's leaves its place with them, and what a record
+  said before is in the trash. A person who lets a session approve by itself has
+  such writes in mind.
 - **What a person has to know stands in the arguments.** An MCP client draws its
   prompt from them alone. So each item says where it comes from and where it
   goes. One that reaches a wider audience names it in `wider_audience`. One that
   replaces a file says `replace`, and one that brings a file harnesses take for
-  instructions into a draft or a project says `instruction_files`. Where one is
-  missing the call is refused, naming what was found.
+  instructions into a draft or a project says `instruction_files`. A change of a
+  record names the text that it replaces, and one that gives a project a name that
+  another one has says `shared_name`. Where one is missing the call is refused,
+  naming what was found.
 - **A native plugin's prompt adds what the call found.** The headline names the
   one item, or says that there are several, and the first fact then says how
   many: a value in a headline is quoted, and a number in quotes reads as a name.
@@ -1230,7 +1240,17 @@ and every entry point checks them the same way.
   | `other_volume`         | `invalid_argument` | the item, its destination and its trash do not lie on one volume, or it holds a folder of another                      |
   | `no_hard_links`        | `invalid_argument` | the volume makes no hard link to the file, which a move without overwriting needs                                      |
   | `linked_worktree`      | `invalid_argument` | git has tied the item to its place, as `details.git_ties` says                                                         |
-  | `too_many`             | `invalid_argument` | the list of items is longer than a person can read in the prompt                                                       |
+  | `unknown_area`         | `not_found`        | no area of that name is open to the caller; those that are stand in `details.areas`                                    |
+  | `not_free`             | `invalid_argument` | a new project cannot have that name, for a reason that the caller may not know                                         |
+  | `shared_name`          | `invalid_argument` | another project has a name that the call gives, in `details.projects`, and the call does not say so                    |
+  | `recorded`             | `invalid_argument` | the project has a record already, which the call would change                                                          |
+  | `no_record`            | `not_found`        | the project has no record that could be changed                                                                        |
+  | `broken_record`        | `invalid_argument` | the record is not valid, as `details.problems` says, and a person has to put it right first                            |
+  | `old_value`            | `invalid_argument` | the call replaces a text that it does not name, or names another one than the one in `details.old`                     |
+  | `no_change`            | `invalid_argument` | the record says already what the call gives                                                                            |
+  | `no_records`           | `invalid_argument` | the layout names no folder for records                                                                                 |
+  | `needs_entry`          | `invalid_argument` | the caller could not see the record of a project without a folder that it makes, since the layout has no entry for it  |
+  | `too_many`             | `invalid_argument` | what the prompt has to show, a list of items or a record, is longer than a person can read there                       |
   | `too_large`            | `invalid_argument` | the items hold more entries than a write looks through                                                                 |
   | `ambiguous`            | `invalid_argument` | several projects have the name, listed in `details.projects`                                                           |
 
@@ -1240,8 +1260,10 @@ and every entry point checks them the same way.
   go `to`, the number of `items`, the `wider_audience` one may name, and whether
   one may say `replace` or `instruction_files`. An item that names no audience
   counts there as `none`, so that a grant can say that nothing reaches a wider
-  one. The grant tools show these folders whatever the caller may see, so they
-  are for one that may see them.
+  one. The two tools for projects declare the `projects` that a call may make or
+  change, by their paths, whether it may say `shared_name`, and for a change the
+  `fields` of the record. The grant tools show these folders whatever the caller
+  may see, so they are for one that may see them.
 
 - **A refusal for the layout is `layout_error`**, whose `details.reason` is
   `missing`, `unreadable` or `invalid`. For an invalid file `details.problems`
@@ -1372,8 +1394,8 @@ and every entry point checks them the same way.
   anything of it or says that it is there, the list of the trash included. A
   caller gets a person's data by being given the tools for it, and in no other
   way.
-- **How a record is changed, and all that a person's record is**, is settled
-  with the tools that build it, and is added here with them.
+- **What a person's record is** is settled with the tools that build it, and is
+  added here with them.
 
 What holds for the records of projects:
 
@@ -1425,6 +1447,43 @@ What holds for the records of projects:
 - **The format is public**, as that of the layout is, and carries a version. A
   person's own scripts read the files. A command that prints them would tie each
   script to an installed package.
+
+What holds for making a project and changing its record:
+
+- **Making a project adds what is missing and changes nothing else**: its folder,
+  the folders that the form requires and a first record. A record that is there
+  is changed by the tool for that alone. The guide that a form requires is not
+  written, and the result says that it is missing (see "Guides").
+- **Another name for a project goes into its record, and the folder keeps its
+  own.** Settings, links and guides hold the folder's path, some of them off the
+  desk, and by the record both names lead to it.
+- **A project that has ended gets a status, and nothing moves.** Clearing its
+  folder away is for the person.
+- **A value that a call replaces stands in the call.** An MCP client shows a
+  person the arguments alone, so that is where they read what is lost. A call
+  that names another value than the one that is there is refused: whoever made it
+  has not seen the record as it is now. What a call adds to a list or takes out
+  of it names itself.
+- **The version of a record that a change replaces goes into the trash**, like
+  any file that is replaced, so that a change can be undone. The new one is
+  written whole beside its place first, under a name that starts with a dot, and
+  is then moved there as every file is. A call that dies in between leaves such
+  a file and nothing else.
+- **A new name that another project has is refused with that project**, unless
+  the call says `shared_name`. A name that two projects have leads to neither, so
+  it is given a second time only where a person wants that.
+- **A name that is not free is refused in the same words, whatever the reason
+  is**: a hidden project, its record, an entry that marks one without a folder, a
+  file or a link. That something is there cannot be kept from a caller, since no
+  folder is made twice. What it is can.
+- **No new project takes over a record that the caller may not see.** A folder
+  made under the name of such a record would show it, so the name is not free.
+- **The records have one trash, in their folder**, for the owner's account alone.
+  An entry there has the audience of its project, by the way back that it gives.
+  That is judged before anything of the entry is told, and an entry that the
+  caller may not know of is none for it. One that gives no such way is told of
+  only where nothing on the desk is closed to the caller. Anybody else is told of
+  the trash alone, and never that something in it could be deleted by hand.
 
 ## The package's settings
 
@@ -1484,7 +1543,7 @@ took a little over a second on a laptop.
 | `desk-trash`    | `trash`    | discarding, bringing back, and what frees space                                            |
 | `desk-backlog`  | `filing`   | clearing what has piled up, together with the person                                       |
 | `desk-guides`   | `work`     | writing a guide as a prompt                                                                |
-| `desk-projects` | `projects` | finding a project by any of its names, and what its record tells                           |
+| `desk-projects` | `projects` | finding a project by any of its names, making one, and keeping its record                  |
 
 - **The person decides what is kept, discarded or left.** An agent proposes,
   with its reason, and an item without an answer stays where it is. The prompt
@@ -1508,7 +1567,7 @@ took a little over a second on a laptop.
 | `work`     | `desk_layout_read`, `desk_draft_read`, `desk_draft_ensure`, `desk_inbox_read` | yes           |
 | `filing`   | `desk_draft_promote`, `desk_inbox_move`                                       | yes           |
 | `trash`    | `desk_trash_read`, `desk_trash_add`, `desk_trash_restore`                     | yes           |
-| `projects` | `desk_project_read`, and what changes a record, settled with the tools        | no            |
+| `projects` | `desk_project_read`, `desk_project_ensure`, `desk_project_edit`               | no            |
 | `people`   | settled with the tools                                                        | no            |
 | `grants`   | the grant tools of "Writes no one is there to approve"                        | no            |
 
