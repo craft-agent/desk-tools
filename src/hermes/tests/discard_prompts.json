@@ -1,0 +1,122 @@
+[
+  {
+    "name": "one item, en",
+    "units": 621,
+    "description": {
+      "headline": "About to move \"a \\\"b\\\" & <c> 'd' *e* _f_ ~g~ |h| #i -j .k !l (m) [n] {o} +p =q @r `s` \\\\t<U+200B><U+000A>😀.txt\" into the trash",
+      "facts": [
+        {
+          "label": "Way back",
+          "value": "restorable until a person empties the trash"
+        },
+        {
+          "label": "Size",
+          "value": "4 B"
+        }
+      ],
+      "text": {
+        "label": "Items",
+        "body": "Projects/Acme/drafts/\n  a \"b\" & <c> 'd' *e* _f_ ~g~ |h| #i -j .k !l (m) [n] {o} +p =q @r `s` \\t<U+200B><U+000A>😀.txt  4 B"
+      }
+    },
+    "words": {
+      "details": "Details",
+      "target": "Target",
+      "more": "(+{count} more)",
+      "more_character": "(+{count} more character)",
+      "more_characters": "(+{count} more characters)"
+    }
+  },
+  {
+    "name": "one item, ja",
+    "units": 621,
+    "description": {
+      "headline": "\"a \\\"b\\\" & <c> 'd' *e* _f_ ~g~ |h| #i -j .k !l (m) [n] {o} +p =q @r `s` \\\\t<U+200B><U+000A>😀.txt\" をゴミ箱に移そうとしています",
+      "facts": [
+        {
+          "label": "元に戻す",
+          "value": "ゴミ箱を空にするまで戻せます"
+        },
+        {
+          "label": "サイズ",
+          "value": "4 B"
+        }
+      ],
+      "text": {
+        "label": "項目",
+        "body": "Projects/Acme/drafts/\n  a \"b\" & <c> 'd' *e* _f_ ~g~ |h| #i -j .k !l (m) [n] {o} +p =q @r `s` \\t<U+200B><U+000A>😀.txt  4 B"
+      }
+    },
+    "words": {
+      "details": "詳細",
+      "target": "対象",
+      "more": "（ほか {count} 件）",
+      "more_character": "（ほか {count} 文字）",
+      "more_characters": "（ほか {count} 文字）"
+    }
+  },
+  {
+    "name": "several items, en",
+    "units": 507,
+    "description": {
+      "headline": "About to move several items into the trash",
+      "facts": [
+        {
+          "label": "Count",
+          "value": "2"
+        },
+        {
+          "label": "Way back",
+          "value": "restorable until a person empties the trash"
+        },
+        {
+          "label": "Size",
+          "value": "8 B in 2 files"
+        }
+      ],
+      "text": {
+        "label": "Items",
+        "body": "Projects/Acme/drafts/\n  a \"b\" & <c> 'd' *e* _f_ ~g~ |h| #i -j .k !l (m) [n] {o} +p =q @r `s` \\t<U+200B><U+000A>😀.txt  4 B\n  <&> <U+3164>.md  4 B"
+      }
+    },
+    "words": {
+      "details": "Details",
+      "target": "Target",
+      "more": "(+{count} more)",
+      "more_character": "(+{count} more character)",
+      "more_characters": "(+{count} more characters)"
+    }
+  },
+  {
+    "name": "several items, ja",
+    "units": 507,
+    "description": {
+      "headline": "複数の項目をゴミ箱に移そうとしています",
+      "facts": [
+        {
+          "label": "件数",
+          "value": "2"
+        },
+        {
+          "label": "元に戻す",
+          "value": "ゴミ箱を空にするまで戻せます"
+        },
+        {
+          "label": "サイズ",
+          "value": "8 B（2 ファイル）"
+        }
+      ],
+      "text": {
+        "label": "項目",
+        "body": "Projects/Acme/drafts/\n  a \"b\" & <c> 'd' *e* _f_ ~g~ |h| #i -j .k !l (m) [n] {o} +p =q @r `s` \\t<U+200B><U+000A>😀.txt  4 B\n  <&> <U+3164>.md  4 B"
+      }
+    },
+    "words": {
+      "details": "詳細",
+      "target": "対象",
+      "more": "（ほか {count} 件）",
+      "more_character": "（ほか {count} 文字）",
+      "more_characters": "（ほか {count} 文字）"
+    }
+  }
+]
