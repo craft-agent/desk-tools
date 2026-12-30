@@ -1,6 +1,7 @@
 import type { ToolSpec } from "./core"
 import { draftEnsureTool } from "./core/drafts/ensure"
 import { draftReadTool } from "./core/drafts/read"
+import { promoteTool } from "./core/filing/promote"
 import { inboxReadTool } from "./core/inbox/read"
 import { layoutReadTool } from "./core/layout"
 import { trashAddTool } from "./core/trash/add"
@@ -14,6 +15,7 @@ export const ALL_TOOLS: ToolSpec[] = [
   draftReadTool(INIT_COMMAND),
   inboxReadTool(INIT_COMMAND),
   draftEnsureTool(INIT_COMMAND),
+  promoteTool(INIT_COMMAND),
   trashReadTool(INIT_COMMAND, trashEmptyCommand),
   trashAddTool(INIT_COMMAND, trashEmptyCommand),
   trashRestoreTool(INIT_COMMAND),

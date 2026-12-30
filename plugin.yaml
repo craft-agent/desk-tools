@@ -5,6 +5,7 @@ manifest_version: 1
 requires_hermes: ">=0.22"
 provides_tools:
   - desk_draft_ensure
+  - desk_draft_promote
   - desk_draft_read
   - desk_grant_create
   - desk_grant_read
