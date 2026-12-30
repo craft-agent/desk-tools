@@ -16,6 +16,14 @@ On by default. What an agent needs to do a job on the desk.
 | `desk_draft_read`   | list the drafts in projects and at the root with their age, size and number of files, filtered, sorted and in pages (`list`), and look inside one: its tree, its largest files, the files in it that harnesses take for instructions, and what a move would break (`view`)                                                                                                                                 | read              |
 | `desk_inbox_read`   | list what waits in the inbox with its source, the days it has waited, its size and number of files, filtered, sorted and in pages, with the totals of each source (`list`), and look inside one item as inside a draft (`view`)                                                                                                                                                                            | read              |
 
+## Filing (`filing`)
+
+On by default. Brings what is kept to where it belongs.
+
+| Tool                 | What it does                                                                                                                                                                                                                                                                                                                 | Class          |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `desk_draft_promote` | move files, folders and links out of drafts to paths below the kept folders of one project, up to 50 in one call, asking the person every time; a taken name is refused, or the file there goes into the trash first, and an item that reaches a wider audience names it; the result says what stays in each draft they left | administrative |
+
 ## Trash (`trash`)
 
 On by default. Lets go of what is not to be kept, shows what was, and brings it back.

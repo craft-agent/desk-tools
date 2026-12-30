@@ -3,7 +3,7 @@ import { rm, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { removeTemporaryFolders } from "../layout/load.testing"
 import { walkBudget } from "../items/walk"
-import { movablesAt } from "../writes/reach"
+import { movablesAt, type Movable } from "../writes/reach"
 import { lookAll, WRITE_LIMITS } from "../writes/look"
 import { openAs, refusal } from "../layout/desk.testing"
 import { systemError } from "../moves/moves.testing"
@@ -13,6 +13,8 @@ import { add, answering, DRAFTS, namesIn, put, tool, writesDesk } from "../write
 afterEach(removeTemporaryFolders)
 
 const PATHS = [`${DRAFTS}/a.txt`, `${DRAFTS}/b.txt`, `${DRAFTS}/c.txt`]
+
+const trashesOf = ({ home }: Movable) => [home.trash]
 
 async function threeFiles() {
   const desk = await writesDesk()
@@ -96,7 +98,7 @@ describe("the run of the items", () => {
     const { items } = await looked()
     const controller = new AbortController()
     const moved: string[] = []
-    const run = runItems(items, controller.signal, async ({ path }) => {
+    const run = runItems(items, controller.signal, trashesOf, async ({ path }) => {
       controller.abort()
       await Bun.sleep(1)
       moved.push(path)
@@ -108,7 +110,7 @@ describe("the run of the items", () => {
 
   test("goes on after a failure of the system, and gives its code and none of its words", async () => {
     const { items } = await looked()
-    const result = await runItems(items, undefined, async ({ path }) => {
+    const result = await runItems(items, undefined, trashesOf, async ({ path }) => {
       if (path === PATHS[0]) throw systemError("EIO", "at /a/way/outside")
       return path
     })
@@ -123,7 +125,7 @@ describe("the run of the items", () => {
     const limit = WRITE_LIMITS.entries
     WRITE_LIMITS.entries = 2
     try {
-      const result = await runItems(items, undefined, async ({ path }) => path)
+      const result = await runItems(items, undefined, trashesOf, async ({ path }) => path)
       expect(result.done).toEqual(PATHS.slice(0, 2))
       expect(result.errors![PATHS[2]!]).toStartWith("invalid_argument: The items hold more than 2 entries")
     } finally {

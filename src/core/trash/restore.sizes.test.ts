@@ -1,23 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { spawnSync } from "node:child_process"
 import { truncate } from "node:fs/promises"
 import { join } from "node:path"
 import { removeTemporaryFolders } from "../layout/load.testing"
-import { DRAFTS, HALF, namesIn, put, sparseFile, writesDesk } from "../writes/writes.testing"
+import { DRAFTS, HALF, makesSparseFiles, namesIn, put, resize, writesDesk } from "../writes/writes.testing"
 import { bring, letGo, refusedBack } from "./restore.testing"
 
 afterEach(removeTemporaryFolders)
-
-/** One byte more than a number says exactly, which `node:fs` makes no file of. */
-const TOO_LARGE = "9007199254740993"
-
-const resize = (path: string) => spawnSync("truncate", ["-s", TOO_LARGE, path]).status === 0
-
-/** Whether the volume makes files of these sizes, which take no room there, and the program for the second is there. */
-async function makesSparseFiles(): Promise<{ half: boolean; huge: boolean }> {
-  const file = await sparseFile()
-  return { half: file !== undefined, huge: file !== undefined && resize(file) }
-}
 
 const takes = await makesSparseFiles().finally(removeTemporaryFolders)
 

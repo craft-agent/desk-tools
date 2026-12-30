@@ -14,6 +14,23 @@ export const AUDIENCE_SEEN_BY: Readonly<Record<Audience, string>> = {
 /** What has no mark gets this one, so that leaving a mark out never widens who sees a place. */
 export const DEFAULT_AUDIENCE: Audience = "private"
 
+/** A place as far as who sees it tells, known by the `folderId` of its folder where it has one. */
+export type AudiencePlace = { audience: Audience; id?: string }
+
+/** The audiences whose places each have people or callers of their own, so that two of them are not alike. */
+const OWN_PEOPLE: readonly Audience[] = ["shared", "restricted"]
+
+/**
+ * Whether what moves from one place to another would be seen by someone new, as
+ * the marks alone tell: every step up the table, and every way between two
+ * places that are both shared or both restricted.
+ */
+export function reachesWider(from: AudiencePlace, to: AudiencePlace): boolean {
+  if (from.id !== undefined && from.id === to.id) return false
+  const [was, will] = [from, to].map(({ audience }) => AUDIENCES.indexOf(audience))
+  return will! < was! || (will === was && OWN_PEOPLE.includes(to.audience))
+}
+
 /** Whether a caller of this clearance sees what has this audience: the same one and every wider one. */
 export function withinClearance(audience: Audience, clearance: Audience): boolean {
   return AUDIENCES.indexOf(audience) <= AUDIENCES.indexOf(clearance)

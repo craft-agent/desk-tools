@@ -1,4 +1,4 @@
-import { readdir, utimes, writeFile } from "node:fs/promises"
+import { readdir, stat, utimes, writeFile } from "node:fs/promises"
 import { basename, join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { LOCK_FILE, readyTrash, type TrashPlace } from "./box"
@@ -11,7 +11,7 @@ export const OTHERS = "a".repeat(32)
 /** The age, in seconds, of a lock that is old enough to be taken over. */
 export const OLD_S = 31
 /** Longer than a call waits for a lock. */
-export const PAST_THE_WAIT_MS = 11_000
+const PAST_THE_WAIT_MS = 41_000
 
 /** A desk with a file, and the lock of its trash. */
 export async function desk() {
@@ -30,13 +30,24 @@ export async function locked(file: string, seconds: number, text = OTHERS): Prom
   await utimes(file, made, made)
 }
 
+/**
+ * Lets more than a call waits pass, for the clock and for the file of a lock
+ * alike, so that the lock grows no older: as one that other calls hold in turns.
+ */
+export async function passTheWait(setTime: (time: Date) => unknown, lock: string): Promise<void> {
+  setTime(new Date(Date.now() + PAST_THE_WAIT_MS))
+  const { mtimeMs } = await stat(lock)
+  const later = new Date(mtimeMs + PAST_THE_WAIT_MS)
+  await utimes(lock, later, later)
+}
+
 /** A disk on which more than a call waits passes as soon as it asks for a lock. */
 export function waitingOut(setTime: (time: Date) => unknown): Disk {
   let asked = false
-  return watched(({ op, path }) => {
+  return watched(async ({ op, path }) => {
     if (asked || op !== "writeNew" || basename(path) !== LOCK_FILE) return
     asked = true
-    setTime(new Date(Date.now() + PAST_THE_WAIT_MS))
+    await passTheWait(setTime, path)
   })
 }
 

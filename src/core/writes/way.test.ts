@@ -62,7 +62,8 @@ describe("a folder on the way that becomes a link to where the same file lies", 
     const paths = [first, item]
     const items = await lookAll(await movablesAt(await openAs(file), paths), paths)
     const moved: string[] = []
-    const result = await runItems(items, undefined, async ({ path }) => {
+    const trashesOf = ({ home }: (typeof items)[number]) => [home.trash]
+    const result = await runItems(items, undefined, trashesOf, async ({ path }) => {
       moved.push(path)
       await swap(root, folder)
       return path

@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { mkdir, symlink, writeFile } from "node:fs/promises"
+import { mkdir, readFile, stat, symlink, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
-import { makeFolders, removeTemporaryFolders, temporaryFolder } from "../layout/load.testing"
+import { foldsCase, makeFolders, removeTemporaryFolders, temporaryFolder } from "../layout/load.testing"
 import { isInstructions } from "./instructions"
 import type { ItemKind } from "./kind"
 import { measure, READ_LIMITS, walkBudget } from "./walk"
 
 afterEach(removeTemporaryFolders)
+
+const FOLDS_CASE = await foldsCase(await temporaryFolder())
+await removeTemporaryFolders()
 
 const takes = (kind: ItemKind, names: string[], parent = "notes") =>
   names.filter((name) => isInstructions(name, parent, kind))
@@ -53,6 +56,24 @@ describe("isInstructions", () => {
     expect(takes("link", ["AGENTS.md", ".claude", "notes"])).toEqual(["AGENTS.md", ".claude"])
     for (const kind of ["file", "folder", "link", "other"] as const) expect(takes(kind, [".GIT"])).toEqual([".GIT"])
     expect(takes("other", ["AGENTS.md", ".claude"])).toEqual([])
+  })
+
+  test("takes a name that a volume which folds case takes for one of the list", () => {
+    const files = ["AGENT\u017f.md", "\u017fKILL.md", ".mcp.j\u017fon"]
+    expect(takes("file", files)).toEqual(files)
+    expect(takes("folder", [".\u212airo"])).toEqual([".\u212airo"])
+    expect(takes("link", [...files, ".\u212airo"])).toEqual([...files, ".\u212airo"])
+    expect(takes("folder", ["\u017fkills"], ".github")).toEqual(["\u017fkills"])
+    expect(takes("file", ["mcp.json"], ".v\u017fcode")).toEqual(["mcp.json"])
+  })
+
+  test.skipIf(!FOLDS_CASE)("takes those that the disk opens as the listed ones", async () => {
+    const root = await temporaryFolder()
+    await writeFile(join(root, "AGENT\u017f.md"), "rules")
+    await mkdir(join(root, ".\u212airo"))
+    expect(await readFile(join(root, "AGENTS.md"), "utf8")).toBe("rules")
+    expect((await stat(join(root, ".kiro"))).isDirectory()).toBe(true)
+    expect((await measure(root, walkBudget(READ_LIMITS)))!.instructions.total).toBe(2)
   })
 
   test("takes a parent of any name", () => {

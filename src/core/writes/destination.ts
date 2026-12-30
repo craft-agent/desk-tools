@@ -3,7 +3,7 @@ import { ToolError } from "../errors"
 import { hasSystemCode } from "../grant/store"
 import { pathIn, withinPathBytes } from "../items/fields"
 import { isInstructions } from "../items/instructions"
-import { noPermission } from "../items/places"
+import { heldName, noPermission } from "../items/places"
 import type { Measure } from "../items/walk"
 import { isDenied, isGone, mayNotMake } from "../layout/folders"
 import { nameKey } from "../layout/names"
@@ -19,13 +19,20 @@ export type Destination = {
   path: string
   /** The folder of the desk that the way starts at, absolute. */
   base: string
+  /** The `folderId` that the folder at `base` has to have, where it was found by one. */
+  baseId?: string
   /** The names below `base`; the last one is the item's. */
   names: readonly string[]
   /** How many folders on the way, from the first, may be repositories. */
   repositoriesAllowed: number
   /** Tells whether any further folder on the way is a repository. */
   isRepository: (at: string) => Promise<boolean>
+  /** Throws where a folder that is not there cannot be given its name; one that is there keeps it. */
+  requireNewName?: (name: string) => void
 }
+
+/** The way of a destination below its base, and what may lie on it. */
+export type WayBelow = Pick<Destination, "names" | "repositoriesAllowed" | "isRepository">
 
 /** What comes to a destination, and whether a file that lies there may give way to it. */
 export type Arriving = { found: Identity; replace: boolean }
@@ -40,6 +47,10 @@ export type Landing = {
   there?: Look
   /** The file there that gives way, which a move takes into a trash first. */
   over?: { at: string; found: Look }
+  /** The names of the destination, the folders that are there from the second on as the disk spells them. */
+  names: string[]
+  /** The folders on the way that are not there, by paths from the desk's root, the outermost first. */
+  missing: string[]
 }
 
 /** A folder that was made on the way: from the desk's root, and by the way to it from the base of the destination. */
@@ -69,13 +80,15 @@ function takenError(message: string): ToolError {
   return new ToolError("invalid_argument", message, { details: { reason: "taken" } })
 }
 
-async function lookOnWay(at: string, path: string): Promise<Look | undefined> {
+/** `tooLong` can refuse a name that the volume holds nothing by, ahead of the refusal of the way. */
+async function lookOnWay(at: string, path: string, tooLong?: () => void): Promise<Look | undefined> {
   try {
     return await lookAt(realDisk, at)
   } catch (error) {
     if (isDenied(error)) throw noPermission(path)
-    if (hasSystemCode(error, "ENAMETOOLONG")) throw outOfReach(path)
-    throw error
+    if (!hasSystemCode(error, "ENAMETOOLONG")) throw error
+    tooLong?.()
+    throw outOfReach(path)
   }
 }
 
@@ -83,8 +96,13 @@ async function lookOnWay(at: string, path: string): Promise<Look | undefined> {
  * The `folderId` of a folder of the way, or `undefined` where it is not there;
  * anything that is not the desk's own to go through is refused.
  */
-async function folderOnWay(destination: Destination, at: string, index: number): Promise<string | undefined> {
-  const look = await lookOnWay(at, destination.path)
+async function folderOnWay(
+  destination: Destination,
+  at: string,
+  index: number,
+  tooLong?: () => void,
+): Promise<string | undefined> {
+  const look = await lookOnWay(at, destination.path, tooLong)
   if (look === undefined) return undefined
   const isForeign = index >= destination.repositoriesAllowed && (await destination.isRepository(at))
   if (look.kind !== "folder" || isForeign) throw outOfReach(destination.path)
@@ -107,27 +125,38 @@ async function makeFolder(at: string, mode: number | undefined, path: string): P
  * folder that is not there; with it, that one is made and noted in `made`.
  */
 async function walkWay(destination: Destination, making?: { mode: number | undefined; made: Made[] }) {
-  const { path, base, names } = destination
+  const { path, base, baseId, names } = destination
   // The base is a place of the desk itself, which the index -1 keeps from being taken for a repository.
   const id = await folderOnWay(destination, base, -1)
   if (id === undefined) throw outOfReach(path)
+  if (baseId !== undefined && id !== baseId) throw staleError(path)
   const parts = path.split("/")
+  const above = parts.slice(0, parts.length - names.length)
+  const spelled = [...names]
+  const shownTo = (index: number) => [...above, ...spelled.slice(0, index + 1)].join("/")
   let way: Way = [{ at: base, id }]
   for (const [index, name] of names.slice(0, -1).entries()) {
     const folder = way.at(-1)!.at
-    const at = join(folder, name)
-    let found = await folderOnWay(destination, at, index)
+    // The first name stays as it was given; a further one is asked for in a folder that was judged.
+    if (index > 0) spelled[index] = await heldName(folder, name)
+    const at = join(folder, spelled[index]!)
+    let found = await folderOnWay(destination, at, index, () => destination.requireNewName?.(name))
     let isMade = false
     if (found === undefined) {
-      if (making === undefined) return { folder, complete: false }
+      // Below a folder that is not there is none that is, so each of these would be made.
+      for (const further of names.slice(index, -1)) destination.requireNewName?.(further)
+      if (making === undefined) {
+        const missing = names.slice(index, -1).map((_, further) => shownTo(index + further))
+        return { folder, complete: false, names: spelled, missing }
+      }
       isMade = await makeFolder(at, making.mode, path)
       found = await folderOnWay(destination, at, index)
       if (found === undefined) throw staleError(path)
     }
     way = [...way, { at, id: found }]
-    if (isMade) making!.made.push({ path: parts.slice(0, parts.length - names.length + index + 1).join("/"), way })
+    if (isMade) making!.made.push({ path: shownTo(index), way })
   }
-  return { folder: way.at(-1)!.at, complete: true }
+  return { folder: way.at(-1)!.at, complete: true, names: spelled, missing: [] }
 }
 
 /**
@@ -136,17 +165,18 @@ async function walkWay(destination: Destination, making?: { mode: number | undef
  * that gives way to a file.
  */
 export async function landingAt(destination: Destination, { found, replace }: Arriving): Promise<Landing> {
-  const { path, base, names } = destination
-  const { folder, complete } = await walkWay(destination)
+  const { path, base } = destination
+  const { folder, complete, names, missing } = await walkWay(destination)
   const at = join(base, ...names)
+  const landing = { at, folder, names, missing }
   const there = complete ? await lookOnWay(at, path) : undefined
-  if (there === undefined) return { at, folder }
-  if (found.kind !== "folder" && holds(there, found)) return { at, folder, there }
+  if (there === undefined) return landing
+  if (found.kind !== "folder" && holds(there, found)) return { ...landing, there }
   if (!hasFurtherNames(found.kind) || !hasFurtherNames(there.kind)) {
     throw takenError(`"${path}" is taken. Move what is there first.`)
   }
   if (!replace) throw takenError(`"${path}" is taken by a file. With replace: true that one goes into the trash.`)
-  return { at, folder, there, over: { at, found: there } }
+  return { ...landing, there, over: { at, found: there } }
 }
 
 /** Refuses a move across volumes, and one that changes a folder which may not be written. */
@@ -227,6 +257,30 @@ export async function makeWay(destination: Destination, mode?: number): Promise<
   return made
 }
 
+/**
+ * Runs a move to a destination after making the folders on its way; those that
+ * were made go again where it fails.
+ */
+export async function moveIntoWay<T>(
+  destination: Destination,
+  mode: number | undefined,
+  move: () => Promise<T>,
+): Promise<{ made: Made[]; moved: T }> {
+  const made = await makeWay(destination, mode)
+  try {
+    return { made, moved: await move() }
+  } catch (error) {
+    await unmakeWay(made)
+    throw error
+  }
+}
+
+/** What the record of a file that gives way says of it, its way from the base as the disk spells it. */
+export async function overFacts({ folder, names }: Landing, over: NonNullable<Landing["over"]>) {
+  const name = await heldName(folder, names.at(-1)!)
+  return { from: [...names.slice(0, -1), name].join("/"), bytes: Number(over.found.size ?? 0), files: 1 }
+}
+
 /** The refusal of an item that the call named and that does not say what it holds for instructions. */
 export function instructionsError(given: string, files: readonly string[]): ToolError {
   const named = withinPathBytes(files)
@@ -238,8 +292,8 @@ export function instructionsError(given: string, files: readonly string[]): Tool
 /**
  * What of an item harnesses would take for instructions where it comes to lie,
  * by paths from the desk's root: the item itself where its name or a folder on
- * the way makes it so, and what the walk found in it. The walk judges the
- * item's entries by the name the item has now, which has to be its new one.
+ * the way makes it so, and what the walk found in it. The walk has to have
+ * judged the item's entries by the name it gets (see `judgedAs` of `measure`).
  */
 export function instructionsAt(
   { path, base, names }: Destination,

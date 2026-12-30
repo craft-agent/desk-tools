@@ -12,6 +12,7 @@ import { isDenied, isGone } from "../layout/folders"
 import { isGitEntry, isKnownInProject } from "../layout/known"
 import { nameKey } from "../layout/names"
 import { inboxHome, projectHome, rootHome, type TrashHome } from "../trash/places"
+import type { WayBelow } from "./destination"
 import { judgeAll } from "./refusals"
 import { requireProject, wayTo, type Way } from "./way"
 
@@ -31,12 +32,20 @@ export type Named = (
   project?: string
 }
 
+/** Which of the named places a call takes from, and what the refusal of any other path asks for. */
+export type Reach = { takes: (named: Named) => boolean; ask: string }
+
+/** The reach of a discard: every place that has a name here. */
+const ANY_NAMED: Reach = {
+  takes: () => true,
+  ask: "Give the path of a draft, of something in one, of an inbox item, or of an entry that the layout does not know in a project's folder.",
+}
+
 /** The first folders on a way into a draft, which may be repositories: the drafts folder and the draft's own. */
 export const DRAFT_REPOSITORIES = 2
 
-function outOfReach(path: string): ToolError {
-  const message = `"${path}" is out of reach. Give the path of a draft, of something in one, of an inbox item, or of an entry that the layout does not know in a project's folder.`
-  return new ToolError("forbidden", message, { details: { reason: "out_of_reach" } })
+function outOfReach(path: string, { ask }: Reach): ToolError {
+  return new ToolError("forbidden", `"${path}" is out of reach. ${ask}`, { details: { reason: "out_of_reach" } })
 }
 
 function unknownItem(path: string): ToolError {
@@ -73,8 +82,16 @@ export function inboxNamed(desk: Desk, parts: string[]): Named | undefined {
   return { kind: "inbox", home: inboxHome(desk) }
 }
 
+/** A kept folder of a project or something in it, at any depth, by the names from the project's folder. */
+export function keptWay(project: Project, names: string[]): WayBelow | undefined {
+  const [first = "", ...below] = names
+  const kept = project.form.kept.find((name) => nameKey(name) === nameKey(first))
+  if (kept === undefined || below.length === 0 || names.some(isHistory)) return undefined
+  return { names: [kept, ...below], repositoriesAllowed: 0, isRepository: isTracked }
+}
+
 /** What a path names, told without a look at anything that lies there. */
-async function namedAt(desk: Desk, path: string, signal?: AbortSignal): Promise<Named> {
+export async function namedAt(desk: Desk, path: string, reach: Reach, signal?: AbortSignal): Promise<Named> {
   const { parts, project } = await readItemPath(desk, path, signal)
   let named: Named | undefined
   if (project !== undefined) {
@@ -85,7 +102,7 @@ async function namedAt(desk: Desk, path: string, signal?: AbortSignal): Promise<
     const draft = desk.sight.drafts ? draftNamed(desk, rootHome(desk), parts) : undefined
     named = draft ?? inboxNamed(desk, parts)
   }
-  if (named === undefined) throw outOfReach(path)
+  if (named === undefined || !reach.takes(named)) throw outOfReach(path, reach)
   return named
 }
 
@@ -107,12 +124,12 @@ async function requireItem(at: string, name: string, path: string): Promise<void
 }
 
 /** An item of the inbox, whose way `inboxItemAt` judges. */
-async function inboxFound(desk: Desk, home: TrashHome, path: string): Promise<Found> {
+async function inboxFound(desk: Desk, home: TrashHome, path: string, reach: Reach): Promise<Found> {
   let item
   try {
     item = await inboxItemAt(desk, path)
   } catch (error) {
-    throw isToolError(error) && error.details?.reason === "out_of_reach" ? outOfReach(path) : error
+    throw isToolError(error) && error.details?.reason === "out_of_reach" ? outOfReach(path, reach) : error
   }
   await requireItem(item.at, item.name, path)
   const from = item.source === null ? item.name : `${item.source}/${item.name}`
@@ -128,8 +145,8 @@ export async function isTracked(at: string): Promise<boolean> {
  * The item at a named path, gone to name by name from its home: every folder on
  * the way is one of its own, and none inside a draft is a repository.
  */
-async function foundAt(desk: Desk, named: Named, path: string): Promise<Found> {
-  if (named.kind === "inbox") return inboxFound(desk, named.home, path)
+async function foundAt(desk: Desk, named: Named, path: string, reach: Reach): Promise<Found> {
+  if (named.kind === "inbox") return inboxFound(desk, named.home, path, reach)
   const { kind, home, names } = named
   const held: string[] = []
   let at = home.at
@@ -141,9 +158,9 @@ async function foundAt(desk: Desk, named: Named, path: string): Promise<Found> {
     held.push(name)
     if (isLast) continue
     const stats = await statsOnWay(at, path)
-    if (stats.isSymbolicLink()) throw outOfReach(path)
+    if (stats.isSymbolicLink()) throw outOfReach(path, reach)
     if (!stats.isDirectory()) throw unknownItem(path)
-    if (index >= DRAFT_REPOSITORIES && (await isTracked(at))) throw outOfReach(path)
+    if (index >= DRAFT_REPOSITORIES && (await isTracked(at))) throw outOfReach(path, reach)
   }
   const name = held.at(-1)!
   await requireItem(at, name, path)
@@ -151,8 +168,9 @@ async function foundAt(desk: Desk, named: Named, path: string): Promise<Found> {
   return { path: posix.join(home.path, from), at, name, home, from }
 }
 
-async function movableAt(desk: Desk, named: Named, path: string): Promise<Movable> {
-  const item = await foundAt(desk, named, path)
+/** The item at a named path, with the way to it from the desk's root. */
+export async function movableAt(desk: Desk, named: Named, path: string, reach: Reach): Promise<Movable> {
+  const item = await foundAt(desk, named, path, reach)
   const way = await wayTo(desk.layout.root, item.at, path)
   requireProject(way, item.home.at, named.project, path)
   return { ...item, way }
@@ -164,6 +182,6 @@ async function movableAt(desk: Desk, named: Named, path: string): Promise<Movabl
  * nothing on the disk is looked at while one of them is out of reach.
  */
 export async function movablesAt(desk: Desk, paths: readonly string[], signal?: AbortSignal): Promise<Movable[]> {
-  const named = await judgeAll(paths, paths, (path) => namedAt(desk, path, signal))
-  return judgeAll(named, paths, (item, path) => movableAt(desk, item, path))
+  const named = await judgeAll(paths, paths, (path) => namedAt(desk, path, ANY_NAMED, signal))
+  return judgeAll(named, paths, (item, path) => movableAt(desk, item, path, ANY_NAMED))
 }

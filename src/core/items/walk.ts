@@ -58,6 +58,9 @@ export type Measure = {
   ended: boolean
 }
 
+/** The name of an item and that of the folder it lies in, by which it is judged for instructions. */
+export type Placed = { name: string; parent: string }
+
 /** An entry that a walk counts: `path` in the item, "." for the item itself, and the text of a link's target. */
 export type Counted = { path: string; stats: BigIntStats; target?: string }
 
@@ -295,9 +298,10 @@ async function unlessGone<T>(look: Promise<T>): Promise<T | undefined> {
  * `onMet` of every entry in it, a folder after what it holds. `onEntry` is told
  * of every entry that is counted as it is met, the item itself first, in an
  * order that is the same for the same tree. `spellings` are further absolute
- * paths the item is known by, by which a link can lead into it. `undefined`
- * when nothing is at the path, or when the item went or gave way to another
- * while it was measured.
+ * paths the item is known by, by which a link can lead into it. `judgedAs`
+ * stands for where the item is to lie, so that what counts as instructions is
+ * told for there. `undefined` when nothing is at the path, or when the item
+ * went or gave way to another while it was measured.
  */
 export async function measure(
   path: string,
@@ -307,9 +311,10 @@ export async function measure(
     onMet?: (met: Met) => void
     onEntry?: (entry: Counted) => void
     spellings?: readonly string[]
+    judgedAs?: Placed
   } = {},
 ): Promise<Measure | undefined> {
-  const { signal, onMet, onEntry, spellings = [] } = options
+  const { signal, onMet, onEntry, spellings = [], judgedAs } = options
   throwIfAborted(signal)
   const item = resolve(path)
   const id = await unlessGone(idAt(item))
@@ -333,8 +338,8 @@ export async function measure(
   const { stats } = look
   const totals = folderTotals(changedAt(stats))
   const kind = kindOf(stats)
-  const name = basename(item)
-  const listed = isInstructions(name, basename(dirname(item)), kind)
+  const { name, parent } = judgedAs ?? { name: basename(item), parent: basename(dirname(item)) }
+  const listed = isInstructions(name, parent, kind)
   if (listed) addNamed(walk.found.instructions, ".")
   if (take(walk, 1) === 1) {
     tellEntry(walk, ".", look)
