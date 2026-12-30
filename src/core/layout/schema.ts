@@ -4,6 +4,8 @@ import { areaNameAt, layoutProblem, type LayoutProblem } from "./problems"
 
 export const audienceSchema = z.enum(AUDIENCES)
 
+export const MAX_CLONE_PLACES = 20
+
 const formSchema = z.strictObject({
   kept: z.array(z.string()).optional(),
   required: z.array(z.string()).optional(),
@@ -41,6 +43,7 @@ export const layoutFileSchema = z.strictObject({
   trash: z.strictObject({ folder: z.string() }),
   records: z.strictObject({ folder: z.string() }).optional(),
   people: z.strictObject({ folder: z.string() }).optional(),
+  clones: z.array(z.string()).max(MAX_CLONE_PLACES).optional(),
   guide: z.string().optional(),
   form: formSchema.optional(),
   areas: z.array(areaSchema),

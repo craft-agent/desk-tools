@@ -52,6 +52,7 @@ describe("loadLayout on a valid file", () => {
       guide: "AGENTS.md",
       audiences: { drafts: "private", inbox: "private" },
       areas: [],
+      clones: [],
     })
   })
 
