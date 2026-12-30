@@ -72,11 +72,12 @@ tells an agent how to use its tools.
   trash on the desk, lists what lies there, and brings it back. A person
   [empties it](docs/tools.md#emptying-the-trash) with a command in a terminal.
 - **Projects** (`projects`, off by default): lists the projects with what is
-  [recorded](docs/records.md) of them, and finds one by any name it goes by.
+  [recorded](docs/records.md) of them, finds one by any name it goes by, and
+  makes a new one with its folders and its record.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 
-Still planned, all off by default: making a project and keeping its record, its
+Still planned, all off by default: changing the record of a project, its
 repositories, and the people a person works with.
 
 Every write goes through your harness's approval and names each item it moves;

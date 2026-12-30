@@ -84,11 +84,12 @@ whatever somebody put into a trash.
 
 ## Projects (`projects`)
 
-Off by default. Says what is [recorded](records.md) of the projects.
+Off by default. Says what is [recorded](records.md) of the projects, and makes a project.
 
-| Tool                | What it does                                                                                                                                                                                                                                                                                                        | Class |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `desk_project_read` | list the projects with their other names, what they are, whether they are going on and their organization, filtered by status or organization and in pages, with the names that several share (`list`), and show one by any of its names with its links, who may see it and where a broken record is wrong (`view`) | read  |
+| Tool                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                     | Class             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `desk_project_read`   | list the projects with their other names, what they are, whether they are going on and their organization, filtered by status or organization and in pages, with the names that several share (`list`), and show one by any of its names with its links, who may see it and where a broken record is wrong (`view`)                                                                                                              | read              |
+| `desk_project_ensure` | make a project: its folder in an area, the folders that its form requires and, where a field for it is given, its record; on a project that is there it adds what is missing and changes nothing else, and it can record a project that has no folder; a name that another project has is refused unless the call allows it, as is one that is not free; it writes no guide and says where the form asks for one that is missing | idempotent change |
 
 ## Grants (`grants`)
 

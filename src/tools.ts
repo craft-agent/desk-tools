@@ -5,6 +5,7 @@ import { inboxMoveTool } from "./core/filing/move"
 import { promoteTool } from "./core/filing/promote"
 import { inboxReadTool } from "./core/inbox/read"
 import { layoutReadTool } from "./core/layout"
+import { projectEnsureTool } from "./core/projects/ensure"
 import { projectReadTool } from "./core/projects/read"
 import { trashAddTool } from "./core/trash/add"
 import { trashReadTool } from "./core/trash/read"
@@ -23,4 +24,5 @@ export const ALL_TOOLS: ToolSpec[] = [
   trashAddTool(INIT_COMMAND, trashEmptyCommand),
   trashRestoreTool(INIT_COMMAND),
   projectReadTool(INIT_COMMAND),
+  projectEnsureTool(INIT_COMMAND),
 ]
