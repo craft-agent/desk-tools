@@ -21,3 +21,8 @@ export function trashEmptyCommand(layoutFile: string, env: Environment = process
   const command = `${PROGRAM} trash empty`
   return layoutFile === defaultLayoutFile(env, PROJECT_PROFILE) ? command : layoutCommand(command, layoutFile)
 }
+
+/** The same command with the clearance without which it leaves the trash of the records of people alone. */
+export function peopleEmptyCommand(layoutFile: string, env: Environment = process.env): string {
+  return `${trashEmptyCommand(layoutFile, env)} --clearance restricted`
+}

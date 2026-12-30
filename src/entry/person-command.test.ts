@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { defaultLayoutFile } from "./layout-file"
-import { INIT_COMMAND, trashEmptyCommand } from "./person-command"
+import { INIT_COMMAND, peopleEmptyCommand, trashEmptyCommand } from "./person-command"
 import { PROJECT_PROFILE } from "./profile"
 
 describe("the command that empties the trash", () => {
@@ -15,5 +15,9 @@ describe("the command that empties the trash", () => {
     expect(trashEmptyCommand("/srv/my desk/layout.json", env)).toBe(
       `${command} --layout-file '/srv/my desk/layout.json'`,
     )
+  })
+
+  test("has the clearance that the records of people need", () => {
+    expect(peopleEmptyCommand(defaultLayoutFile(env, PROJECT_PROFILE), env)).toBe(`${command} --clearance restricted`)
   })
 })

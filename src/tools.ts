@@ -14,7 +14,7 @@ import { projectReadTool } from "./core/projects/read"
 import { trashAddTool } from "./core/trash/add"
 import { trashReadTool } from "./core/trash/read"
 import { trashRestoreTool } from "./core/trash/restore"
-import { INIT_COMMAND, trashEmptyCommand } from "./entry/person-command"
+import { INIT_COMMAND, peopleEmptyCommand, trashEmptyCommand } from "./entry/person-command"
 
 /** Every tool spec of the package; entry points register their tools from this list. */
 export const ALL_TOOLS: ToolSpec[] = [
@@ -30,7 +30,7 @@ export const ALL_TOOLS: ToolSpec[] = [
   projectReadTool(INIT_COMMAND),
   projectEnsureTool(INIT_COMMAND),
   projectEditTool(INIT_COMMAND),
-  personReadTool(INIT_COMMAND),
+  personReadTool(INIT_COMMAND, peopleEmptyCommand),
   personEnsureTool(INIT_COMMAND),
   personEditTool(INIT_COMMAND),
 ]
