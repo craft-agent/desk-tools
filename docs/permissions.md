@@ -58,6 +58,27 @@ enough, such as one that moves files, is refused instead, with the reason, and
 can be called again once that is fixed. The other harnesses show the call's
 arguments either way.
 
+## The command that deletes
+
+`trash empty` is for a person (see
+[Emptying the trash](tools.md#emptying-the-trash)). It asks on a terminal, which
+most agents' shells do not have. An agent can make one of its own, though, and
+answer there. A rule on the shell keeps it from the command:
+
+| Harness     | Rule                                                                                                                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OpenCode    | `{ "action": "shell", "resource": "*desk-tools-cli*trash empty*", "effect": "deny" }` in `permissions`, below any rule that allows more                                              |
+| OpenCode V1 | `"bash": { "*desk-tools-cli*trash empty*": "deny" }` in `permission`, below any rule that allows more                                                                                |
+| Claude Code | `Bash(*desk-tools-cli*trash empty*)` in `permissions.deny` of `~/.claude/settings.json`                                                                                              |
+| Codex       | none: a rule matches word by word from the first one on, and the version in this command changes; a `PreToolUse` hook can look for the text                                          |
+| Grok Build  | `Bash(*desk-tools-cli*trash empty*)` in `deny` under `[permission]` of `~/.grok/config.toml`                                                                                         |
+| Antigravity | `command(regex:npx -y -p @craftsamo/desk-tools@.* desk-tools-cli trash empty)` in `permissions.deny` of `~/.gemini/antigravity-cli/settings.json`; it matches from the first word on |
+| Hermes      | `*desk-tools-cli*trash empty*` in `approvals.deny` of `~/.hermes/config.yaml`                                                                                                        |
+
+They hold where approvals are skipped as well. But they compare the text of a
+command, so a script that puts the words together gets past them: they keep an
+agent from taking a wrong turn, and not one that is set on it.
+
 ## Writes no one is there to approve
 
 A grant limits a job's writes to one tool, for at most 90 days. The person

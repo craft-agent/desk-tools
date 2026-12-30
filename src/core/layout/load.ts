@@ -1,7 +1,7 @@
 import { throwIfAborted } from "../abort"
 import { checkLayout, versionProblem, type CheckedLayout } from "./check"
 import { readLayoutFile } from "./file"
-import { findAreas, resolveRoot, rootPath, type LayoutArea } from "./folders"
+import { findAreas, resolveRoot, rootFolderProblems, rootPath, type LayoutArea } from "./folders"
 import { areaNameAt, layoutProblem, type LayoutProblem } from "./problems"
 import { repeatedKeys } from "./same-keys"
 import { layoutFileSchema, schemaProblems, type LayoutFile } from "./schema"
@@ -54,7 +54,8 @@ async function judgeContent(
     return { state: "invalid", problems: [...judged, layoutProblem("root", ["root"], detail)], shape }
   }
   const found = await findAreas(root, checked.areas, signal)
-  const problems = [...judged, ...found.problems]
+  const atRoot = await rootFolderProblems(root, { drafts: drafts.folder, inbox: inbox.folder }, found.areas)
+  const problems = [...judged, ...found.problems, ...atRoot]
   if (problems.length > 0) return { state: "invalid", problems, shape }
   return {
     state: "ready",

@@ -73,6 +73,7 @@ class OptionFlagsTest(unittest.TestCase):
                 "draft_idle_days": days,
                 "inbox_wait_days": days,
                 "guide_max_chars": {"type": "number", "integer": True, "min": 500, "max": 100000},
+                "prompt_max_chars": {"type": "number", "integer": True, "min": 300, "max": 4000},
             },
         )
 

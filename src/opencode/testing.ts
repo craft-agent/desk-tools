@@ -7,6 +7,7 @@ import {
   askPersonOnly,
   defineTool,
   isWithin,
+  type CallDescription,
   type Grant,
   type ToolSpec,
   type Translations,
@@ -159,15 +160,23 @@ export const PIN_ID = "demo_thing_stamp"
 /** The failure a harness reports when the pin fixture's described state changed after the prompt. */
 export const PIN_STALE = `stale: ${PIN_ID} did not run: what its approval showed changed before it could run. Call it again to be asked again.`
 
-/** What the pin fixture describes now: a test changes it where the harness asks for approval. */
-export type PinState = { value: string; failing?: boolean; refusal?: ToolError }
+/**
+ * What the pin fixture describes now: a test changes it where the harness asks
+ * for approval. `described` is what its last run was given as such.
+ */
+export type PinState = { value: string; failing?: boolean; refusal?: ToolError; described?: CallDescription }
 
 /** An add tool of `alpha` whose describer reads `state`: a fact from its `value`, throwing `refusal` while set, else a plain error while `failing`. */
 export function pinSpecs(events: string[], state: PinState): ToolSpec[] {
+  const plain = fixture(PIN_ID, "alpha", "add", events)
   return [
     defineTool({
-      ...fixture(PIN_ID, "alpha", "add", events),
+      ...plain,
       input: writeInput,
+      execute: (args, ctx) => {
+        state.described = ctx.described
+        return plain.execute(args, ctx)
+      },
       describe: () => {
         if (state.refusal) throw state.refusal
         if (state.failing) throw new Error("cannot tell")

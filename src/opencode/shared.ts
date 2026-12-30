@@ -97,14 +97,15 @@ export function harnessError(error: ToolError): Error {
 
 /**
  * Runs a tool through core `invoke`, after `checkPin` has found what its
- * approval showed unchanged (a `pin` of `undefined` checks nothing); a tool
- * failure, `stale` included, reaches the harness as an `Error` reading
- * `<code>: <message>`, with `details` as JSON on a line of its own when set.
+ * approval showed unchanged (a `pin` of `undefined` checks nothing), with that
+ * description as `described` in the context; a tool failure, `stale` included,
+ * reaches the harness as an `Error` reading `<code>: <message>`, with `details`
+ * as JSON on a line of its own when set.
  */
 export async function runTool(spec: ToolSpec, args: unknown, ctx: ToolContext, pin?: string): Promise<unknown> {
   try {
-    await checkPin(spec, args, ctx, pin, DESCRIBE_TIMEOUT_MS)
-    return await invoke(spec, args, ctx)
+    const described = await checkPin(spec, args, ctx, pin, DESCRIBE_TIMEOUT_MS)
+    return await invoke(spec, args, { ...ctx, described })
   } catch (error) {
     if (!isToolError(error)) throw error
     throw harnessError(error)

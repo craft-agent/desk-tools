@@ -117,14 +117,19 @@ twice: a parser keeps the last alone, and the marks in the first of two
 
 ## Names
 
-A name is that of one folder or file, never a path. It holds no `/` and no
-control character, has no space at either end and at most 255 bytes, and is
-not `.agents`, where harnesses look for skills. That of a project starts with no
-dot, since the tools pass over such folders.
+A name is that of one folder or file, never a path. It holds no `/`, nor `\` on
+Windows, and no control character, has no space at either end and at most 255
+bytes, and is not `.agents`, where harnesses look for skills, or `.git`, where
+git keeps a repository's history. That of a project starts with no dot, since
+the tools pass over such folders.
 
 The names at the root differ from each other, and so do those in a project,
 also where a file system would take two for one: `Docs` and `docs`, or two ways
 to write the same accent.
+
+The tools know a folder by its present name alone. When you give the drafts, the
+inbox or the trash another name here, rename the folders that are there along
+with it, or nothing finds what lies in them any more.
 
 ## Who may see what
 

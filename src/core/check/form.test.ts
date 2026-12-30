@@ -26,6 +26,9 @@ describe("the check of a project's folders", () => {
     ])
     expect([result.projects_total, result.projects_checked, result.projects_in_order]).toEqual([2, 2, 1])
     expect(Object.keys(result.fixes)).toEqual(["missing", "no_folder", "unknown"])
+    expect(result.fixes.unknown).toBe(
+      "Show it to the person, who says whether it goes or is added to the layout. Move nothing by hand: the tool for the trash takes it where it can.",
+    )
   })
 
   test("holds each area to its own form", async () => {

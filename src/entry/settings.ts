@@ -380,25 +380,37 @@ export function parseTargetSettings(
 }
 
 /**
- * Reads the layout file from the command line and environment of a command
- * that takes no other setting: any other flag is `invalid_argument`, and no
- * other setting's variable is read, so one that is wrong cannot stop the
- * command. The profile must declare `layout_file`.
+ * Reads some of the package's own settings from the command line and
+ * environment of a command that takes no other setting: any other flag is
+ * `invalid_argument`, and no other setting's variable is read, so one that is
+ * wrong cannot stop the command. `layout_file` is filled in when it is named.
  */
+export function parseOnlyOptions(
+  names: readonly string[],
+  argv: string[],
+  env: Record<string, string | undefined>,
+  profile: EntryProfile = PROJECT_PROFILE,
+): ToolOptions {
+  const declared = Object.entries(profileOptions(profile)).filter(([name]) => names.includes(name))
+  const only: EntryProfile = { ...profile, options: Object.fromEntries(declared) }
+  const flags = readFlags(argv, only)
+  const other = Object.keys(flags).find((name) => !names.includes(name))
+  if (other !== undefined) {
+    throw new ToolError("invalid_argument", `Unknown option "${settingOptions(only)[other]!.flag}".`)
+  }
+  return withLayoutFile(optionsFrom(flags, env, only), env, only)
+}
+
+/** Reads the layout file alone, as `parseOnlyOptions` reads it. The profile must declare `layout_file`. */
 export function parseLayoutFileOnly(
   argv: string[],
   env: Record<string, string | undefined>,
   profile: EntryProfile = PROJECT_PROFILE,
 ): string {
-  const declared = Object.entries(profileOptions(profile)).filter(([name]) => name === LAYOUT_FILE_OPTION)
-  if (declared.length === 0) throw new Error(`The profile does not declare the ${LAYOUT_FILE_OPTION} option.`)
-  const only: EntryProfile = { ...profile, options: Object.fromEntries(declared) }
-  const flags = readFlags(argv, only)
-  const other = Object.keys(flags).find((name) => name !== LAYOUT_FILE_OPTION)
-  if (other !== undefined) {
-    throw new ToolError("invalid_argument", `Unknown option "${settingOptions(only)[other]!.flag}".`)
+  if (!(LAYOUT_FILE_OPTION in profileOptions(profile))) {
+    throw new Error(`The profile does not declare the ${LAYOUT_FILE_OPTION} option.`)
   }
-  return withLayoutFile(optionsFrom(flags, env, only), env, only)[LAYOUT_FILE_OPTION] as string
+  return parseOnlyOptions([LAYOUT_FILE_OPTION], argv, env, profile)[LAYOUT_FILE_OPTION] as string
 }
 
 /**

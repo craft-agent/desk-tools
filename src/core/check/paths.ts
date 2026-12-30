@@ -5,9 +5,9 @@ import { throwIfAborted } from "../abort"
 import { isRepository } from "../items/git-ties"
 import { isLayoutFolder } from "../items/places"
 import { isSpent, type WalkBudget } from "../items/walk"
-import type { ProjectForm } from "../layout/check"
 import type { AreaProjects, Desk, Project } from "../layout/desk"
 import { isGone } from "../layout/folders"
+import { isKnownInProject } from "../layout/known"
 import { nameKey } from "../layout/names"
 import { shownAreas } from "../layout/view"
 import { mentionsIn, type Mention } from "./mentions"
@@ -92,12 +92,6 @@ function layoutNames({ desk, listed }: Reach): ReadonlySet<string> {
   return new Set(names.map(nameKey))
 }
 
-function isKnownInProject({ desk }: Reach, form: ProjectForm, name: string): boolean {
-  const { folders, guide } = desk.layout
-  const known = [...form.kept, ...form.other, folders.drafts, folders.trash, guide]
-  return known.some((other) => nameKey(other) === nameKey(name))
-}
-
 /**
  * The names from the desk's root that a path leads to from a folder, or
  * `undefined` where it climbs off the desk, or back out of a name of its own,
@@ -180,7 +174,7 @@ async function judged(reach: Reach, home: GuideHome, path: string, link: boolean
     link ||
     first === "." ||
     first === ".." ||
-    (home.project !== undefined && isKnownInProject(reach, home.project.form, first)) ||
+    (home.project !== undefined && isKnownInProject(reach.desk, home.project.form, first)) ||
     (await isEntry(reach, [...home.parts, first], look))
   if (fromHome) readings.push(followed(home.parts, names))
   if (readings.length === 0) return "silent"

@@ -183,7 +183,7 @@ describe("checkPin for a tool that needs its description", () => {
   const pinned = async () => (await ask(fixture().spec)).pin
 
   test("passes on an unchanged state", async () => {
-    await expect(check(fixture().spec, await pinned())).resolves.toBeUndefined()
+    await expect(check(fixture().spec, await pinned())).resolves.toEqual({ facts: [{ label: "Size", value: "1" }] })
   })
 
   test("throws stale when the state changed", async () => {

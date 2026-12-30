@@ -37,6 +37,12 @@ describe("V2 pin", () => {
     expect(run.error).toBeUndefined()
   })
 
+  test("hands the tool the description it compared", async () => {
+    const state: PinState = { value: "a" }
+    await call(PIN_ID, state)
+    expect(state.described).toEqual({ facts: [{ label: "Value", value: "a" }] })
+  })
+
   test("fails with stale, without running, when the described state changed while asking", async () => {
     const state = { value: "a" }
     const run = await call(PIN_ID, state, () => (state.value = "b"))

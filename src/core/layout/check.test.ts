@@ -43,6 +43,12 @@ describe("checkLayout names", () => {
     ])
   })
 
+  test("reserves .git for every name of the layout", () => {
+    expect(places({ drafts: { folder: ".git" } })).toEqual(["bad_name drafts.folder"])
+    expect(places({ trash: { folder: ".Git" } })).toEqual(["bad_name trash.folder"])
+    expect(places({ form: { kept: [".git"] } })).toEqual(["bad_name form.kept[0]"])
+  })
+
   test("refuses one name for two things at the root", () => {
     expect(places({ inbox: { folder: "DRAFTS" } })).toEqual(["same_name inbox.folder"])
     expect(places({ drafts: { folder: "agents.md" } })).toEqual(["same_name guide"])

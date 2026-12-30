@@ -10,6 +10,9 @@ const made: string[] = []
 /** The command that a refusal for the layout is to name. */
 export const INIT_COMMAND = "demo-cli init"
 
+/** The command that empties the trashes of a layout file's desk, as the tools of the tests name it. */
+export const emptyCommand = (layoutFile: string) => `demo-cli trash empty ${layoutFile}`
+
 /** A new empty folder, by its real path. */
 export async function temporaryFolder(): Promise<string> {
   const folder = await realpath(await mkdtemp(join(tmpdir(), "layout-")))

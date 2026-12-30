@@ -1,11 +1,16 @@
+import { sep } from "node:path"
+
 /** The longest name a folder or a file can have on the usual volumes, in bytes of UTF-8. */
 export const MAX_NAME_BYTES = 255
 
 /** A path separator, or a control character that could forge a line wherever the name is shown. */
 const NOT_IN_A_NAME = /[/\p{Cc}]/u
 
-/** The folder harnesses read skills from, so whatever a job holds there would be loaded as one. */
-const SKILL_FOLDER = ".agents"
+/**
+ * The folder harnesses read skills from, so whatever a job holds there would be
+ * loaded as one, and the folder git keeps a repository's history in.
+ */
+const RESERVED_NAMES: ReadonlySet<string> = new Set([".agents", ".git"])
 
 /**
  * The form in which two names are compared: a volume may fold case and
@@ -35,8 +40,8 @@ export function isDotName(name: string): boolean {
 
 /**
  * Whether a string names one folder or file directly in another and reads as
- * what it is: no path, no `.` or `..`, no space around it that a person would
- * not see, and never the folder harnesses read skills from.
+ * what it is: no path, by the system's separator neither, no `.` or `..`, no
+ * space around it that a person would not see, and no reserved name.
  */
 export function isPlainName(name: string): boolean {
   return (
@@ -45,7 +50,8 @@ export function isPlainName(name: string): boolean {
     name !== ".." &&
     name === name.trim() &&
     !NOT_IN_A_NAME.test(name) &&
+    !name.includes(sep) &&
     Buffer.byteLength(name, "utf8") <= MAX_NAME_BYTES &&
-    nameKey(name) !== SKILL_FOLDER
+    !RESERVED_NAMES.has(nameKey(name))
   )
 }

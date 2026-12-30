@@ -32,6 +32,11 @@ describe("isPlainName", () => {
     expect(isPlainName(".Agents")).toBe(false)
     expect(isPlainName(".agent\u017f")).toBe(false)
   })
+
+  test("refuses the folder of git's history, and takes what else git keeps", () => {
+    expect([".git", ".GIT"].map(isPlainName)).toEqual([false, false])
+    expect([".gitignore", ".github", "git"].map(isPlainName)).toEqual([true, true, true])
+  })
 })
 
 describe("nameKey", () => {

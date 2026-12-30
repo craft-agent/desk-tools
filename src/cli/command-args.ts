@@ -1,6 +1,7 @@
 import { isAbortError, isToolError, ToolError } from "../core"
 import { LAYOUT_FILE_FLAG } from "../core/layout/refusal"
 import { parseLayoutFileOnly } from "../entry/settings"
+import { visible } from "../entry/visible"
 import { PROJECT } from "../project"
 import { EXIT_FAILED, EXIT_USAGE, type CommandIo } from "./command-io"
 
@@ -74,6 +75,11 @@ export function handleCommandError(error: unknown, io: CommandIo, options: Comma
   }
   printCommandError(io, UNEXPECTED_MESSAGE)
   return EXIT_FAILED
+}
+
+/** An error with its message made safe for a terminal, since it can quote a path or what was typed. */
+export function shownError(error: unknown): unknown {
+  return isToolError(error) ? new ToolError(error.code, visible(error.message)) : error
 }
 
 function givenTwice(flag: string): ToolError {

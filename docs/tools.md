@@ -16,6 +16,63 @@ On by default. What an agent needs to do a job on the desk.
 | `desk_draft_read`   | list the drafts in projects and at the root with their age, size and number of files, filtered, sorted and in pages (`list`), and look inside one: its tree, its largest files, the files in it that harnesses take for instructions, and what a move would break (`view`)                                                                                                                                 | read              |
 | `desk_inbox_read`   | list what waits in the inbox with its source, the days it has waited, its size and number of files, filtered, sorted and in pages, with the totals of each source (`list`), and look inside one item as inside a draft (`view`)                                                                                                                                                                            | read              |
 
+## Trash (`trash`)
+
+On by default. Lets go of what is not to be kept, shows what was, and brings it back.
+No tool deletes: a person [empties the trash](#emptying-the-trash) with a command.
+
+| Tool                 | What it does                                                                                                                                                                                                                                 | Class          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `desk_trash_add`     | move drafts, things in them, inbox items and entries that the layout does not know in a project into the trash of where they lie, up to 50 in one call, asking the person every time; it takes no kept file and no guide, and frees no space | administrative |
+| `desk_trash_read`    | list what lies in the trashes with where it lay, its size, when and why it came in and the days since, filtered, sorted and in pages, with the totals (`list`)                                                                               | read           |
+| `desk_trash_restore` | bring items back from a trash to where they lay, as their records say, up to 50 in one call, asking the person every time; a taken name is refused, or the file there goes into the trash first                                              | administrative |
+
+### Emptying the trash
+
+A person runs it in a terminal; it is the one thing in this package that
+deletes. `desk_trash_add` gives the command to run, which is:
+
+```sh
+npx -y -p @craftsamo/desk-tools@<version> desk-tools-cli trash empty
+```
+
+It looks through the trashes and shows by home what lies there: where each item
+lay, the day it was let go, and its size and number of files as they are now. It
+then asks for the number of items, and deletes them once that is typed. An item
+that came or changed while the question was open stays, also where the change
+lies deep in a folder. No option answers the question, and an agent can be
+[kept from the command](permissions.md#the-command-that-deletes) as well.
+
+What stands behind an item says more of it:
+
+| Mark            | Means                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------- |
+| `replaced`      | the file whose place another one took                                                                     |
+| `changed since` | something was written there after it was let go, as by a program that still had it open: look at it first |
+| `leftover`      | a name that a move gave up; the file has another, so nothing is lost with this one                        |
+| `empty`         | the record of a move that was interrupted before the item came                                            |
+| `interrupted`   | what is left of an item that an earlier run did not finish                                                |
+
+It takes these options:
+
+| Option                   | What it does                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `--check`                | show the same and delete nothing; the one way to run it without a terminal                         |
+| `--project <name>`       | the trash of one project alone                                                                     |
+| `--no-project`           | the trashes of the inbox and of the drafts at the root alone                                       |
+| `--older-than <days>`    | only what was let go at least so many whole days ago, 1 to 3650                                    |
+| `--layout-file <path>`   | the [layout](layout.md) of the desk, else as for the tools                                         |
+| `--clearance <audience>` | what the command shows and deletes, else as for the tools: what is `restricted` needs `restricted` |
+| `--open-places <places>` | what is open beyond the clearance, as for the [tools](settings.md)                                 |
+
+It ends with 0 when all went, when there was nothing and after `--check`, with 1
+when nothing was agreed to or something of it stayed, and with 2 for a mistake
+in the command line. Ctrl-C stops it between two files; the next run shows what
+is left and asks again. What it does not take it names, for the person to delete
+by hand: an entry without a record that can be read, one with a folder that its
+permissions close or that lies too deep for the system to give its path, and
+whatever somebody put into a trash.
+
 ## Grants (`grants`)
 
 Off by default. Delegates bounded writes for jobs where no person can answer;

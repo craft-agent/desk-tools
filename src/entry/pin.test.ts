@@ -102,8 +102,20 @@ describe("approvalOf", () => {
 })
 
 describe("checkPin", () => {
-  test("passes when nothing changed", async () => {
-    await expect(checkAfter(() => {})).resolves.toBeUndefined()
+  test("passes when nothing changed, and resolves to the description it found, uncut", async () => {
+    const state = { ...fresh(), body: "a".repeat(MAX_TEXT_LENGTH + 1) }
+    const { pin } = await approvalOf(fixture(state), {}, CTX)
+    const described = await checkPin(fixture(state), {}, CTX, pin)
+    expect(described).toEqual(await fixture(state).describe!({ name: "todo" }, CTX))
+    expect(described?.text?.body).toHaveLength(MAX_TEXT_LENGTH + 1)
+  })
+
+  test("resolves to the description of the look it made, not of the one that was approved", async () => {
+    const state = fresh()
+    const { pin } = await approvalOf(fixture(state), {}, CTX)
+    const found = await checkPin(fixture(state), {}, CTX, pin)
+    state.hash = "abd"
+    expect(found?.pins).toEqual({ hash: "abc" })
   })
 
   test.each<[string, (state: State) => void]>([
@@ -128,12 +140,15 @@ describe("checkPin", () => {
     const factsOf = (count: number, tail = "") =>
       Array.from({ length: count }, (_, index) => ({ label: `Fact ${index + 1}`, value: `value ${index + 1}${tail}` }))
 
-    /** The state's approval, then the state changed by `change`, then the check against it. */
+    /** The state's approval, then the state changed by `change`, then what the check against it throws. */
     async function checkLong(start: Partial<State>, change: (state: State) => void) {
       const state = { ...fresh(), ...start }
       const { pin } = await approvalOf(fixture(state), {}, CTX, 50)
       change(state)
-      return checkPin(fixture(state), {}, CTX, pin, 50).catch((caught: unknown) => caught)
+      return checkPin(fixture(state), {}, CTX, pin, 50).then(
+        () => undefined,
+        (caught: unknown) => caught,
+      )
     }
 
     test("throws stale when the body changes past the text budget, and the prompt shows only the budget", async () => {

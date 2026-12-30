@@ -57,6 +57,22 @@ describe("atTerminal", () => {
     expect(atTerminal({ ...io, isTerminal: true })).toBe(true)
     expect(atTerminal({ ...io, isTerminal: false })).toBe(false)
   })
+
+  test.each(["", "stdin", "stdout", "stderr"])("needs all three streams of the process: %p is none", (piped) => {
+    const streams = { stdin: process.stdin, stdout: process.stdout, stderr: process.stderr }
+    const before = Object.entries(streams).map(([, stream]) => Object.getOwnPropertyDescriptor(stream, "isTTY"))
+    try {
+      for (const [name, stream] of Object.entries(streams)) {
+        Object.defineProperty(stream, "isTTY", { value: name !== piped, configurable: true })
+      }
+      expect(atTerminal(io)).toBe(piped === "")
+    } finally {
+      for (const [index, stream] of Object.values(streams).entries()) {
+        if (before[index]) Object.defineProperty(stream, "isTTY", before[index])
+        else delete (stream as { isTTY?: boolean }).isTTY
+      }
+    }
+  })
 })
 
 describe("askLine", () => {
