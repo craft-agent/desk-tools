@@ -41,7 +41,7 @@ lay, the day it was let go, and its size and number of files as they are now. It
 then asks for the number of items, and deletes them once that is typed. An item
 that came or changed while the question was open stays, also where the change
 lies deep in a folder. No option answers the question, and an agent can be
-[kept from the command](permissions.md) as well.
+[kept from the command](permissions.md#the-command-that-deletes) as well.
 
 What stands behind an item says more of it:
 

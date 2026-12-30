@@ -127,6 +127,10 @@ The names at the root differ from each other, and so do those in a project,
 also where a file system would take two for one: `Docs` and `docs`, or two ways
 to write the same accent.
 
+The tools know a folder by its present name alone. When you give the drafts, the
+inbox or the trash another name here, rename the folders that are there along
+with it, or nothing finds what lies in them any more.
+
 ## Who may see what
 
 | Audience     | Who may see it                                                                          |

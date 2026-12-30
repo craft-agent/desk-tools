@@ -825,6 +825,10 @@ and every entry point checks them the same way.
   on it has to be the very one that was found. While a person thinks about the
   question, one of them can become a link. The same file is then reached through
   it, unchanged, wherever it lies, and a kept one would go.
+- **What is mounted in a project lies in it**, for every caller that may see the
+  project, also where another place shows the same folder. Whoever mounts it
+  there has said so. Only the places that the layout itself names may not be one
+  folder (see "The layout").
 - **A repository is a folder inside a draft, the inbox or a kept folder that
   holds a `.git`, or a bare one.** It moves whole or not at all: git keeps track
   of what lies in it, so no tool takes a file out of one or puts one in. The
@@ -1026,12 +1030,33 @@ and every entry point checks them the same way.
 
 ## The trash
 
-- **A discard is a move, and no tool deletes a file.** Only the command
-  `trash empty` does, which a person runs. It shows what goes, asks on a
-  terminal, and deletes what it showed and nothing that came later. Without a
-  terminal to ask on, as in a script or in most agents' shells, it deletes
-  nothing. Nothing leaves a trash because of its age, since nobody would be
-  told.
+- **A discard is a move, and no tool deletes a file.** Only `trash empty` does,
+  a command that a person runs. It shows what goes, asks on a terminal, and
+  deletes what it showed and nothing that came later. No option answers for the
+  person, and without a terminal to ask on, as in a script or in most agents'
+  shells, it deletes nothing. An agent can make a terminal of its own and answer
+  there, which no code can tell from a person: a rule of the harness keeps it
+  out, as [`permissions.md`](permissions.md#the-command-that-deletes) shows.
+  Nothing leaves a trash because of its age, since nobody would be told.
+- **What is emptied is what was shown, to the last entry.** Each item is
+  measured anew, since a program that has a file open goes on writing into it in
+  the trash, and one that changed after it was let go is marked. The question
+  asks for the number of items: a `y` is typed by habit. Then each entry is
+  renamed aside and compared with what was shown, by the number, the size and
+  the time of change of everything in it. Only what that comparison saw is
+  deleted, beside the files that the system itself leaves, and the record last.
+  An entry that differs, or of which nothing could be deleted, goes back among
+  the others. What an interruption left is shown by the next run like any other
+  item, since a name that looks like the command's own proves nothing.
+- **Emptying goes nowhere else.** A link is removed and never followed, and no
+  folder of another volume is entered. A folder that somebody moves out of the
+  trash in the middle is left alone from then on, and the last name of a file
+  that was shown as a leftover stays. What has no record that can be read, what
+  cannot be read in full and a trash that something is mounted at are named, for
+  the person to see to by hand. What another process does in the very instant
+  between a look and the step after it cannot be kept out here either: a file
+  that it writes over right then goes, and so do the last two names of a file
+  when two runs take them from two trashes at once.
 - **Each project has a trash of its own, and so have the inbox and the root**,
   the root for the drafts that lie there. An item goes into the trash of where
   it came from, so a discard neither shows it to a wider audience nor takes it
@@ -1065,7 +1090,8 @@ and every entry point checks them the same way.
 - **A kept file reaches a trash only by being replaced.** What a person decided
   to keep is not discarded by a tool in passing.
 - **A discard frees no space.** Its result says so and names the command that
-  does, or a person who clears a full disk waits for room that does not come.
+  does, and so does a list of the trash that has anything in it. A person who
+  clears a full disk would else wait for room that does not come.
 
 ## Writes and their prompts
 
