@@ -30,3 +30,9 @@ export function recordName(entry: string): string | undefined {
   const name = entry.slice(0, -RECORD_SUFFIX.length)
   return isPlainName(name) && !isDotName(name) ? name : undefined
 }
+
+/** The records of people whose file is called so: those spelled like it, else all that a volume takes it for. */
+export function calledSo<T extends { person: string }>(records: readonly T[], given: string): T[] {
+  const spelled = records.filter(({ person }) => person === given)
+  return spelled.length > 0 ? spelled : records.filter(({ person }) => nameKey(person) === nameKey(given))
+}

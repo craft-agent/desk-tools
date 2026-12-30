@@ -17,14 +17,18 @@ import type { Reached } from "./seen"
 /** The desk of a call that writes a record of a person, with the home of those records. */
 export type PeopleDesk = { desk: Desk; home: TrashHome }
 
-/** A record that is there: where it is, what a look found there before it was read, and its text. */
-export type HeldPerson = {
+/** The file of a record that is there, whatever it holds: where it is, and what a look found there. */
+export type PersonFile = {
   /** As the volume spells the file. */
   person: string
   /** From the desk's root. */
   file: string
   at: string
   found: Look
+}
+
+/** A record that is there, with what a look found there before it was read, and its text. */
+export type HeldPerson = PersonFile & {
   text: string
   /** As the text gives it, with the projects that are closed to the caller. */
   record: PersonRecord
@@ -46,14 +50,10 @@ export function leftOutOf({ closed }: Reached): string[] {
 }
 
 /**
- * The record of this name, `undefined` where nothing lies at its place. What
- * lies there and is no record is refused, as a broken one is.
+ * The file of the record of this name, `undefined` where nothing lies at its
+ * place. What lies there and is no file is refused.
  */
-export async function recordThere(
-  home: TrashHome,
-  person: string,
-  signal?: AbortSignal,
-): Promise<HeldPerson | undefined> {
+export async function fileThere(home: TrashHome, person: string): Promise<PersonFile | undefined> {
   const at = join(home.at, recordFileName(person))
   // Looked at before it is read, so that a change in between is met as one when the file is replaced.
   const found = await lookOnDesk(at, home.path)
@@ -65,8 +65,22 @@ export async function recordThere(
     const message = `"${file}" is taken by something that is no record of "${name}". A person moves it away first.`
     throw invalid(message, "taken")
   }
-  const source = await readPersonSource(at, signal)
+  return { person: name, file, at, found }
+}
+
+/**
+ * The record of this name, `undefined` where nothing lies at its place. What
+ * lies there and is no record is refused, as a broken one is.
+ */
+export async function recordThere(
+  home: TrashHome,
+  person: string,
+  signal?: AbortSignal,
+): Promise<HeldPerson | undefined> {
+  const there = await fileThere(home, person)
+  if (there === undefined) return undefined
+  const source = await readPersonSource(there.at, signal)
   if (source.state === "missing") throw deskChanged()
-  if (source.state === "broken") throw brokenRecordError(name, file, source.problems)
-  return { person: name, file, at, found, text: source.text, record: source.record }
+  if (source.state === "broken") throw brokenRecordError(there.person, there.file, source.problems)
+  return { ...there, text: source.text, record: source.record }
 }

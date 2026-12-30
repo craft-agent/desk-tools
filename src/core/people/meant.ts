@@ -1,8 +1,7 @@
 import { posix } from "node:path"
 import { ToolError } from "../errors"
-import { nameKey } from "../layout/names"
 import { brokenRecordError } from "../projects/refusals"
-import { recordName, spokenKey } from "../records/names"
+import { calledSo, recordName, spokenKey } from "../records/names"
 import type { People } from "./folder"
 
 /** The most broken records that a refusal names. */
@@ -18,23 +17,17 @@ function recordFiles({ people, broken }: People): Meant[] {
   ]
 }
 
-/** The records whose file is called so: the one spelled like it, else all that a volume takes it for. */
-function calledSo(files: readonly Meant[], given: string): Meant[] {
-  const spelled = files.filter(({ person }) => person === given)
-  return spelled.length > 0 ? spelled : files.filter(({ person }) => nameKey(person) === nameKey(given))
-}
-
 function namedSo({ people }: People, given: string): Meant[] {
   const key = spokenKey(given)
   return people.filter(({ record }) => record.names.some((name) => spokenKey(name) === key))
 }
 
 /**
- * The record that a call which changes one means: the one whose file is called
- * so, else the only one that has it as a whole name. A part of a name and a
- * handle find nobody, since such a call says whose record it is.
+ * The record that a call means which says whose record it is, a broken one
+ * among them: the one whose file is called so, else the only one that has it as
+ * a whole name. A part of a name and a handle find nobody.
  */
-export function meantPerson(recorded: People, given: string): string {
+export function meantRecord(recorded: People, given: string): Meant {
   const called = calledSo(recordFiles(recorded), given)
   const meant = called.length > 0 ? called : namedSo(recorded, given)
   if (meant.length > 1) {
@@ -50,6 +43,12 @@ export function meantPerson(recorded: People, given: string): string {
       details: { reason: "unknown_person", ...(files.length > 0 && { broken_records: files }) },
     })
   }
-  if (only.broken) throw brokenRecordError(only.person, only.broken.file, only.broken.problems)
-  return only.person
+  return only
+}
+
+/** The record that a call which changes one means, refused where that is broken. */
+export function meantPerson(recorded: People, given: string): string {
+  const { person, broken } = meantRecord(recorded, given)
+  if (broken) throw brokenRecordError(person, broken.file, broken.problems)
+  return person
 }
