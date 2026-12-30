@@ -14,7 +14,7 @@ const METHOD_RULES: Readonly<Record<(typeof METHODS)[number], MethodRule>> = {
 
 const DESCRIPTION = [
   "Read what is recorded of the projects on the desk: the other names they go by, what they are, whether they are going on, the organization and links.",
-  '"list" gives one row for each project this harness may see, with a record or without; those that have ended are only counted unless status asks for them.',
+  '"list" gives one row for each project this harness may see, with a record or without, but no links; those that have ended are only counted unless status asks for them.',
   '"view" gives one project by any of its names, whole and in any case; a name that several projects have is refused with the paths of all of them, and a name that is not found is refused as well: never take a project because its name looks alike.',
   'A project needs no record: record says "there", "none" or "broken", and problems says where a broken one is wrong, for the person to put right.',
   "unread_records names the broken ones, in which a name or an organization that was asked for can stand.",

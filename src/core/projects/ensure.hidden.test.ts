@@ -52,7 +52,7 @@ describe("a name that is not free", () => {
       const before = await snapshot(root)
       expect(await refused(file, { area: "Projects", ...args })).toEqual({
         code: "invalid_argument",
-        message: `"Projects/${(args as { name: string }).name}" cannot be made: the name is not free. Choose another, or ask the person.`,
+        message: `"Projects/${(args as { name: string }).name}" cannot be made: the name is not free. Propose another to the person.`,
         details: { reason: "not_free" },
       })
       expect(await snapshot(root)).toEqual(before)

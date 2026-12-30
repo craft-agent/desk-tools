@@ -86,7 +86,7 @@ async function freePlace(
   const path = `${area.name}/${spelled}`
   if (known.isWithheld(area, name) || (await lookOnDesk(join(area.path, spelled), path)) !== undefined) {
     throw invalid(
-      `"${area.name}/${name}" cannot be made: the name is not free. Choose another, or ask the person.`,
+      `"${area.name}/${name}" cannot be made: the name is not free. Propose another to the person.`,
       "not_free",
     )
   }
