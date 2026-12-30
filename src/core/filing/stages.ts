@@ -16,7 +16,6 @@ import {
   instructionsError,
   landingAt,
   requireRoom,
-  type Destination,
   type Landing,
 } from "../writes/destination"
 import { lookThrough, requireSafeSize, requireSafeTotal, WRITE_LIMITS, type Looked } from "../writes/look"
@@ -24,19 +23,11 @@ import { requireReadable } from "../writes/prompt"
 import type { Movable } from "../writes/reach"
 import { judgeAll } from "../writes/refusals"
 import type { Asked } from "./fields"
+import { intoOf, type Place } from "./place"
 import { describeFiling } from "./prompt"
 
 /** What a `from` names as far as its spelling tells: the home that it lies in, and the look that finds it there. */
 export type Taking<S extends Movable> = { home: TrashHome; find: () => Promise<S> }
-
-/** What a `to` names: where an item is to go. */
-export type Place = {
-  /** The place that the item goes into, from the desk's root. */
-  into: string
-  /** The home of that place: its audience, and the trash that a file which gives way goes into. */
-  toHome: TrashHome
-  destination: Destination
-}
 
 /** What the stages of one filing tool are told from those of another by. */
 export type Filing<S extends Movable> = {
@@ -70,14 +61,11 @@ export type Walked<S extends Movable> = Landed<S> & Looked & { instructions: str
  * names another one than that of where it goes. Gives the old audience where
  * the new one is wider.
  */
-function widerFrom(
-  { from, wider_audience: named }: Asked,
-  source: AudiencePlace,
-  { into, toHome }: Place,
-): Audience | undefined {
-  const { audience } = toHome
-  const wider = reachesWider(source, toHome)
+function widerFrom({ from, wider_audience: named }: Asked, source: AudiencePlace, place: Place): Audience | undefined {
+  const { audience } = place.toHome
+  const wider = reachesWider(source, place.toHome)
   if (named === undefined ? !wider : named === audience) return wider ? source.audience : undefined
+  const into = intoOf(place)
   const lies = `it lies where the audience is ${source.audience}, and that of "${into}" is ${audience}`
   const seen =
     source.audience === audience
@@ -91,8 +79,8 @@ function widerFrom(
 }
 
 /** Told by path: a folder that is mounted in two areas is listed in each, with an audience there. */
-function requireOneDestination(items: readonly Place[], oneDestination: string): void {
-  const destinations = [...new Set(items.map(({ into }) => into))]
+function requireOneDestination(items: readonly Place[], oneDestination: string, keyOf: (item: Place) => string): void {
+  const destinations = [...new Map(items.map((item) => [keyOf(item), intoOf(item)])).values()]
   if (destinations.length === 1) return
   const quoted = destinations.map((path) => `"${path}"`)
   const message = `${oneDestination}, and these go into ${quoted.slice(0, -1).join(", ")} and ${quoted.at(-1)}. Make one call for each.`
@@ -101,7 +89,9 @@ function requireOneDestination(items: readonly Place[], oneDestination: string):
 
 /** What the first stage takes of the layout for each item, which the question was about. */
 export function readingOf(items: readonly (Place & { widerFrom: Audience | undefined })[]): string {
-  return JSON.stringify(items.map(({ into, toHome: { id, audience }, widerFrom }) => [id, into, audience, widerFrom]))
+  return JSON.stringify(
+    items.map(({ intoKey, toHome: { id, audience }, widerFrom }) => [id, intoKey, audience, widerFrom]),
+  )
 }
 
 /** What an item is told from another by when it is moved. */
@@ -185,7 +175,7 @@ export function stagesOf<S extends Movable>({ takeAt, placeAt, oneDestination }:
         widerFrom: widerFrom(item, source.home, place),
       }
     })
-    requireOneDestination(items, oneDestination)
+    requireOneDestination(items, oneDestination, ({ intoKey }) => intoKey)
     return { desk, paths, items }
   }
 
@@ -201,7 +191,10 @@ export function stagesOf<S extends Movable>({ takeAt, placeAt, oneDestination }:
 
   async function reached(asked: readonly Asked[], ctx: ToolContext) {
     const { desk, paths, items } = await sourced(asked, ctx)
-    return { desk, paths, items: await landAll(items, paths) }
+    const landed = await landAll(items, paths)
+    // As the disk spells them now: two spellings can be two places after all.
+    requireOneDestination(landed, oneDestination, intoOf)
+    return { desk, paths, items: landed }
   }
 
   /** Every check of a call, and what it shows of the items that passed them. */

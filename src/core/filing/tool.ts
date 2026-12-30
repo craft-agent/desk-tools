@@ -13,6 +13,7 @@ import { asMessage, requireApproved } from "../writes/prompt"
 import type { Movable } from "../writes/reach"
 import { runItems } from "../writes/run"
 import { itemSchema, movedItem, type ItemWords, type totalsSchema } from "./fields"
+import { intoOf } from "./place"
 import { readingOf, stagesOf, type Filing, type Landed, type Walked } from "./stages"
 
 /** What a grant's `wider_audience` says of an item that names none, so that a grant can rule out that any does. */
@@ -130,7 +131,7 @@ export function filingTool<S extends Movable, O extends z.ZodObject<any>>(
       const taken = items.filter((item) => done.some(({ from }) => from === item.path))
       const result = await spec.result({
         root: desk.layout.root,
-        into: items[0]!.into,
+        into: intoOf(items[0]!),
         moved: done,
         totals: { items: done.length, files: sumOf(done, "files"), bytes: sumOf(done, "bytes") },
         taken,

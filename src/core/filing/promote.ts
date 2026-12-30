@@ -8,8 +8,9 @@ import { movableAt, namedAt, type Movable, type Reach } from "../writes/reach"
 import { errorsSchema, movedSchema, totalsSchema } from "./fields"
 import { keptAt } from "./kept"
 import { leftInDrafts, leftSchema } from "./left"
+import { intoProject, type Place } from "./place"
 import { FILING_TRANSLATIONS } from "./prompt"
-import type { Place, Taking } from "./stages"
+import type { Taking } from "./stages"
 import { filingTool } from "./tool"
 
 const DESCRIPTION = [
@@ -43,7 +44,7 @@ async function takeFromDraft(desk: Desk, path: string, signal?: AbortSignal): Pr
 
 async function placeInKept(desk: Desk, path: string, signal?: AbortSignal): Promise<Place> {
   const { project, destination } = await keptAt(desk, path, signal)
-  return { into: project.path, toHome: projectHome(desk, project), destination }
+  return intoProject(projectHome(desk, project), destination)
 }
 
 /**

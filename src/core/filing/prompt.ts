@@ -1,4 +1,5 @@
 import { posix } from "node:path"
+import { MAX_HEADLINE_VALUE_LENGTH } from "../describe"
 import type { Measure } from "../items/walk"
 import { AUDIENCES, type Audience } from "../layout/audience"
 import { nameKey } from "../layout/names"
@@ -6,6 +7,7 @@ import type { CallDescription, CallFact } from "../tool"
 import { mergeTranslations, type Translations } from "../words"
 import type { Destination, Landing } from "../writes/destination"
 import { ARRIVAL_TRANSLATIONS, arrivalFacts, identityOf, itemList, itemsPin, sizeValue } from "../writes/prompt"
+import { intoOf } from "./place"
 
 /** An item of a filing call with all that the checks found of it; `path` is where it lies now. */
 export type CheckedItem = {
@@ -13,10 +15,9 @@ export type CheckedItem = {
   name: string
   measured: Measure
   pin: string
-  /** The place that it goes into, from the desk's root. */
-  into: string
   toHome: { audience: Audience }
   destination: Destination
+  intoNames: number
   landing: Landing
   /** The audience of where it lies, where that of where it goes is wider. */
   widerFrom: Audience | undefined
@@ -45,6 +46,11 @@ function cutLinks(items: readonly CheckedItem[]): CallFact[] {
   return [{ label: "Links", value: { text, values: { count } } }]
 }
 
+/** The place in full where the headline would cut it: two drafts can differ in the last word of their names alone. */
+function wholePlace(into: string): CallFact[] {
+  return Array.from(into).length > MAX_HEADLINE_VALUE_LENGTH ? [{ label: "Into", value: into }] : []
+}
+
 /** How many folders are made for all items together; one that several need is made once. */
 function newFolders(items: readonly CheckedItem[]): CallFact[] {
   const count = new Set(items.flatMap(({ landing }) => landing.missing.map(nameKey))).size
@@ -53,12 +59,13 @@ function newFolders(items: readonly CheckedItem[]): CallFact[] {
 
 export function describeFiling(items: readonly CheckedItem[]): CallDescription {
   const only = items.length === 1 ? items[0] : undefined
-  const { into, toHome } = items[0]!
-  const listed = items.map(({ path, measured, destination, landing, widerFrom, instructions }) => ({
+  const { toHome } = items[0]!
+  const into = intoOf(items[0]!)
+  const listed = items.map(({ path, measured, destination, intoNames, landing, widerFrom, instructions }) => ({
     path,
     kind: measured.kind,
     bytes: measured.bytes,
-    to: posix.join(...destination.names),
+    to: posix.join(...destination.names.slice(intoNames)),
     wider: widerFrom !== undefined,
     replaces: landing.over !== undefined,
     instructions: instructions.length > 0,
@@ -76,6 +83,7 @@ export function describeFiling(items: readonly CheckedItem[]): CallDescription {
       : { text: "About to move several items into {place}", values: { place: into } },
     facts: [
       ...(only ? [] : [{ label: "Count", value: String(items.length) }]),
+      ...wholePlace(into),
       ...widened(items, toHome.audience),
       ...arrivalFacts(items),
       ...cutLinks(items),
@@ -92,6 +100,7 @@ export const FILING_TRANSLATIONS: Translations = mergeTranslations(ARRIVAL_TRANS
   ja: {
     "About to move {name} into {place}": "{name} を {place} に移そうとしています",
     "About to move several items into {place}": "複数の項目を {place} に移そうとしています",
+    Into: "移動先",
     "Wider audience": "公開範囲の拡大",
     "{from} → {to}, others than now": "{from} → {to}（見る相手が変わります）",
     Links: "リンク",

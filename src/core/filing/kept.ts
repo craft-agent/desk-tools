@@ -4,13 +4,15 @@ import { readItemPath } from "../items/places"
 import { isSystemFile } from "../items/walk"
 import type { Desk, Project } from "../layout/desk"
 import { isReadableName, MAX_NAME_BYTES } from "../layout/names"
-import type { Destination } from "../writes/destination"
+import type { TrashHome } from "../trash/places"
+import type { Destination, WayBelow } from "../writes/destination"
 import { keptWay } from "../writes/reach"
 
 /** A path that something may be kept at, as far as its spelling, the layout and the caller's settings tell. */
 export type KeptPlace = { project: Project; destination: Destination }
 
-function outOfReach(message: string, details: ErrorDetails = {}): ToolError {
+/** The refusal of a `to` that nothing is put at. */
+export function outOfReach(message: string, details: ErrorDetails = {}): ToolError {
   return new ToolError("forbidden", message, { details: { reason: "out_of_reach", ...details } })
 }
 
@@ -19,6 +21,31 @@ function requireReadableName(to: string, name: string): void {
   if (isReadableName(name)) return
   const message = `"${to}" holds a name that cannot be given: with a space around it, a control character or more than ${MAX_NAME_BYTES} bytes. Choose another.`
   throw new ToolError("invalid_argument", message)
+}
+
+/**
+ * The destination of the path `to` by its way below a home, refused where the
+ * item could not be given its name.
+ */
+export function destinationBelow(
+  { path, at, id }: Pick<TrashHome, "path" | "at" | "id">,
+  way: WayBelow,
+  to: string,
+): Destination {
+  const name = way.names.at(-1)!
+  if (isSystemFile(name, true)) {
+    throw outOfReach(
+      `"${to}" has a name that the system gives to files of its own, which no list shows. Choose another.`,
+    )
+  }
+  requireReadableName(to, name)
+  return {
+    ...way,
+    path: posix.join(path, ...way.names),
+    base: at,
+    baseId: id,
+    requireNewName: (folder: string) => requireReadableName(to, folder),
+  }
 }
 
 /**
@@ -45,19 +72,6 @@ export async function keptAt(desk: Desk, to: string, signal?: AbortSignal): Prom
       { kept: [...kept] },
     )
   }
-  const name = way.names.at(-1)!
-  if (isSystemFile(name, true)) {
-    throw outOfReach(
-      `"${to}" has a name that the system gives to files of its own, which no list shows. Choose another.`,
-    )
-  }
-  requireReadableName(to, name)
-  const destination = {
-    ...way,
-    path: posix.join(project.path, ...way.names),
-    base: project.dir,
-    baseId: project.id,
-    requireNewName: (folder: string) => requireReadableName(to, folder),
-  }
-  return { project, destination }
+  const home = { path: project.path, at: project.dir, id: project.id }
+  return { project, destination: destinationBelow(home, way, to) }
 }
