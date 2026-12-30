@@ -53,4 +53,13 @@ describe("nameKey", () => {
     expect(nameKey("a\u03c3")).toBe(nameKey("a\u03c2"))
     expect(nameKey("\u017f")).toBe(nameKey("S"))
   })
+
+  test("passes over the characters that HFS+ passes over, and over no other", () => {
+    const passedOver = [0x200c, 0x200d, 0x200e, 0x200f, 0x202a, 0x202e, 0x206a, 0x206f, 0xfeff]
+    for (const point of passedOver) expect(nameKey(`.tra${String.fromCodePoint(point)}sh`)).toBe(".trash")
+    for (const point of [0x20, 0xad, 0x200b, 0x2029, 0x202f, 0x2060, 0x2070, 0xfe0f]) {
+      expect(nameKey(`.tra${String.fromCodePoint(point)}sh`)).not.toBe(".trash")
+    }
+    expect(nameKey("e\u200d\u0301")).toBe(nameKey("\u00e9"))
+  })
 })

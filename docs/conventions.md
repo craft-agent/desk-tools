@@ -1293,7 +1293,8 @@ and every entry point checks them the same way.
   `AGENTS.md`, `CLAUDE.md`, `.cursorrules` and `SKILL.md`, the folders in which
   harnesses keep their settings, such as `.claude` and `.opencode`, and a
   `.git`, whose hooks are programs that git runs. A name is compared as the volumes
-  do that fold case, on which `AGENTſ.md` opens as `AGENTS.md`.
+  do that fold case or pass over what nobody sees: `AGENTſ.md` opens as
+  `AGENTS.md` on APFS, and so does one with a joiner in it on HFS+.
 - **A guide may be a link**, since people keep theirs in a repository. What
   counts is the file it leads to in the end, and its text is read from the very
   file that was judged, by its device and its number. It lies outside the desk

@@ -32,7 +32,6 @@ function itemOf({ layout }: Desk, source: string | null, name: string): InboxIte
  * further folder of such a spelling, which is a source's.
  */
 async function isTrash(desk: Desk, inbox: string, name: string): Promise<boolean> {
-  if (!isLayoutFolder(desk, "trash", name)) return false
   const id = await folderAt(join(inbox, name))
   return id !== undefined && id === (await folderAt(join(inbox, desk.layout.folders.trash)))
 }

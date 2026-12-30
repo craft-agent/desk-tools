@@ -12,15 +12,18 @@ const CONTROL_CHARACTER = /\p{Cc}/u
  */
 const RESERVED_NAMES: ReadonlySet<string> = new Set([".agents", ".git"])
 
+/** What HFS+ passes over where it compares two names: joiners and marks of direction that nobody sees. */
+const PASSED_OVER = /[\u200C-\u200F\u202A-\u202E\u206A-\u206F\uFEFF]/g
+
 /**
- * The form in which two names are compared: a volume may fold case and
- * normalize letters, so two spellings can be one folder. The way through upper
- * case makes "ſ" an "s", "ς" and "σ" one letter and "ß" and "ss" one name; "ẞ"
- * gets there only from its lower case. Taking two names for one at worst
- * refuses a layout; taking one for two lets a name slip through.
+ * The form in which two names are compared: a volume may fold case, normalize
+ * letters and pass over some characters, so two spellings can be one folder. The
+ * way through upper case makes "ſ" an "s", "ς" and "σ" one letter and "ß" and
+ * "ss" one name; "ẞ" gets there only from its lower case. Taking two names for
+ * one at worst refuses a layout; taking one for two lets a name slip through.
  */
 export function nameKey(name: string): string {
-  return name.normalize("NFC").toLowerCase().toUpperCase().toLowerCase().normalize("NFC")
+  return name.replace(PASSED_OVER, "").normalize("NFC").toLowerCase().toUpperCase().toLowerCase().normalize("NFC")
 }
 
 /** UTF-8 bytes sort as code points do, which the UTF-16 units of a string do not. */
