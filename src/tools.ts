@@ -3,6 +3,7 @@ import { draftEnsureTool } from "./core/drafts/ensure"
 import { draftReadTool } from "./core/drafts/read"
 import { inboxReadTool } from "./core/inbox/read"
 import { layoutReadTool } from "./core/layout"
+import { trashReadTool } from "./core/trash/read"
 import { INIT_COMMAND } from "./entry/person-command"
 
 /** Every tool spec of the package; entry points register their tools from this list. */
@@ -11,4 +12,5 @@ export const ALL_TOOLS: ToolSpec[] = [
   draftReadTool(INIT_COMMAND),
   inboxReadTool(INIT_COMMAND),
   draftEnsureTool(INIT_COMMAND),
+  trashReadTool(INIT_COMMAND),
 ]

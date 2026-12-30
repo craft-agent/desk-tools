@@ -36,7 +36,7 @@ const SECOND_NAME = "second"
 const RETURNED_NAME = "returned"
 const RETURNED_PATTERN = new RegExp(`^${RETURNED_NAME}-[a-z0-9]{6}$`)
 /** Git would else commit what was discarded in a project that lies under it. */
-const IGNORE_FILE = ".gitignore"
+export const IGNORE_FILE = ".gitignore"
 const IGNORE_ALL = "*\n"
 /** The lock of a trash. The file by which one call removes the lock of a token is called after both. */
 export const LOCK_FILE = ".lock"
@@ -44,6 +44,7 @@ const LOCK_PATTERN = /^\.lock(\.[0-9a-f]*)?$/
 
 const NAME_LETTERS = "abcdefghijklmnopqrstuvwxyz0123456789"
 const NAME_RANDOM_LENGTH = 6
+const BOX_NAME = new RegExp(`^\\d{8}T\\d{6}-[${NAME_LETTERS}]{${NAME_RANDOM_LENGTH}}$`)
 /** How often another name is tried for a box before the failure is passed on. */
 const NAME_ATTEMPTS = 8
 
@@ -113,6 +114,11 @@ function boxName(): string {
 /** Whether a name in a trash is that of a file by which calls take turns, which is no entry. */
 export function isLockName(name: string): boolean {
   return LOCK_PATTERN.test(name)
+}
+
+/** Whether a name in a trash has the form of a box's, which nothing else there has. */
+export function isBoxName(name: string): boolean {
+  return BOX_NAME.test(name)
 }
 
 /** A folder of a name that nothing had, so that it is this call's own. */

@@ -16,6 +16,14 @@ On by default. What an agent needs to do a job on the desk.
 | `desk_draft_read`   | list the drafts in projects and at the root with their age, size and number of files, filtered, sorted and in pages (`list`), and look inside one: its tree, its largest files, the files in it that harnesses take for instructions, and what a move would break (`view`)                                                                                                                                 | read              |
 | `desk_inbox_read`   | list what waits in the inbox with its source, the days it has waited, its size and number of files, filtered, sorted and in pages, with the totals of each source (`list`), and look inside one item as inside a draft (`view`)                                                                                                                                                                            | read              |
 
+## Trash (`trash`)
+
+On by default. Shows what was let go and not deleted yet.
+
+| Tool              | What it does                                                                                                                                                   | Class |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `desk_trash_read` | list what lies in the trashes with where it lay, its size, when and why it came in and the days since, filtered, sorted and in pages, with the totals (`list`) | read  |
+
 ## Grants (`grants`)
 
 Off by default. Delegates bounded writes for jobs where no person can answer;
