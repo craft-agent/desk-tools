@@ -12,8 +12,17 @@ import { lookAt } from "./identity"
 const TOKEN_BYTES = 16
 const TOKEN_LENGTH = TOKEN_BYTES * 2
 const TOKEN_PATTERN = new RegExp(`^[0-9a-f]{${TOKEN_LENGTH}}$`)
-/** How long a call waits for the calls before it. */
-const WAIT_MS = 10_000
+/**
+ * How long a call waits for the calls before it: longer than `STALE_MS`, so
+ * that what a call that was killed left behind costs the next one time, and no
+ * item.
+ */
+const WAIT_MS = 40_000
+/**
+ * How long a call that holds a lock waits for a further one: shorter than
+ * `STALE_MS`, so that its own does not come to look like that of a dead call.
+ */
+const HELD_WAIT_MS = 20_000
 /** A lock older than this was left by a call that died: a move takes a few milliseconds. */
 const STALE_MS = 30_000
 const RETRY_MIN_MS = 25
@@ -93,7 +102,13 @@ async function remove(disk: Disk, path: string, of: string, token: string): Prom
 }
 
 /** Takes the lock of a trash, waiting until `deadline` for a call that holds it, and gives the path of its file. */
-async function take(disk: Disk, trash: TrashPlace, token: string, deadline: number): Promise<string> {
+async function take(
+  disk: Disk,
+  trash: TrashPlace,
+  token: string,
+  deadline: number,
+  signal: AbortSignal | undefined,
+): Promise<string> {
   const path = join(trash.at, LOCK_FILE)
   const shown = (onDisk: string) => fromDesk(trash, onDisk)
   try {
@@ -104,7 +119,7 @@ async function take(disk: Disk, trash: TrashPlace, token: string, deadline: numb
       if (Date.now() >= deadline) throw new BusyTrashError(trash.path)
       if (lock === undefined) continue
       if (!lock.old || !(await remove(disk, path, lock.token, token))) {
-        await sleep(RETRY_MIN_MS + Math.random() * RETRY_JITTER_MS)
+        await sleep(RETRY_MIN_MS + Math.random() * RETRY_JITTER_MS, undefined, { signal })
       }
     }
   } catch (error) {
@@ -119,19 +134,40 @@ async function take(disk: Disk, trash: TrashPlace, token: string, deadline: numb
  * each once, so that two calls never wait for each other. A lock is a file in
  * its trash since every process that moves something out of a place writes
  * there, whatever harness, user directory or container it runs in. One that
- * cannot be given back is taken over in time.
+ * cannot be given back is taken over in time. A `signal` ends a wait at once.
  */
-export async function withTrashes<T>(disk: Disk, trashes: TrashPlace[], run: () => Promise<T>): Promise<T> {
+export async function withTrashes<T>(
+  disk: Disk,
+  trashes: TrashPlace[],
+  run: () => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
   const token = randomBytes(TOKEN_BYTES).toString("hex")
-  const deadline = Date.now() + WAIT_MS
+  let deadline = Date.now() + WAIT_MS
   const inOrder = [...new Map(trashes.map((trash) => [trash.path, trash])).values()].sort((a, b) =>
     a.path < b.path ? -1 : 1,
   )
   const held: string[] = []
   try {
-    for (const trash of inOrder) held.push(await take(disk, trash, token, deadline))
+    for (const trash of inOrder) {
+      held.push(await take(disk, trash, token, deadline, signal))
+      if (held.length === 1) deadline = Math.min(deadline, Date.now() + HELD_WAIT_MS)
+    }
     return await run()
   } finally {
     for (const path of held.reverse()) await remove(disk, path, token, token).catch(() => {})
+  }
+}
+
+/**
+ * Waits for the calls that hold the lock of one of these trashes, each trash by
+ * itself, so that what is looked at afterwards is looked at right before a
+ * move. Where no lock lies, nothing is touched or made.
+ */
+export async function waitForTrashes(disk: Disk, trashes: TrashPlace[], signal?: AbortSignal): Promise<void> {
+  for (const trash of trashes) {
+    // What cannot be looked at, or is no lock, is for the move to refuse.
+    const lock = await lockAt(disk, join(trash.at, LOCK_FILE)).catch(() => undefined)
+    if (lock !== undefined && lock !== "foreign") await withTrashes(disk, [trash], async () => {}, signal)
   }
 }

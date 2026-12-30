@@ -135,7 +135,8 @@ export function trashAddTool(initCommand: string, emptyCommand: (layoutFile: str
       const { desk, items, description } = await checked(args.paths, ctx)
       requireApproved(ctx.described, description)
       await confirmWrite(WRITE, ctx, asMessage(description))
-      const { done, errors } = await runItems(items, ctx.signal, async (item) => {
+      const trashesOf = ({ home }: Discarding) => [home.trash]
+      const { done, errors } = await runItems(items, ctx.signal, trashesOf, async (item) => {
         const { kind, bytes, files } = item.measured
         const facts = { from: item.from, bytes, files }
         const moved = await discard(realDisk, { at: item.at, found: item.found }, item.home.trash, facts)

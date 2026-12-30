@@ -212,7 +212,9 @@ export function trashRestoreTool(initCommand: string): ToolSpec {
       const { desk, items, description } = await checked(args.items, ctx)
       requireApproved(ctx.described, description)
       await confirmWrite(WRITE, ctx, asMessage(description))
-      const { done, errors } = await runItems(items, ctx.signal, async (item) => {
+      // A file that gives way goes into the trash of the place where it lies.
+      const trashesOf = ({ box, home, landing }: Landed) => [box.trash, ...(landing.over ? [home.trash] : [])]
+      const { done, errors } = await runItems(items, ctx.signal, trashesOf, async (item) => {
         const { kind, bytes, files } = item.measured
         const { made, moved } = await bringBack(item)
         const { replaced, newer } = moved

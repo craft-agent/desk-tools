@@ -1010,7 +1010,12 @@ and every entry point checks them the same way.
   other's half done steps for its own. The lock lies in the trash because every
   process that moves something writes there, whatever harness, account folder or
   container it runs in. One that a dead call left is taken over after 30
-  seconds, and a call that has waited for 10 gives up with nothing moved. A
+  seconds, and a call waits for 40 before it gives up: what a call that was
+  killed leaves behind costs the next one time, and no item. It waits before its
+  last look at an item, so that nothing changes unseen meanwhile, and what it
+  may look through does not run out while it waits. Where it gives up, the items
+  after that one are not tried. While it holds one lock it waits only 20 seconds
+  for a further one, or its own would come to look like a dead call's. A
   machine that slept in the middle of a move, or a clock that runs ahead of the
   volume's, can so let two in at once. For a file and a link the order of the
   steps still holds then: no name goes before another one has been seen to hold

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url"
 import { LOCK_FILE, readyTrash } from "./box"
 import { realDisk, type Disk } from "./disk"
 import { withTrashes } from "./lock"
-import { counted, desk, locked, lockNames, OLD_S, OTHERS, PAST_THE_WAIT_MS, waitingOut } from "./lock.testing"
+import { counted, desk, locked, lockNames, OLD_S, OTHERS, passTheWait, waitingOut } from "./lock.testing"
 import { discard, relocate, replace, restoreOver } from "./move"
 import {
   bothTrashes,
@@ -168,9 +168,9 @@ describe("the lock of a trash", () => {
     await locked(join(other.at, LOCK_FILE), 0)
     const before = await thingsAt(root)
     let asked = 0
-    const disk = watched(({ op, path }) => {
+    const disk = watched(async ({ op, path }) => {
       if (op === "writeNew" && path === join(other.at, LOCK_FILE) && (asked += 1) === 1) {
-        setSystemTime(new Date(Date.now() + PAST_THE_WAIT_MS))
+        await passTheWait(setSystemTime, path)
       }
     })
     expect((await failureOf(run(disk))).message).toContain(`another call is at work in "${other.path}"`)

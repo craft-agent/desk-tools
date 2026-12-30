@@ -5,7 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises"
 import { LOCK_FILE } from "./box"
 import { realDisk } from "./disk"
 import { withTrashes } from "./lock"
-import { counted, desk, locked, lockNames, OLD_S, OTHERS, PAST_THE_WAIT_MS, standing, waitingOut } from "./lock.testing"
+import { counted, desk, locked, lockNames, OLD_S, OTHERS, passTheWait, standing, waitingOut } from "./lock.testing"
 import { failureOf, removeDesks, signal, thingsAt, watched } from "./moves.testing"
 
 afterAll(removeDesks)
@@ -16,6 +16,20 @@ describe("a lock that is old", () => {
     const { trash, file } = await desk()
     await locked(file, OLD_S, text)
     expect(await withTrashes(realDisk, [trash], async () => "ran")).toBe("ran")
+    expect(await lockNames(trash)).toEqual([])
+  })
+
+  test("that a killed call has just left is waited out and taken over, and the call runs", async () => {
+    const { trash, file } = await desk()
+    await locked(file, 0)
+    let asked = 0
+    // The call finds the lock fresh the first time it asks, and old when it asks again.
+    const disk = watched(({ op, path }) => {
+      if (op === "writeNew" && path === file && (asked += 1) === 2) {
+        setSystemTime(new Date(Date.now() + OLD_S * 1000))
+      }
+    })
+    expect(await withTrashes(disk, [trash], async () => "ran")).toBe("ran")
     expect(await lockNames(trash)).toEqual([])
   })
 
@@ -104,9 +118,9 @@ describe("a lock that is old", () => {
     const before = await thingsAt(trash.at)
     let [asked, ran] = [0, false]
     // The time passes only once the call has tried for the claim, so that it comes to look at it.
-    const disk = watched(({ op, path }) => {
+    const disk = watched(async ({ op, path }) => {
       if (op === "writeNew" && basename(path) === `${LOCK_FILE}.${OTHERS}` && (asked += 1) === 1) {
-        setSystemTime(new Date(Date.now() + PAST_THE_WAIT_MS))
+        await passTheWait(setSystemTime, path)
       }
     })
     const run = withTrashes(disk, [trash], async () => void (ran = true))
