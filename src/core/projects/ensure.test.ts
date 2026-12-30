@@ -15,6 +15,8 @@ afterEach(removeTemporaryFolders)
 
 const seen = { audience: "private", seen_by: AUDIENCE_SEEN_BY.private }
 
+const made = (path: string) => ({ path, ...seen, has_folder: true, record: "none" })
+
 /** Each field of a record with the key that the file has for it. */
 const FIELDS: [string, unknown][] = [
   ["names", ["Acme Garden Shop", "AGS"]],
@@ -30,12 +32,11 @@ describe("a new project", () => {
     const result = await ensure(file, { area: "Projects", name: "Acme" })
     expect(result).toEqual({
       root,
-      path: "Projects/Acme",
+      project: made("Projects/Acme"),
       created: true,
       made: ["Projects/Acme", "Projects/Acme/docs", "Projects/Acme/data"],
       recorded: false,
       guide_missing: true,
-      ...seen,
     })
     expect(await namesIn(root, "Projects/Acme")).toEqual(["data", "docs"])
     expect(await namesIn(root, "cards")).toEqual([])
@@ -44,7 +45,7 @@ describe("a new project", () => {
   test("gets its folder alone where the form requires nothing, under the area's spelling of the desk", async () => {
     const { root, file } = await cardDesk([{ name: "Projects" }], ["Projects"])
     const result = await ensure(file, { area: "projects", name: "Acme" })
-    expect([result.path, result.made]).toEqual(["Projects/Acme", ["Projects/Acme"]])
+    expect([result.project.path, result.made]).toEqual(["Projects/Acme", ["Projects/Acme"]])
     expect(result.guide_missing).toBeUndefined()
     expect(await namesIn(root, "Projects/Acme")).toEqual([])
   })
@@ -63,7 +64,7 @@ describe("a new project", () => {
   test.each(FIELDS)("gets a record with %s as it is given", async (key, value) => {
     const { root, file } = await formDesk()
     const result = await ensure(file, { area: "Projects", name: "Acme", [key]: value })
-    expect(result).toMatchObject({ recorded: true, record_file: "cards/Projects/Acme.json" })
+    expect(result).toMatchObject({ recorded: true, project: { record_file: "cards/Projects/Acme.json", [key]: value } })
     expect(await cardText(root, "Projects/Acme")).toBe(`${JSON.stringify({ version: 1, [key]: value }, null, 2)}\n`)
   })
 
@@ -111,7 +112,7 @@ describe("a new project", () => {
     const areas = [{ name: "Home", audience: "restricted", form: { kept: ["docs"], required: ["docs"] } }]
     const { root, file } = await cardDesk(areas, ["Home"])
     const result = await ensure(file, { area: "Home", name: "Acme", names: ["AGS"] }, { clearance: "restricted" })
-    expect(result.audience).toBe("restricted")
+    expect(result.project.audience).toBe("restricted")
     for (const path of ["Home/Acme", "Home/Acme/docs", "cards", "cards/Home"]) {
       expect(await modeOf(root, path)).toBe(0o700)
     }
@@ -121,7 +122,7 @@ describe("a new project", () => {
   test("takes the folder of the records that is there, in the spelling it has", async () => {
     const { root, file } = await cardDesk([{ name: "Projects" }], ["Projects", "cards/projects"])
     const result = await ensure(file, { area: "Projects", name: "Acme", names: ["AGS"] })
-    expect(result.record_file).toBe("cards/projects/Acme.json")
+    expect(result.project.record_file).toBe("cards/projects/Acme.json")
     expect(await namesIn(root, "cards")).toEqual([".trash", "projects"])
   })
 })

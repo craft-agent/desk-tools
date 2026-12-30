@@ -168,7 +168,10 @@ describe("the record", () => {
       'The record of "Projects/Acme" is broken. A person puts it right first: cards/Projects/Acme.json.',
     )
     expect(told.details).toMatchObject({ reason: "broken_record", problems: [{ kind: "not_json" }] })
-    expect(await ensure(file, ACME)).toMatchObject({ recorded: false, record_file: "cards/Projects/Acme.json" })
+    expect(await ensure(file, ACME)).toMatchObject({
+      recorded: false,
+      project: { record: "broken", record_file: "cards/Projects/Acme.json", problems: [{ kind: "not_json" }] },
+    })
   })
 
   test("is not written where the folder of the records is a link or a file", async () => {

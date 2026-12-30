@@ -68,7 +68,7 @@ describe("a name that is not free", () => {
   test("is one for an orphan only while something in the area is closed to the caller", async () => {
     const { file } = await hiddenDesk()
     const result = await ensure(file, { area: "Projects", name: "Orphan" }, { clearance: "restricted" })
-    expect(result).toMatchObject({ created: true, record_file: "cards/Projects/Orphan.json" })
+    expect(result).toMatchObject({ created: true, project: { record_file: "cards/Projects/Orphan.json" } })
   })
 })
 

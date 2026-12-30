@@ -1,10 +1,11 @@
-import { join } from "node:path"
+import { join, posix } from "node:path"
 import { deskChanged } from "../layout/desk"
 import { folderAt, OWNER_FOLDER_MODE } from "../layout/folders"
 import { realDisk } from "../moves/disk"
 import { StepErrors } from "../tool"
 import type { EnsurePlan } from "./ensure-plan"
-import { lookOnDesk } from "./on-desk"
+import type { KnownProject } from "./known"
+import { judgeRecord, readRecordFile } from "./record"
 import { appearedError, makeFolder, writeNewRecord } from "./write"
 
 /** The mode of a folder that is made in a project: its owner's alone where the project is restricted. */
@@ -29,6 +30,24 @@ async function makeRequired(plan: EnsurePlan, made: string[]): Promise<void> {
     if (await makeFolder(at, modeOf(plan), inProject)) made.push(inProject)
     else if ((await folderAt(at)) === undefined) throw appearedError(inProject)
   }
+}
+
+/** The record that lies where a call was to write one and did not, such as one that another call has written. */
+async function recordThere(root: string, file: string): Promise<KnownProject["record"]> {
+  const inArea = posix.dirname(file)
+  // A folder of the records that has become a link or a file leads to nobody's record.
+  for (const path of [posix.dirname(inArea), inArea]) {
+    if ((await folderAt(join(root, path))) === undefined) return undefined
+  }
+  const reading = await readRecordFile(join(root, file))
+  return reading.state === "missing" ? undefined : { file, reading }
+}
+
+/** The record of the project as a call leaves it. */
+async function recordAfter({ place, record }: EnsurePlan, recorded: boolean): Promise<KnownProject["record"]> {
+  if (record === undefined) return place.project?.record
+  if (recorded) return { file: record.file, reading: judgeRecord(record.text, JSON.parse(record.text)) }
+  return recordThere(place.desk.layout.root, record.file)
 }
 
 /**
@@ -60,11 +79,11 @@ export async function makeProject(plan: EnsurePlan) {
       recorded = true
     })
   }
-  let recordFile = recorded ? record!.file : place.project?.record?.file
-  if (record && !recorded) {
-    // One that another call has written is there all the same.
-    const look = await lookOnDesk(join(place.desk.layout.root, record.file), record.file).catch(() => undefined)
-    if (look !== undefined) recordFile = record.file
+  return {
+    created: plan.making,
+    made,
+    record: await recordAfter(plan, recorded),
+    recorded,
+    ...(steps.any && { errors: steps.errors }),
   }
-  return { created: plan.making, made, recordFile, recorded, ...(steps.any && { errors: steps.errors }) }
 }

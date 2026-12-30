@@ -80,7 +80,7 @@ describe("what appears between the checks and the writing", () => {
     expect(result).toMatchObject({
       created: true,
       recorded: false,
-      record_file: "cards/Projects/Acme.json",
+      project: { has_folder: true, record: "there", record_file: "cards/Projects/Acme.json" },
       errors: {
         record:
           'stale: "cards/Projects/Acme.json" appeared while the call ran. Look at the project again, then repeat the call.',
@@ -114,7 +114,7 @@ describe.skipIf(ROOT)("a step that fails after a folder was made", () => {
       made: ["Projects/Acme", "Projects/Acme/docs", "Projects/Acme/data"],
       recorded: false,
     })
-    expect(result.record_file).toBeUndefined()
+    expect([result.project.record, result.project.record_file]).toEqual(["none", undefined])
     expect(result.errors.record).toStartWith('forbidden: What "cards/Projects/Acme.json" needs cannot be made')
     expect(await namesIn(root, "cards/Projects")).toEqual([])
   })

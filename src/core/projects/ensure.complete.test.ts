@@ -42,14 +42,18 @@ describe("a project that is there", () => {
   test("is completed under the name its folder has, however the call spells it", async () => {
     const { file } = await lacking()
     const result = await ensure(file, { area: "Projects", name: "ACME" })
-    expect([result.path, result.made]).toEqual(["Projects/Acme", ["Projects/Acme/data"]])
+    expect([result.project.path, result.made]).toEqual(["Projects/Acme", ["Projects/Acme/data"]])
   })
 
   test("gets a record, and its folders stay as they are", async () => {
     const { root, file } = await formDesk(["Projects/Acme/docs", "Projects/Acme/data"])
     const result = await ensure(file, { ...ACME, names: ["AGS"] })
     expect(result.made).toEqual(["cards", "cards/Projects"])
-    expect(result).toMatchObject({ created: false, recorded: true, record_file: "cards/Projects/Acme.json" })
+    expect(result).toMatchObject({
+      created: false,
+      recorded: true,
+      project: { record_file: "cards/Projects/Acme.json" },
+    })
     expect(await namesIn(root, "cards/Projects")).toEqual(["Acme.json"])
   })
 
@@ -66,7 +70,7 @@ describe("a project that is there", () => {
       links: [...links].reverse(),
     }
     const result = await ensure(file, { ...ACME, ...given })
-    expect(result).toMatchObject({ made: [], recorded: false, record_file: "cards/Projects/Acme.json" })
+    expect(result).toMatchObject({ made: [], recorded: false, project: { record_file: "cards/Projects/Acme.json" } })
     expect(await snapshot(root)).toEqual(before)
   })
 
@@ -105,16 +109,20 @@ describe("a project without a folder", () => {
     const { root, file } = await formDesk()
     const result = await ensure(file, { area: "Projects", name: "OldShop", no_folder: true })
     expect(result).toMatchObject({
-      path: "Projects/OldShop",
+      project: {
+        path: "Projects/OldShop",
+        has_folder: false,
+        record: "there",
+        record_file: "cards/Projects/OldShop.json",
+      },
       created: false,
       made: ["cards", "cards/Projects"],
       recorded: true,
-      record_file: "cards/Projects/OldShop.json",
     })
     expect(result.guide_missing).toBeUndefined()
     expect(await namesIn(root, "Projects")).toEqual([])
     const again = await ensure(file, { area: "Projects", name: "oldshop", no_folder: true })
-    expect(again).toMatchObject({ path: "Projects/OldShop", made: [], recorded: false })
+    expect(again).toMatchObject({ project: { path: "Projects/OldShop" }, made: [], recorded: false })
     expect(await namesIn(root, "cards/Projects")).toEqual(["OldShop.json"])
   })
 
@@ -122,10 +130,14 @@ describe("a project without a folder", () => {
     const { root, file } = await formDesk([], { "Projects/Old Shop": { status: "ended" } })
     const result = await ensure(file, { area: "Projects", name: "old shop", status: "ended" })
     expect(result).toMatchObject({
-      path: "Projects/old shop",
+      project: {
+        path: "Projects/old shop",
+        has_folder: true,
+        status: "ended",
+        record_file: "cards/Projects/Old Shop.json",
+      },
       created: true,
       recorded: false,
-      record_file: "cards/Projects/Old Shop.json",
     })
     expect(await namesIn(root, "cards/Projects")).toEqual(["Old Shop.json"])
   })
@@ -135,7 +147,7 @@ describe("a project without a folder", () => {
     const { root, file } = await cardDesk([{ name: "Projects", projects }], ["Projects"])
     const options = { clearance: "restricted" }
     const result = await ensure(file, { area: "Projects", name: "oldshop" }, options)
-    expect([result.path, result.audience]).toEqual(["Projects/OldShop", "restricted"])
+    expect([result.project.path, result.project.audience]).toEqual(["Projects/OldShop", "restricted"])
     expect(await namesIn(root, "Projects")).toEqual(["OldShop"])
     expect(await modeOf(root, "Projects/OldShop")).toBe(0o700)
   })
@@ -148,6 +160,6 @@ describe("a project without a folder", () => {
     const { root, file } = await cardDesk([{ name: "Projects", projects }], ["Projects"])
     await mkdir(join(root, "Projects/Vault"))
     const result = await ensure(file, { area: "Projects", name: "OldShop", no_folder: true })
-    expect(result).toMatchObject({ recorded: true, record_file: "cards/Projects/OldShop.json" })
+    expect(result).toMatchObject({ recorded: true, project: { record_file: "cards/Projects/OldShop.json" } })
   })
 })
