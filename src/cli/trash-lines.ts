@@ -1,0 +1,99 @@
+import { sumOf } from "../core/items/rows"
+import { isoTime } from "../core/items/view"
+import type { Doomed, Emptied, HomeBoxes } from "../core/trash/empty"
+import type { TrashHome } from "../core/trash/places"
+import type { ShownBox } from "../core/trash/shown"
+import { sizeText } from "../core/writes/prompt"
+import { visible } from "../entry/visible"
+
+const DAY_LENGTH = "YYYY-MM-DD".length
+
+const CHANGED_MARK = "changed since"
+const CHANGED_NOTE = `${CHANGED_MARK}: something was written there after it was let go. Look at it before you agree.`
+
+export function counted(count: number, one: string): string {
+  return `${count} ${one}${count === 1 ? "" : "s"}`
+}
+
+export function homeName({ path }: TrashHome): string {
+  return path === "" ? "the desk's root" : visible(path)
+}
+
+/** How many items a run would delete. */
+export function doomedCount({ homes }: Doomed): number {
+  return homes.reduce((total, { boxes }) => total + boxes.length, 0)
+}
+
+/** The size of the items among boxes: a leftover's file has another name, and an empty record holds nothing. */
+function itemBytes(boxes: readonly ShownBox[]): number {
+  return sumOf(
+    boxes.filter(({ state }) => state === "item"),
+    "bytes",
+  )
+}
+
+function boxLine({ from, time, bytes, files, state, replaced, interrupted, changed }: ShownBox): string {
+  const day = isoTime(time).slice(0, DAY_LENGTH)
+  const marks = [
+    replaced && "replaced",
+    state !== "item" && state,
+    interrupted && "interrupted",
+    changed && CHANGED_MARK,
+  ].filter(Boolean)
+  return `  ${[visible(from), day, sizeText(bytes), counted(files, "file"), ...marks].join("  ")}`
+}
+
+function homeLines({ home, boxes }: HomeBoxes): string[] {
+  const header = `${homeName(home)}: ${counted(boxes.length, "item")}, ${sizeText(itemBytes(boxes))}`
+  return [header, ...boxes.map(boxLine)]
+}
+
+function listed(heading: string, paths: readonly string[]): string[] {
+  return paths.length === 0 ? [] : [heading, ...paths.map((path) => `  ${visible(path)}`)]
+}
+
+/** What a run leaves for the person to delete, by path, under why it does. */
+function leftToDelete(why: string, paths: readonly string[]): string[] {
+  return listed(`Not taken, since ${why}; delete ${paths.length === 1 ? "it" : "them"} by hand:`, paths)
+}
+
+/** What a run would delete, and what it leaves alone. */
+export function shownLines(doomed: Doomed): string[] {
+  const { homes, unknown, unread, unlisted, closed } = doomed
+  const boxes = homes.flatMap((home) => home.boxes)
+  const sum = `${counted(boxes.length, "item")} in all, ${sizeText(itemBytes(boxes))}.`
+  const places = closed.map((place) => visible(place)).join(", ")
+  const them = closed.length === 1 ? "it is" : "they are"
+  const unnamed = unknown.length === 1 ? "nobody knows what it is" : "nobody knows what they are"
+  return [
+    ...(homes.length > 0 ? [...homes.flatMap(homeLines), "", sum] : ["Nothing to delete."]),
+    ...(boxes.some(({ changed }) => changed) ? [CHANGED_NOTE] : []),
+    ...(closed.length > 0
+      ? [`Closed to this command: ${places}. With --clearance restricted ${them} shown as well.`]
+      : []),
+    ...listed("Cannot be listed:", unlisted),
+    ...leftToDelete(unnamed, unknown),
+    ...leftToDelete("not all of it can be read", unread),
+  ]
+}
+
+export function questionFor(doomed: Doomed): string {
+  const count = doomedCount(doomed)
+  const what = count === 1 ? "this item" : `these ${count} items`
+  return `Delete ${what} for good? Type ${count} to agree: `
+}
+
+/** Whether the answer to the question agrees: the number that it asks for and nothing else. */
+export function isAgreed(answer: string | undefined, doomed: Doomed): boolean {
+  return answer?.trim() === String(doomedCount(doomed))
+}
+
+/** How a run ended: how much went, and what stayed and why. */
+export function endedLines({ items, bytes, stayed, notBegun, interrupted }: Emptied): string[] {
+  const each = stayed.map(({ entry, from, why }) => `  ${visible(from)} (${visible(entry)}): ${visible(why)}`)
+  const rest = notBegun > 0 ? [`  ${counted(notBegun, "item")} not begun, since the run was interrupted`] : []
+  return [
+    `Deleted ${counted(items, "item")}, ${sizeText(bytes)}.`,
+    ...(each.length > 0 || rest.length > 0 || interrupted ? ["Stayed:", ...each, ...rest] : []),
+  ]
+}

@@ -1,4 +1,3 @@
-import { isToolError, ToolError } from "../core"
 import { throwIfAborted } from "../core/abort"
 import { rootPath } from "../core/layout/folders"
 import {
@@ -16,7 +15,7 @@ import { LAYOUT_FILE_OPTION, defaultLayoutFile } from "../entry/layout-file"
 import { INIT_COMMAND } from "../entry/person-command"
 import { PROJECT_PROFILE } from "../entry/profile"
 import { visible } from "../entry/visible"
-import { handleCommandError, printCommandError, usageError } from "./command-args"
+import { handleCommandError, printCommandError, shownError, usageError } from "./command-args"
 import { EXIT_FAILED, EXIT_OK, askLine, atTerminal, type CommandIo } from "./command-io"
 import { gatherAnswers } from "./init-answers"
 import { AREA_FLAG, ROOT_FLAG, YES_FLAG, parseInitCommand, type InitCommand } from "./init-args"
@@ -220,11 +219,6 @@ async function makeDesk(command: InitCommand, io: CommandIo): Promise<number> {
   if (desk !== undefined) return completeDesk(command, desk, io)
   if (reading.state !== "ready") io.stderr(asText(faultLines(command.file, reading, io)))
   return unchanged(io)
-}
-
-/** The error with its message made safe for a terminal, since it can quote a path or what was typed. */
-function shownError(error: unknown): unknown {
-  return isToolError(error) ? new ToolError(error.code, visible(error.message)) : error
 }
 
 /**

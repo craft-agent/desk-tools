@@ -21,15 +21,16 @@ export type CommandIo = {
   ownDir?: string
   /** Stops a running command when it aborts. */
   signal?: AbortSignal
-  /** Whether a person sits at a terminal: both standard input and standard output are one. Defaults to the process's own. */
+  /** Whether a person sits at a terminal: standard input, output and error all are one. Defaults to the process's own. */
   isTerminal?: boolean
   /** Asks the person one question and reads the answer; `undefined` when there is none. Defaults to `defaultReadLine`. */
   readLine?(prompt: string): Promise<string | undefined>
 }
 
-/** Whether a person sits at a terminal, as `io` says, else as the process's standard input and output do. */
+/** Whether a person sits at a terminal, as `io` says, else as the process's standard streams do. */
 export function atTerminal(io: CommandIo): boolean {
-  return io.isTerminal ?? (Boolean(process.stdin.isTTY) && Boolean(process.stdout.isTTY))
+  // Standard error too, which is where a question goes.
+  return io.isTerminal ?? [process.stdin, process.stdout, process.stderr].every(({ isTTY }) => Boolean(isTTY))
 }
 
 /** Asks the person one question through `io.readLine`, else through `defaultReadLine`, which `io.signal` stops. */
