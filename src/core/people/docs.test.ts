@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { removeTemporaryFolders, temporaryFolder } from "../layout/load.testing"
+import { MATCH_KINDS } from "./match"
 import { personProjectSchema, personSchema, readPersonFile } from "./record"
 
 const PAGE = new URL("../../../docs/people.md", import.meta.url)
@@ -36,6 +37,14 @@ test("the example of the format's page is a record that says what it shows", asy
       otherKeys: [],
     },
   })
+})
+
+test("the format's page tells every way of matching, in their order", async () => {
+  const blocks = (await readFile(PAGE, "utf8")).split("\n\n")
+  const tables = blocks.filter((block) => block.startsWith("| `matched_by`"))
+  expect(tables).toHaveLength(2)
+  const kinds = tables.flatMap((table) => [...table.matchAll(/^\| `([^`]+)` /gm)].slice(1).map(([, kind]) => kind!))
+  expect(kinds).toEqual([...MATCH_KINDS])
 })
 
 test("the format's page lists the keys that the schema has", async () => {
