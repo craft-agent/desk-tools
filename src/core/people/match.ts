@@ -47,7 +47,7 @@ function serviceOfHandle(
 }
 
 /** Everybody who has the query as a handle on the service, a number on any service that goes by numbers. */
-function onService(people: readonly Person[], query: string, service: string): Match[] {
+export function onService(people: readonly Person[], query: string, service: string): Match[] {
   const byNumber = isNumberOn(service, query)
   return people.flatMap((person): Match[] => {
     const matched =

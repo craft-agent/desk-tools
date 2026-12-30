@@ -52,7 +52,7 @@ function meansClosed(known: Known, { area, projects, hidden }: AreaProjects, nam
  * out. That nothing is there is said only where nothing in its area is closed,
  * and never of an area that cannot be listed.
  */
-function resolved(
+export function resolved(
   known: Known,
   closed: ReadonlySet<AreaProjects>,
   path: string,

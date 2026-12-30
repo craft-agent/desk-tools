@@ -76,3 +76,8 @@ export function handleKey(service: string, handle: string): string {
   const plain = bare.replace(/^@/, "")
   return (NUMBER_SERVICES.has(service) ? numberKey(plain) : undefined) ?? plain
 }
+
+/** What tells one handle of a service from another, also one of which nothing is left to compare. */
+export function handleIdentity(service: string, handle: string): string {
+  return handleKey(service, handle) || handle
+}

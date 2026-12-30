@@ -38,6 +38,8 @@ type Shown = {
   contacts: ReadonlySet<string>
   /** How a lookup found the person. A list has none, and leaves out what is noted of each. */
   match?: Match
+  /** The person was looked up or written, and comes with what is noted of them. */
+  noted?: boolean
   projects: readonly ToldProject[]
 }
 
@@ -50,7 +52,7 @@ function toldKeys(top: readonly string[], projects: readonly ToldProject[]): str
   return [...top, ...ofProjects]
 }
 
-export function showPerson({ person, record }: Person, { contacts, match, projects }: Shown): ShownPerson {
+export function showPerson({ person, record }: Person, { contacts, match, noted, projects }: Shown): ShownPerson {
   const { names, self, languages, timeZone, notes, otherKeys } = record
   const held = Object.entries(record.handles).filter(([, handles]) => handles.length > 0)
   const asked = held.filter(([service]) => contacts.has(service))
@@ -63,7 +65,7 @@ export function showPerson({ person, record }: Person, { contacts, match, projec
     ...(self && { self: true as const }),
     ...(languages.length > 0 && { languages: [...languages] }),
     ...(timeZone !== undefined && { time_zone: timeZone }),
-    ...(match && notes.length > 0 && { notes: [...notes] }),
+    ...((match || noted) && notes.length > 0 && { notes: [...notes] }),
     ...(projects.length > 0 && { projects: projects.map(({ shown }) => shown) }),
     ...(held.length > 0 && { services: held.map(([service]) => service) }),
     ...(asked.length > 0 && {

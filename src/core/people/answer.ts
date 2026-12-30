@@ -1,16 +1,14 @@
 import { z } from "zod"
-import { ToolError } from "../errors"
 import { countSchema, nextCursorField } from "../items/fields"
 import { byName } from "../items/rows"
-import { openDesk, type Desk } from "../layout/desk"
+import { openDesk } from "../layout/desk"
 import { compareNames } from "../layout/names"
-import { layoutCommand } from "../layout/refusal"
 import { pageRequest, type Order } from "../page"
 import { findKnownProject } from "../projects/find"
 import { knownProjects } from "../projects/known"
 import { problemOf, problemSchema } from "../records/problems"
 import type { ToolContext } from "../tool"
-import { readPeople, type People, type Person } from "./folder"
+import { peopleFolder, readPeople, type People, type Person } from "./folder"
 import { serviceKey } from "./handles"
 import { personsMeant, type Match } from "./match"
 import { closedAreas, personProjects } from "./projects"
@@ -62,25 +60,21 @@ const BY_FIRST_NAME: Order<ShownPerson> = {
   compare: (a, b) => byName(a.value, b.value) || compareNames(a.path, b.path),
 }
 
-function peopleFolder({ layout }: Desk, initCommand: string): string {
-  const folder = layout.folders.people
-  if (folder !== undefined) return folder
-  throw new ToolError(
-    "invalid_argument",
-    `The layout names no folder for the records of people. A person adds one, such as "people": { "folder": "<name>" }, and runs \`${layoutCommand(initCommand, layout.file)}\`.`,
-    { details: { reason: "no_people" } },
-  )
+/** The records that cannot be read, as an answer names them. */
+export function brokenBeside(broken: People["broken"]) {
+  if (broken.length === 0) return {}
+  return {
+    broken_records: broken.slice(0, MAX_BROKEN).map(({ file, problems }) => ({
+      file,
+      problems: problems.map(problemOf),
+    })),
+    broken_records_total: broken.length,
+  }
 }
 
 function beside({ broken, notRecords, unread }: People) {
   return {
-    ...(broken.length > 0 && {
-      broken_records: broken.slice(0, MAX_BROKEN).map(({ file, problems }) => ({
-        file,
-        problems: problems.map(problemOf),
-      })),
-      broken_records_total: broken.length,
-    }),
+    ...brokenBeside(broken),
     ...(notRecords.length > 0 && { not_records: [...notRecords] }),
     ...(unread.length > 0 && { unread: [...unread] }),
   }
