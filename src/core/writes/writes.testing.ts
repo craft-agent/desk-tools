@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process"
 import { mkdir, readdir, readFile, truncate, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { refusal } from "../layout/desk.testing"
@@ -48,6 +49,18 @@ export async function sparseFile(): Promise<string | undefined> {
     () => file,
     () => undefined,
   )
+}
+
+/** One byte more than a number says exactly, which `node:fs` makes no file of. */
+const TOO_LARGE = "9007199254740993"
+
+/** Gives a file a size that no number can say; false where the program or the volume does not. */
+export const resize = (path: string) => spawnSync("truncate", ["-s", TOO_LARGE, path]).status === 0
+
+/** Whether the volume makes files of these sizes, which take no room there, and the program for the second is there. */
+export async function makesSparseFiles(): Promise<{ half: boolean; huge: boolean }> {
+  const file = await sparseFile()
+  return { half: file !== undefined, huge: file !== undefined && resize(file) }
 }
 
 /** A form that is accepted once `meanwhile` has happened, as another program acts while a person reads. */
