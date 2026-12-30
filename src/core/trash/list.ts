@@ -17,6 +17,7 @@ import type { ToolContext } from "../tool"
 import { toFreeSpace, toFreeSpaceField } from "./free-space"
 import { isAsideInTrash, isRecorded } from "./names"
 import { isStillHome, trashHomes, type TrashHome } from "./places"
+import { judgeBox, judgeStray, noneUntold, noteUntold, withClosed, type Untold } from "./untold"
 
 export const SORTS = ["recent", "oldest", "size", "name"] as const
 
@@ -130,7 +131,25 @@ async function boxesIn(
   }
 }
 
-type HomeRead = { entries: Entry[]; unread: string[]; stopped: boolean }
+/** The boxes of a home that the caller is told of, in their order; the others are noted in `untold`. */
+async function toldBoxes(
+  home: TrashHome,
+  boxes: string[],
+  untold: Untold,
+  signal: AbortSignal | undefined,
+): Promise<string[]> {
+  if (home.tells === undefined) return boxes
+  const told: string[] = []
+  for (let from = 0; from < boxes.length; from += BATCH_SIZE) {
+    throwIfAborted(signal)
+    const batch = boxes.slice(from, from + BATCH_SIZE)
+    const verdicts = await Promise.all(batch.map((name) => judgeBox(realDisk, home, name, signal)))
+    told.push(...batch.filter((_, at) => noteUntold(untold, verdicts[at]!)))
+  }
+  return told
+}
+
+type HomeRead = { entries: Entry[]; unread: string[]; stopped: boolean; closed: Set<string> }
 
 /** The entries of one home's trash; `"unread"` where it cannot be listed, or where the home is another folder by now. */
 async function readHome(
@@ -141,8 +160,11 @@ async function readHome(
 ): Promise<HomeRead | "unread"> {
   const listed = (await isStillHome(home)) ? await boxesIn(home, signal) : "unread"
   if (listed === "unread") return "unread"
-  const { boxes, strays } = listed
-  const read: HomeRead = { entries: [], unread: strays, stopped: false }
+  const untold = noneUntold()
+  // Before the budget, so that nothing of it is spent on what the caller is not told of.
+  const boxes = await toldBoxes(home, listed.boxes, untold, signal)
+  const strays = listed.strays.filter(() => noteUntold(untold, judgeStray(home)))
+  const read: HomeRead = { entries: [], unread: strays, stopped: false, closed: untold.closed }
   const names = trashNames(realDisk, home.trash)
   for (let from = 0; from < boxes.length && !read.stopped; from += BATCH_SIZE) {
     throwIfAborted(signal)
@@ -158,6 +180,8 @@ async function readHome(
     }
     read.stopped = batch.length < wanted.length
   }
+  // A trash in which the read stopped is named for that already.
+  if (untold.veiled && !read.stopped) read.unread.push(home.trash.path)
   return (await isStillHome(home)) ? read : "unread"
 }
 
@@ -168,7 +192,7 @@ async function readHome(
  */
 async function readHomes(homes: readonly TrashHome[], now: number, signal: AbortSignal | undefined): Promise<HomeRead> {
   const budget = walkBudget(READ_LIMITS)
-  const all: HomeRead = { entries: [], unread: [], stopped: false }
+  const all: HomeRead = { entries: [], unread: [], stopped: false, closed: new Set() }
   for (const [at, home] of homes.entries()) {
     const read = await readHome(home, budget, now, signal)
     if (read === "unread") {
@@ -178,6 +202,7 @@ async function readHomes(homes: readonly TrashHome[], now: number, signal: Abort
     // One at a time: a call takes only so many arguments, and somebody else decides how much lies in a trash.
     for (const entry of read.entries) all.entries.push(entry)
     for (const path of read.unread) all.unread.push(path)
+    for (const area of read.closed) all.closed.add(area)
     if (!read.stopped) continue
     for (const { trash } of homes.slice(at)) all.unread.push(trash.path)
     return { ...all, stopped: true }
@@ -223,7 +248,7 @@ export async function listTrash(args: ListArgs, ctx: ToolContext, { init, empty 
   const pageOf = pageRequest(query, { limit, cursor })
   const desk = await openDesk(ctx, init)
   const { homes, areas } = await trashHomes(desk, { project, noProject }, ctx.signal)
-  const { entries, unread, stopped } = await readHomes(homes, Date.now(), ctx.signal)
+  const { entries, unread, stopped, closed } = await readHomes(homes, Date.now(), ctx.signal)
   const matched = entries.filter(({ days }) => min_days === undefined || days >= min_days)
   const rows = matched.map((row) => ({ path: row.entry, row, time: Date.parse(row.discarded) }))
   const page = pageOf(rows, ORDERS[sort])
@@ -234,7 +259,7 @@ export async function listTrash(args: ListArgs, ctx: ToolContext, { init, empty 
     totals: totalsOf(matched),
     ...(page.cursor !== undefined && { cursor: page.cursor }),
     ...unreadOf({ found: [], empty: [], unread, unreadTotal: unread.length, stopped }, unlisted),
-    ...(project === undefined && !noProject && { left_out: leftOut(desk, areas) }),
+    ...(project === undefined && !noProject && { left_out: leftOut(desk, withClosed(areas, closed)) }),
     ...(matched.length > 0 && { to_free_space: toFreeSpace(empty(desk.layout.file)) }),
   }
 }
