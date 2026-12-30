@@ -7,7 +7,7 @@ import { folderId, isGone } from "../layout/folders"
 import { compareNames, nameKey } from "../layout/names"
 import { gitTieFinder, type GitTie } from "./git-ties"
 import { isInstructions } from "./instructions"
-import type { ItemKind } from "./kind"
+import { kindOf, type ItemKind } from "./kind"
 import { climbsOut, leadsInto } from "./move-breaks"
 
 /** What one call may still look at. A call makes one and gives it to every walk, so that many small items cost no more than one large one. */
@@ -92,12 +92,6 @@ type Walk = {
   onMet: ((met: Met) => void) | undefined
   tieOf: ReturnType<typeof gitTieFinder>
   found: Pick<Measure, "linksCut" | "gitTies" | "instructions" | "unread" | "ended">
-}
-
-function kindOf(stats: Stats): ItemKind {
-  if (stats.isDirectory()) return "folder"
-  if (stats.isFile()) return "file"
-  return stats.isSymbolicLink() ? "link" : "other"
 }
 
 function widen(span: Span, { newest, oldest }: Span): void {
