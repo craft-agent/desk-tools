@@ -53,12 +53,34 @@ tool's error. Claude Code, Codex, Grok Build and Antigravity draw their own
 prompt before the MCP server sees the call, so they may still ask about it;
 the server or the tool itself then refuses it.
 
-OpenCode and Hermes also show what a call carries, as far as the tool can tell.
-When it cannot, because what it reads is out of reach, the prompt names only
-what the tool is about to do and its targets. A tool for which that is not
-enough, such as one that moves files, is refused instead, with the reason, and
-can be called again once that is fixed. The other harnesses show the call's
-arguments either way.
+OpenCode and Hermes also get what a call carries, as far as the tool can tell.
+When it cannot, because what it reads is out of reach, they get only what the
+tool is about to do and its targets. A tool for which that is not enough, such
+as one that moves files, is refused instead, with the reason, and can be called
+again once that is fixed.
+
+## What a prompt shows
+
+A tool that moves files gives the harness a text for the prompt: what goes
+where, how large it is, whether more people will see it, and whether it replaces
+a file. The arguments of the call name every item and its new place as well. How
+much of that you see before you answer is up to the harness. This is what each
+showed in December 2026, for calls of 1 to 30 items:
+
+| Harness                      | In the prompt                         | How to see the rest                                                                      |
+| ---------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Hermes with `--tui`          | the whole text                        | —                                                                                        |
+| Hermes, classic command line | the first ten lines, without the list | use `--tui`                                                                              |
+| Claude Code 2.1              | the arguments, whole                  | —                                                                                        |
+| Codex 0.160                  | some 60 characters of an argument     | set `DESK_TOOLS_CONFIRM=elicitation`: the server asks once more, with the whole text     |
+| Grok Build 1.0               | the first lines of the arguments      | `Ctrl+F` shows as many as the screen holds                                               |
+| Antigravity 1.6              | the name of the tool                  | `Ctrl+O` shows the arguments in the conversation                                         |
+| OpenCode 2.6                 | the name of the tool                  | click the running call in the conversation, then the tool's row: they show the arguments |
+
+Where you cannot see all of it, reject the call and ask for fewer items at once.
+In a chat, Hermes cuts a prompt after 500 characters on Telegram and Slack and
+after 300 on Discord. With [`prompt_max_chars`](settings.md) set to what your
+harness shows, a longer list is refused before anyone is asked.
 
 ## The command that deletes
 

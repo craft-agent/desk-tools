@@ -1167,6 +1167,8 @@ and every entry point checks them the same way.
 "elicitation"` adds for an MCP client says the same.
 - **Nobody is asked about a list they cannot read whole.** A call whose list is
   longer than the text of a prompt is refused, so that the caller splits it.
+  How much of it a harness then shows is its own, and
+  [`permissions.md`](permissions.md#what-a-prompt-shows) says it for each.
   Some chats cut a prompt much earlier. There a person sets `prompt_max_chars`
   to what the chat shows, and the headline, the facts and the list together have
   to stay within it. The tool does not know the chat, so it counts what no
