@@ -13,6 +13,7 @@ const formSchema = z.strictObject({
 const projectSchema = z.strictObject({
   name: z.string(),
   audience: audienceSchema.optional(),
+  folder: z.literal("none").optional(),
   form: z.union([z.literal("free"), formSchema], { error: 'Invalid input: expected "free" or an object' }).optional(),
 })
 
@@ -38,6 +39,7 @@ export const layoutFileSchema = z.strictObject({
   drafts: markedFolderSchema,
   inbox: markedFolderSchema,
   trash: z.strictObject({ folder: z.string() }),
+  records: z.strictObject({ folder: z.string() }).optional(),
   guide: z.string().optional(),
   form: formSchema.optional(),
   areas: z.array(areaSchema),

@@ -1,8 +1,9 @@
 import { join } from "node:path"
 import type { Audience } from "../layout/audience"
-import { findProject, listProjects, type AreaProjects, type Desk, type Project } from "../layout/desk"
+import { listProjects, type AreaProjects, type Desk, type Project } from "../layout/desk"
 import { folderAt } from "../layout/folders"
 import type { TrashPlace } from "../moves/box"
+import { findProject } from "../projects/find"
 
 /**
  * A place with a trash of its own: a project, the inbox, or the root for the

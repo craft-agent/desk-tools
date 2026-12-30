@@ -1,14 +1,13 @@
-import type { Dirent } from "node:fs"
 import { lstat, readdir } from "node:fs/promises"
-import { basename, isAbsolute, join, sep } from "node:path"
-import { throwIfAborted } from "../abort"
+import { isAbsolute, join, sep } from "node:path"
 import { ToolError } from "../errors"
-import { findProject, type Desk, type Project } from "../layout/desk"
-import { isGone } from "../layout/folders"
+import type { Desk, Project } from "../layout/desk"
 import type { Layout } from "../layout/load"
-import { compareNames, nameKey } from "../layout/names"
+import { nameKey } from "../layout/names"
+import { findProject } from "../projects/find"
 import { statsAt } from "./stats"
-import { hasReplacedBytes, isSystemFile } from "./walk"
+
+export { readEntries } from "./entries"
 
 /** An item that a read measures: `path` from the desk's root, `at` on the disk, `name` as the disk has it. */
 export type ItemPlace = { path: string; at: string; name: string }
@@ -23,24 +22,6 @@ const NOT_A_PART: ReadonlySet<string> = new Set(["", ".", ".."])
 /** The other paths an item is known by: the desk's root as the layout's file gives it can reach it through a link. */
 export function itemSpellings({ root, givenRoot }: Layout, path: string): string[] {
   return givenRoot === root ? [] : [join(givenRoot, path)]
-}
-
-/**
- * The entries of a folder by name, the system's files left out: none where the
- * folder is not there, `"unread"` where it is not to be entered, as a link or a
- * file, or cannot be listed.
- */
-export async function readEntries(at: string, signal?: AbortSignal): Promise<Dirent[] | "unread"> {
-  throwIfAborted(signal)
-  try {
-    if (!(await lstat(at)).isDirectory()) return "unread"
-    const entries = await readdir(at, { withFileTypes: true })
-    return entries
-      .filter((entry) => !isSystemFile(entry.name, entry.isFile()))
-      .sort((a, b) => compareNames(a.name, b.name))
-  } catch (error) {
-    return isGone(error) && !hasReplacedBytes(basename(at)) ? [] : "unread"
-  }
 }
 
 /**
@@ -65,7 +46,8 @@ export async function isLink(path: string): Promise<boolean> {
 
 /** Whether a name means one of the folders that the layout names, as a volume compares names. */
 export function isLayoutFolder({ layout }: Desk, folder: keyof Layout["folders"], name: string): boolean {
-  return nameKey(name) === nameKey(layout.folders[folder])
+  const named = layout.folders[folder]
+  return named !== undefined && nameKey(name) === nameKey(named)
 }
 
 export function outOfReach(path: string, noun: ItemNoun): ToolError {
@@ -93,7 +75,8 @@ export function leadsDown(path: string): boolean {
  * The names of a path from the desk's root, judged by its spelling and, where
  * it leads into an area, by whether the caller sees the project it names: a
  * hidden one gets the answer of one that nobody has, before anything at the
- * path is looked at.
+ * path is looked at. Where a name from a record stands for the project, the
+ * names that come back are those of its folder.
  */
 export async function readItemPath(
   desk: Desk,
@@ -106,5 +89,8 @@ export async function readItemPath(
   const parts = path.split("/")
   const [first = "", second] = parts
   const intoArea = second !== undefined && desk.layout.areas.some((area) => nameKey(area.name) === nameKey(first))
-  return { parts, project: intoArea ? await findProject(desk, `${first}/${second}`, signal) : undefined }
+  if (!intoArea) return { parts, project: undefined }
+  const project = await findProject(desk, `${first}/${second}`, signal)
+  const isFolderPath = nameKey(first) === nameKey(project.area) && nameKey(second) === nameKey(project.name)
+  return { parts: isFolderPath ? parts : [project.area, project.name, ...parts.slice(2)], project }
 }

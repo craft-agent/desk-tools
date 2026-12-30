@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { mkdir, rename, rm, stat, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { findProject, leftOut, listProjects, type Desk } from "./desk"
+import { findProject } from "../projects/find"
+import { leftOut, listProjects, type Desk } from "./desk"
 import { listed, openAs, refusal } from "./desk.testing"
 import { deskOf, foldsCase, placesOf, removeTemporaryFolders, temporaryFolder } from "./load.testing"
 
@@ -86,6 +87,17 @@ describe("a mark that the listing does not meet", () => {
       expect(await refusal(findProject(desk, "Secret"))).toEqual(STALE)
     })
   }
+})
+
+test("a folder that appears for a project without one fails the call as stale, and is marked from the next on", async () => {
+  const areas = [{ name: "Projects", projects: [{ name: "Merger", audience: "restricted", folder: "none" }] }]
+  const { root, file } = await deskOf(areas, ["Projects/Other"])
+  const desk = await openAs(file)
+  expect(await listed(desk)).toEqual({ Projects: ["Other"] })
+  await mkdir(join(root, "Projects", "Merger"))
+  expect(await refusal(listProjects(desk))).toEqual(STALE)
+  expect(await refusal(findProject(desk, "Other"))).toEqual(STALE)
+  expect(await listed(await openAs(file))).toEqual({ Projects: ["Other"] })
 })
 
 describe("one folder in two areas", () => {

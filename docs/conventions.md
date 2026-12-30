@@ -701,6 +701,7 @@ and every entry point checks them the same way.
 | draft        | the one folder of one job                                                      |
 | kept folders | the folders of a project whose files stay, such as `docs`, `data` and `assets` |
 | guide        | the `AGENTS.md` at the desk's root, in an area or in a project                 |
+| record       | the JSON file that says what a project is and which names it goes by           |
 | inbox        | where incoming files wait, in a folder per source                              |
 | audience     | who may see what lies in a project, in the inbox or in the drafts at the root  |
 | trash        | where discarded items lie, each with a record of where it lay before           |
@@ -773,10 +774,13 @@ and every entry point checks them the same way.
 - **A marked folder that a listing does not meet again under its name fails the
   call as `stale`.** Something replaced or renamed it after the layout was read,
   such as a program that syncs files. What lies in its place has no mark, and
-  would take the audience of its area without a word.
+  would take the audience of its area without a word. So would a folder that has
+  appeared since for an entry that had none.
 - **An entry for a project that is not there makes it invalid too**, and so does
   one for a link. Somebody has renamed the folder: under its new name the
-  project would take the audience of its area, which may be a wider one.
+  project would take the audience of its area, which may be a wider one. An entry
+  that says itself that there is no folder marks the record of its project (see
+  "Records"), and the folder as well should there be one again.
 - **A refusal for the layout gives nothing away.** It names the kind of problem
   and the area, each once, but no project and not a word of the file, since the
   caller may be one that must not know them. The error of a JSON parser is no
@@ -804,6 +808,7 @@ and every entry point checks them the same way.
   | a kept folder                                       | nothing             | a replacement, and nothing else | a promotion, a move from the inbox, a restore     |
   | a trash                                             | names, sizes, times | a restore                       | a discard, a replacement                          |
   | a guide                                             | its text            | nothing                         | nothing                                           |
+  | the record of a project                             | what it says        | nothing                         | nothing                                           |
   | an entry of a project that the layout does not know | its name            | a discard                       | a restore                                         |
 
   What is kept is read with the harness's own tools, under the permissions a
@@ -861,11 +866,11 @@ and every entry point checks them the same way.
   its harness's own tools. A path that is absolute, holds a `..` or has an
   empty part is refused as `invalid_argument`.
 - **A project is named by its folder**, without regard to case, and with its
-  area in front (`Projects/Acme`) where two areas hold the same name. Nothing
-  is matched by guess: a part of a name is no name, and a name that several
-  projects have is refused with all of them. Only the projects that the caller
-  may see are looked through, so a name shared with a hidden one is not
-  ambiguous.
+  area in front (`Projects/Acme`) where two areas hold the same name. Any name
+  that its record gives does as well (see "Records"). Nothing is matched by
+  guess: a part of a name is no name, and a name that several projects have is
+  refused with all of them. Only the projects that the caller may see are looked
+  through, so a name shared with a hidden one is not ambiguous.
 - **What a caller may reach is a setting, never an argument.** A model
   chooses the arguments, so a bound it could widen would be none.
 
@@ -1208,6 +1213,8 @@ and every entry point checks them the same way.
   | `details.reason`       | Code               | Means                                                                                                                  |
   | ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
   | `unknown_project`      | `not_found`        | no project of that name is there, or the caller may not see it                                                         |
+  | `without_folder`       | `not_found`        | the name is that of a project that has a record and no folder on the desk                                              |
+  | `unknown_organization` | `not_found`        | no project that the caller may see belongs to it; those that there are stand in `details.organizations`                |
   | `unknown_source`       | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`                                         |
   | `out_of_reach`         | `forbidden`        | a path that no tool reaches                                                                                            |
   | `unknown_item`         | `not_found`        | nothing lies at a path that the caller may look at                                                                     |
@@ -1254,11 +1261,11 @@ and every entry point checks them the same way.
   has waited for weeks. A folder's own time counts only when it holds no file.
   A file that was copied with its old time makes its item look older than it
   is, and the skills say so.
-- **No file on the desk is opened but a guide, a trash's record and a `.git`
-  file**, whose one line tells a linked worktree from a submodule, and no link
-  is followed. A link counts as an entry of its own. What any other file holds
-  is read with the harness's own tools, under the permissions a person gave
-  them.
+- **No file on the desk is opened but a guide, the record of a project, a trash's
+  record and a `.git` file**, whose one line tells a linked worktree from a
+  submodule, and no link is followed. A link counts as an entry of its own. What
+  any other file holds is read with the harness's own tools, under the
+  permissions a person gave them.
 - **What a move would break is named.** Of links these are a relative one that
   leads out of its item, and an absolute one that leads into it. Of what git
   keeps, a linked worktree, a repository that has one, also a bare one, and a
@@ -1358,21 +1365,66 @@ and every entry point checks them the same way.
   restore and the pin of the file tools then serve it as they serve a file, and
   one that is broken breaks nothing but itself.
 - **A reference goes one way**: a person's record may name projects, and a
-  project's record its folder. The other way round a project's record would
+  project's record names nobody. The other way round a project's record would
   carry personal data, and the file tools would need records to work.
-- **Where projects have records, the file tools take any name a record gives
-  its project**, also with `projects` off. A name should not stop working
-  because a caller may not edit records.
-- **A project's record has the audience of its project.** A caller that may not
-  see the one gets nothing of the other, none of its names included. Where a
-  person's record names such a project, it is left out as well.
 - **What is recorded of a person stays with the `people` tools.** No other tool
   opens such a file, and none of their results, messages and errors holds
   anything of it or says that it is there, the list of the trash included. A
   caller gets a person's data by being given the tools for it, and in no other
   way.
-- **What a record holds, where it lies and how it is changed** is settled with
-  the tools that build it, and is added here with them.
+- **How a record is changed, and all that a person's record is**, is settled
+  with the tools that build it, and is added here with them.
+
+What holds for the records of projects:
+
+- **They lie together in one folder of the desk**, which the layout names, with
+  a folder for each area in it: `Projects/Acme.json` there is the record of
+  `Projects/Acme`. They can be listed and backed up as one, and a record keeps
+  its place when the folder of its project has gone. Its place alone says whose
+  it is, so that nothing in it can say otherwise. A layout that names no such
+  folder has no records.
+- **A record holds what the work asks for and nothing on the desk tells**: the
+  further names of the project, what it is, whether it is going on or has ended,
+  the organization it belongs to, and links. Its version alone has to be there.
+  It has no kind, no tags and no mark for unchecked facts: people stop filling
+  in what no work asks for, and a list that is half filled in misleads.
+- **An organization is a field, and no project.** One that only stands above
+  several projects has no files and no jobs, so a record of its own would be a
+  project that no tool can do anything with.
+- **A key that no tool knows stays, and is named.** It is a person's own, one of
+  a later release or a misspelt one. The layout refuses such a key, since a mark
+  that does nothing opens what it should close. A record that was refused for
+  one would take away the names that the file tools go by.
+- **A record can stand without a folder.** What a project was is asked long
+  after its folder has been cleared away, and its name may still have to stay
+  out of what is published.
+- **The layout can mark a project that has no folder.** Its entry then says
+  `"folder": "none"`. An entry without that makes the layout invalid once the
+  folder has gone, and to delete it would give the record of a restricted
+  project the audience of its area.
+- **A record has the audience of its project.** A caller that may not see the
+  one gets nothing of the other, none of its names included. Where a person's
+  record names such a project, it is left out as well. A record without a folder
+  takes the mark of its entry, else that of its area. Where something in the area
+  is closed to the caller, one without an entry is left out too. It can be that of
+  a hidden project whose folder a person has renamed and whose record they
+  forgot, and nothing on the desk tells the two apart.
+- **The file tools take any name a record gives its project**, also with
+  `projects` off, since a name should not stop working because a caller may not
+  read records. Names are compared whole, without regard to case, to the width of
+  a letter and to runs of spaces. One that several projects have is refused with
+  all of them. A path means the folder that it spells, whatever a record says,
+  so there is always a way to name the one that is meant.
+- **A broken record takes away nothing but itself.** One that cannot be read or
+  is not valid is named with what is wrong, and its project goes on under the name
+  of its folder. The refusal of an unknown name says which records could not be
+  read, since the name can stand in one of them.
+- **A list gives every project that is going on**, with a record or without: a
+  folder that was made yesterday would else be missing without a word. Those that
+  have ended are counted, and listed when they are asked for.
+- **The format is public**, as that of the layout is, and carries a version. A
+  person's own scripts read the files. A command that prints them would tie each
+  script to an installed package.
 
 ## The package's settings
 
@@ -1414,6 +1466,7 @@ took a little over a second on a laptop.
 | what the check reads of one guide                   | 400,000 bytes; one past it is too long without a limit too |
 | the passages that an area's guides have in common   | 10, with the number of all                                 |
 | the layout file                                     | 256 KiB                                                    |
+| the record of a project                             | 64 KiB                                                     |
 
 - **A write looks through less than a read**, because a prompt has 10 seconds to
   describe a call, and the call is checked again before it runs. One that would
@@ -1424,13 +1477,14 @@ took a little over a second on a laptop.
 
 ## The skills
 
-| Skill          | Toolset  | Teaches                                                                                    |
-| -------------- | -------- | ------------------------------------------------------------------------------------------ |
-| `desk-work`    | `work`   | how a desk is laid out, who may see what, starting a job, reading the drafts and the inbox |
-| `desk-filing`  | `filing` | bringing what is kept to where it belongs                                                  |
-| `desk-trash`   | `trash`  | discarding, bringing back, and what frees space                                            |
-| `desk-backlog` | `filing` | clearing what has piled up, together with the person                                       |
-| `desk-guides`  | `work`   | writing a guide as a prompt                                                                |
+| Skill           | Toolset    | Teaches                                                                                    |
+| --------------- | ---------- | ------------------------------------------------------------------------------------------ |
+| `desk-work`     | `work`     | how a desk is laid out, who may see what, starting a job, reading the drafts and the inbox |
+| `desk-filing`   | `filing`   | bringing what is kept to where it belongs                                                  |
+| `desk-trash`    | `trash`    | discarding, bringing back, and what frees space                                            |
+| `desk-backlog`  | `filing`   | clearing what has piled up, together with the person                                       |
+| `desk-guides`   | `work`     | writing a guide as a prompt                                                                |
+| `desk-projects` | `projects` | finding a project by any of its names, and what its record tells                           |
 
 - **The person decides what is kept, discarded or left.** An agent proposes,
   with its reason, and an item without an answer stays where it is. The prompt
@@ -1454,7 +1508,7 @@ took a little over a second on a laptop.
 | `work`     | `desk_layout_read`, `desk_draft_read`, `desk_draft_ensure`, `desk_inbox_read` | yes           |
 | `filing`   | `desk_draft_promote`, `desk_inbox_move`                                       | yes           |
 | `trash`    | `desk_trash_read`, `desk_trash_add`, `desk_trash_restore`                     | yes           |
-| `projects` | settled with the tools                                                        | no            |
+| `projects` | `desk_project_read`, and what changes a record, settled with the tools        | no            |
 | `people`   | settled with the tools                                                        | no            |
 | `grants`   | the grant tools of "Writes no one is there to approve"                        | no            |
 

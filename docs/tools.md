@@ -82,6 +82,14 @@ by hand: an entry without a record that can be read, one with a folder that its
 permissions close or that lies too deep for the system to give its path, and
 whatever somebody put into a trash.
 
+## Projects (`projects`)
+
+Off by default. Says what is [recorded](records.md) of the projects.
+
+| Tool                | What it does                                                                                                                                                                                                                                                                                                        | Class |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `desk_project_read` | list the projects with their other names, what they are, whether they are going on and their organization, filtered by status or organization and in pages, with the names that several share (`list`), and show one by any of its names with its links, who may see it and where a broken record is wrong (`view`) | read  |
+
 ## Grants (`grants`)
 
 Off by default. Delegates bounded writes for jobs where no person can answer;

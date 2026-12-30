@@ -24,6 +24,7 @@ export type NamedEntry = {
   given: string
   /** From the desk's root, by the spellings of the desk. */
   entry: string
+  /** As the call gave it, a project that it names by its record named by its folder. */
   to: string
   replace: boolean
   instructionFiles: boolean
@@ -84,12 +85,12 @@ export async function namedEntry(desk: Desk, asked: Asked, signal?: AbortSignal)
   const { parts, project } = await readItemPath(desk, asked.entry, signal)
   const home = homeOf(desk, parts, project)
   if (home === undefined) throw outOfReach(asked.entry)
-  await readItemPath(desk, asked.to, signal)
+  const back = await readItemPath(desk, asked.to, signal)
   const name = parts.at(-1)!
   return {
     given: asked.entry,
     entry: `${home.trash.path}/${name}`,
-    to: asked.to,
+    to: back.parts.join("/"),
     replace: asked.replace === true,
     instructionFiles: asked.instruction_files === true,
     home,

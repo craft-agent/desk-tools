@@ -99,6 +99,8 @@ export async function planFolders(file: LayoutFile, home?: string, signal?: Abor
     ...file.areas,
     { name: file.drafts.folder, audience: file.drafts.audience },
     { name: file.inbox.folder, audience: file.inbox.audience },
+    // It holds the names of every project, restricted ones among them.
+    ...(file.records ? [{ name: file.records.folder, audience: "restricted" as const }] : []),
   ]
   const below = marked.map(({ name, audience }) => ({ path: join(root, name), restricted: audience === "restricted" }))
   if (atRoot === "nothing") return { make: [{ path: root, restricted: true }, ...below], blocked: [] }

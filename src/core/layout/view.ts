@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
+import { findProject } from "../projects/find"
 import type { ProjectForm } from "./check"
-import { findProject, leftOut, listProjects, type AreaProjects, type Desk, type Project } from "./desk"
+import { leftOut, listProjects, type AreaProjects, type Desk, type Project } from "./desk"
 import type { LayoutArea } from "./folders"
 import { GUIDE_STATES, guideState } from "./guide"
 import { audienceSchema } from "./schema"
@@ -76,6 +77,12 @@ export const viewSchema = z.object({
   trash: z
     .object({ folder: z.string().describe("The name of a trash folder.") })
     .describe("Where discarded items lie."),
+  records: z
+    .object({ folder: z.string().describe("The name of the folder of the records, at the root.") })
+    .optional()
+    .describe(
+      "Where the records of projects lie, there only when the whole desk is asked for and the layout names a folder for them.",
+    ),
   areas: z.array(areaSchema).describe("The areas with something to show this harness, in the layout's order."),
   left_out: z
     .array(z.string())
@@ -155,6 +162,7 @@ export async function viewDesk(desk: Desk, project: string | undefined, signal: 
     drafts: { folder: folders.drafts, ...(whole && { audience: audiences.drafts }) },
     ...(whole && { inbox: { folder: folders.inbox, audience: audiences.inbox } }),
     trash: { folder: folders.trash },
+    ...(whole && folders.records !== undefined && { records: { folder: folders.records } }),
     areas: await Promise.all(areas.map((area) => areaView(desk, area, signal))),
     ...(left_out && { left_out }),
   }

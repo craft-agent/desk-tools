@@ -71,12 +71,13 @@ tells an agent how to use its tools.
 - **Trash** (`trash`, on by default): moves drafts and incoming files into a
   trash on the desk, lists what lies there, and brings it back. A person
   [empties it](docs/tools.md#emptying-the-trash) with a command in a terminal.
+- **Projects** (`projects`, off by default): lists the projects with what is
+  [recorded](docs/records.md) of them, and finds one by any name it goes by.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 
-Two more are planned, both off by default: a record of each project with the
-names it goes by and its repositories, and one of the people a person works
-with.
+Still planned, all off by default: making a project and keeping its record, its
+repositories, and the people a person works with.
 
 Every write goes through your harness's approval and names each item it moves;
 [`docs/permissions.md`](docs/permissions.md) says where a harness needs a rule
@@ -96,6 +97,7 @@ write class.
 | [Install](docs/install.md)         | every harness's install steps and what to know after installing               |
 | [Tools](docs/tools.md)             | every tool, by toolset, with what it does and its write class                 |
 | [Layout](docs/layout.md)           | the file that says what the desk is, with every key it takes                  |
+| [Records](docs/records.md)         | the files that give a project further names, with every key they take         |
 | [Settings](docs/settings.md)       | the settings, their flags and variables, and where each harness reads them    |
 | [Permissions](docs/permissions.md) | which calls each harness asks about, and grants for writes no one can approve |
 | [Development](docs/development.md) | adding a tool, declaring its options, and the repository's layout             |

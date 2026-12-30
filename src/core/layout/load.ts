@@ -3,7 +3,7 @@ import { checkLayout, versionProblem, type CheckedLayout } from "./check"
 import { readLayoutFile } from "./file"
 import { findAreas, resolveRoot, rootFolderProblems, rootPath, type LayoutArea } from "./folders"
 import { areaNameAt, layoutProblem, type LayoutProblem } from "./problems"
-import { repeatedKeys } from "./same-keys"
+import { repeatedKeyDetail, repeatedKeys } from "./same-keys"
 import { layoutFileSchema, schemaProblems, type LayoutFile } from "./schema"
 
 export type Layout = {
@@ -12,7 +12,7 @@ export type Layout = {
   root: string
   /** The absolute path the file's root stands for, which can reach the desk through a link. */
   givenRoot: string
-  folders: { drafts: string; inbox: string; trash: string }
+  folders: { drafts: string; inbox: string; trash: string; records?: string }
   guide: string
   audiences: CheckedLayout["audiences"]
   areas: readonly LayoutArea[]
@@ -27,8 +27,7 @@ export type LayoutReading =
 
 function sameKeyProblems(text: string, value: unknown): LayoutProblem[] {
   return repeatedKeys(text).map((path) => {
-    const detail = `The key "${String(path.at(-1))}" is given twice; only the last would count.`
-    return layoutProblem("same_key", path, detail, areaNameAt(value, path))
+    return layoutProblem("same_key", path, repeatedKeyDetail(path), areaNameAt(value, path))
   })
 }
 
@@ -44,7 +43,8 @@ async function judgeContent(
   if (!shaped.success) return { state: "invalid", problems: [...repeated, ...schemaProblems(shaped.error, value)] }
 
   const shape = shaped.data
-  const { drafts, inbox, trash } = shape
+  const { drafts, inbox, trash, records } = shape
+  const named = { drafts: drafts.folder, inbox: inbox.folder, ...(records && { records: records.folder }) }
   const checked = checkLayout(shape)
   const judged = [...repeated, ...checked.problems]
   const givenRoot = rootPath(shape.root)
@@ -54,7 +54,7 @@ async function judgeContent(
     return { state: "invalid", problems: [...judged, layoutProblem("root", ["root"], detail)], shape }
   }
   const found = await findAreas(root, checked.areas, signal)
-  const atRoot = await rootFolderProblems(root, { drafts: drafts.folder, inbox: inbox.folder }, found.areas)
+  const atRoot = await rootFolderProblems(root, named, found.areas)
   const problems = [...judged, ...found.problems, ...atRoot]
   if (problems.length > 0) return { state: "invalid", problems, shape }
   return {
@@ -64,7 +64,7 @@ async function judgeContent(
       file,
       root,
       givenRoot,
-      folders: { drafts: drafts.folder, inbox: inbox.folder, trash: trash.folder },
+      folders: { ...named, trash: trash.folder },
       guide: checked.guide,
       audiences: checked.audiences,
       areas: found.areas,

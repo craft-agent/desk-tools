@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test"
 import { mkdir, symlink } from "node:fs/promises"
 import { join } from "node:path"
-import * as deskModule from "../layout/desk"
 import { removeTemporaryFolders } from "../layout/load.testing"
+import * as findModule from "../projects/find"
 import { DRAFTS, namesIn, put, writesDesk } from "../writes/writes.testing"
 import { DOCS, keep, reasonsKept, refusedKeep } from "./promote.testing"
 
@@ -65,8 +65,8 @@ describe("one folder that is mounted in two areas", () => {
     const { root, file } = await withDraft()
     await put(root, `${DRAFTS}/job/b.txt`)
     // Only a mount gives two paths one folder, which takes rights: the ids are given as a mount would make them.
-    const { findProject } = deskModule
-    spyOn(deskModule, "findProject").mockImplementation(async (...args) => ({
+    const { findProject } = findModule
+    spyOn(findModule, "findProject").mockImplementation(async (...args) => ({
       ...(await findProject(...args)),
       id: "1:1",
     }))

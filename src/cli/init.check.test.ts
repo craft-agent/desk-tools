@@ -103,7 +103,7 @@ describe("init --check", () => {
       code: EXIT_FAILED,
       stdout:
         `The layout at ${made.file} is not valid:\n` +
-        `  areas[0].projects[0].name: "${HIDDEN}" in "Projects" is not there, or is no folder of its own.\n`,
+        `  areas[0].projects[0].name: "${HIDDEN}" in "Projects" is not there, or is no folder of its own. Where only its record is to stay, give its entry "folder": "none".\n`,
     })
     const broken = await written(() => "{")
     expect((await check(broken)).stdout).toContain("is not valid:\n  the file: ")

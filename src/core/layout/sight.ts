@@ -13,8 +13,8 @@ export type Sight = {
   inbox: boolean
   /** The area as a whole: its own audience is within the clearance, or the area is open. */
   area(area: LayoutArea): boolean
-  /** Within the clearance, or the area or the project is open. */
-  project(area: LayoutArea, id: string, audience: Audience): boolean
+  /** Within the clearance, or the area or the project is open; a project without a folder has no `id`. */
+  project(area: LayoutArea, id: string | undefined, audience: Audience): boolean
 }
 
 /** What `open_places` opens beyond the clearance: areas by their names, projects by `folderId`. */
@@ -79,6 +79,7 @@ export async function readSight(options: ToolOptions | undefined, layout: Layout
     drafts: opened.drafts || sees(layout.audiences.drafts),
     inbox: opened.inbox || sees(layout.audiences.inbox),
     area: (area) => opened.areas.has(area.name) || sees(area.audience),
-    project: (area, id, audience) => sees(audience) || opened.areas.has(area.name) || opened.projects.has(id),
+    project: (area, id, audience) =>
+      sees(audience) || opened.areas.has(area.name) || (id !== undefined && opened.projects.has(id)),
   }
 }
