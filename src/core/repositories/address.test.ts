@@ -78,6 +78,8 @@ describe("an address", () => {
     "jane:s3cret@github.com/acme/shop",
     "https://jane:s3/cret@github.com/acme/shop",
     "https://s3/cret@github.com/acme/shop",
+    "https://s3/cr/et@github.com/acme/shop",
+    "https://jane:12/s3/cret@github.com/acme/shop",
     "https://jane:s3?cret@github.com/acme/shop",
     "https://jane:s3#cret@github.com/acme/shop",
   ])("is none of %s, whose password is badly written", (given) => {
@@ -121,6 +123,7 @@ describe("an address", () => {
     "github.com/acme/\u0007shop",
     "github.com/acme/\u3000shop",
     "https://git.example:port/acme/shop",
+    "https://github.com/acme/shop/tree/kit@1.0.0/src",
   ])("is none of %j", (given) => {
     expect(repositoryAddress(given)).toBeUndefined()
   })
