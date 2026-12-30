@@ -50,7 +50,8 @@ and what each harness needs to know after installing.
 
 Each toolset comes with a skill that tells an agent how to use its tools.
 
-- **Trash** (`trash`, on by default): lists what lies in the trash on the desk.
+- **Trash** (`trash`, on by default): moves drafts and incoming files into a
+  trash on the desk, and lists what lies there.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 

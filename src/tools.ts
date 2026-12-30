@@ -3,6 +3,7 @@ import { draftEnsureTool } from "./core/drafts/ensure"
 import { draftReadTool } from "./core/drafts/read"
 import { inboxReadTool } from "./core/inbox/read"
 import { layoutReadTool } from "./core/layout"
+import { trashAddTool } from "./core/trash/add"
 import { trashReadTool } from "./core/trash/read"
 import { INIT_COMMAND } from "./entry/person-command"
 
@@ -13,4 +14,5 @@ export const ALL_TOOLS: ToolSpec[] = [
   inboxReadTool(INIT_COMMAND),
   draftEnsureTool(INIT_COMMAND),
   trashReadTool(INIT_COMMAND),
+  trashAddTool(INIT_COMMAND),
 ]

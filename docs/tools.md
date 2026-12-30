@@ -18,11 +18,12 @@ On by default. What an agent needs to do a job on the desk.
 
 ## Trash (`trash`)
 
-On by default. Shows what was let go and not deleted yet.
+On by default. Lets go of what is not to be kept, and shows what was.
 
-| Tool              | What it does                                                                                                                                                   | Class |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `desk_trash_read` | list what lies in the trashes with where it lay, its size, when and why it came in and the days since, filtered, sorted and in pages, with the totals (`list`) | read  |
+| Tool              | What it does                                                                                                                                                                                                                                 | Class          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `desk_trash_add`  | move drafts, things in them, inbox items and entries that the layout does not know in a project into the trash of where they lie, up to 50 in one call, asking the person every time; it takes no kept file and no guide, and frees no space | administrative |
+| `desk_trash_read` | list what lies in the trashes with where it lay, its size, when and why it came in and the days since, filtered, sorted and in pages, with the totals (`list`)                                                                               | read           |
 
 ## Grants (`grants`)
 

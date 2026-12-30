@@ -13,7 +13,8 @@ const FIXES: Readonly<Record<Kind, string>> = {
   missing:
     "It comes with the first file that is promoted into it. Where it is the guide, ask the person what it should hold: the desk-guides skill says how to write one.",
   no_folder: "Tell the person. No tool uses a file or a link in place of such a folder.",
-  unknown: "Show it to the person, who says whether it goes or is added to the layout. Move nothing by hand.",
+  unknown:
+    "Show it to the person, who says whether it goes or is added to the layout. Move nothing by hand: the tool for the trash takes it where it can.",
   missing_path:
     "Correct the path, or ask the person what the line should say now. A file that the guide says to make can be missing.",
   said_above:
