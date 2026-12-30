@@ -5,7 +5,15 @@ import type { GitTie } from "../items/git-ties"
 import { kindOf } from "../items/kind"
 import { noPermission, type ItemPlace } from "../items/places"
 import { sumOf } from "../items/rows"
-import { measure, walkBudget, type Counted, type Measure, type WalkBudget, type WalkLimits } from "../items/walk"
+import {
+  measure,
+  walkBudget,
+  type Counted,
+  type Measure,
+  type Placed,
+  type WalkBudget,
+  type WalkLimits,
+} from "../items/walk"
 import { folderId, isDenied } from "../layout/folders"
 import { realDisk } from "../moves/disk"
 import { mountedError, staleError } from "../moves/failures"
@@ -27,8 +35,11 @@ export const MAX_ITEMS = 50
  */
 export type Looked = { measured: Measure; pin: string; content: string; found: Identity }
 
-/** What a look through an item needs of it. */
-type Walkable = Pick<Movable, "at" | "path" | "way">
+/**
+ * What a look through an item needs of it. `judgedAs` and `spellings` are those
+ * of `measure`, for an item that a move puts elsewhere.
+ */
+type Walkable = Pick<Movable, "at" | "path" | "way"> & { judgedAs?: Placed; spellings?: readonly string[] }
 
 const TIE_WORDS: Readonly<Record<GitTie["kind"], string>> = {
   linked_worktree: "a linked worktree",
@@ -103,11 +114,15 @@ function tiedError(item: string, gitTies: Measure["gitTies"]): ToolError {
   return new ToolError("invalid_argument", message, { details: { reason: "linked_worktree", git_ties: ties } })
 }
 
-async function walkItem(at: string, path: string, budget: WalkBudget, signal: AbortSignal | undefined) {
+async function walkItem(
+  { at, path, judgedAs, spellings }: Walkable,
+  budget: WalkBudget,
+  signal: AbortSignal | undefined,
+) {
   const digests = digester()
   try {
     const found = await lookAt(realDisk, at)
-    const measured = found && (await measure(at, budget, { signal, onEntry: digests.add }))
+    const measured = found && (await measure(at, budget, { signal, onEntry: digests.add, judgedAs, spellings }))
     if (found === undefined || measured === undefined) throw staleError(path)
     return { found, measured, ...digests.result() }
   } catch (error) {
@@ -123,9 +138,9 @@ async function walkItem(at: string, path: string, budget: WalkBudget, signal: Ab
  * by way of a link is nobody's to be told.
  */
 export async function lookThrough(item: Walkable, budget: WalkBudget, signal?: AbortSignal): Promise<Looked> {
-  const { at, path, way } = item
+  const { path, way } = item
   await requireWay(way, path)
-  const walked = await walkItem(at, path, budget, signal).finally(() => requireWay(way, path))
+  const walked = await walkItem(item, budget, signal).finally(() => requireWay(way, path))
   const { found, measured, content, pin, mounted } = walked
   if (mounted !== undefined) throw mountedError(pathIn(path, mounted))
   if (measured.ended) throw tooLongError()
