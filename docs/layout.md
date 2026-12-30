@@ -22,7 +22,7 @@ It asks where the desk is or should be, which folders at its root group the
 projects, and who may see each of them and the inbox. It then shows the file
 and the folders, and writes nothing before you agree. It makes only what is
 missing: nothing that exists is moved, renamed, changed or given another mode,
-so a second run changes nothing. The root, what is `restricted` and the folder of
+so a second run changes nothing. The root, what is `restricted` and the folders of
 the records are made for your account alone.
 
 To run it without questions, give the answers as flags:
@@ -111,6 +111,7 @@ It describes a tree such as this one:
 | `inbox.audience`   | audience         | who may see the inbox                                                             |
 | `trash.folder`     | name, required   | the folder for discarded items: at the root, in the inbox, the records, a project |
 | `records.folder`   | name             | the folder at the root that holds the records of projects; else there are none    |
+| `people.folder`    | name             | the folder at the root that holds the records of people; else there are none      |
 | `guide`            | name             | the file whose instructions hold where it lies; `AGENTS.md` unless given          |
 | `form`             | form             | what a project holds                                                              |
 | `areas`            | list, required   | the folders at the root that group projects                                       |
@@ -121,8 +122,9 @@ It describes a tree such as this one:
 
 An entry of `projects` has the `name` of the project's folder, and what differs
 there: an `audience`, a `form`, or both. With `"folder": "none"` the project may
-be without its folder, and the entry says who may see its record. What a record
-is, and how to write one, is on [a page of its own](records.md).
+be without its folder, and the entry says who may see its record. How to write the
+record [of a project](records.md) and [of a person](people.md) is on pages of
+their own.
 
 A key that is not in the table makes the file invalid, since a misspelt one
 would otherwise do nothing without a word. So does a key that one object gives
@@ -220,13 +222,14 @@ A guard, a hook or a script can judge a path by the same file:
 1. Put the home directory for a leading `~` in `root`, and take the real path of
    the root and of the path in question. What does not lie below the root is not
    on the desk.
-2. The first folder below the root is the drafts folder, the inbox, the trash, the
-   folder of the records or an area. Anything else is nothing the tools touch.
+2. The first folder below the root is the drafts folder, the inbox, the trash, one
+   of the two for records or an area. Anything else is nothing the tools touch.
 3. In an area, the next folder is the project. Its entry gives its audience,
    else the area does, else it is `private`. A file, a link and a folder whose
    name starts with a dot are no projects, and have the audience of the area. In
-   the folder of the records, `Projects/Acme.json` has the audience of the project
-   `Projects/Acme`, whether that has a folder or not.
+   the folder of the records of projects, `Projects/Acme.json` has the audience of
+   the project `Projects/Acme`, whether that has a folder or not. The records of
+   people are `restricted`.
 4. Tell folders apart by device and number, as `stat` gives them, and not by
    name: on a volume that folds case, `Acme` and `ACME` are one project. An entry
    holds for its folder also where that turns up in another area.

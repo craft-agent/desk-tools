@@ -12,7 +12,7 @@ export type Layout = {
   root: string
   /** The absolute path the file's root stands for, which can reach the desk through a link. */
   givenRoot: string
-  folders: { drafts: string; inbox: string; trash: string; records?: string }
+  folders: { drafts: string; inbox: string; trash: string; records?: string; people?: string }
   guide: string
   audiences: CheckedLayout["audiences"]
   areas: readonly LayoutArea[]
@@ -43,8 +43,13 @@ async function judgeContent(
   if (!shaped.success) return { state: "invalid", problems: [...repeated, ...schemaProblems(shaped.error, value)] }
 
   const shape = shaped.data
-  const { drafts, inbox, trash, records } = shape
-  const named = { drafts: drafts.folder, inbox: inbox.folder, ...(records && { records: records.folder }) }
+  const { drafts, inbox, trash, records, people } = shape
+  const named = {
+    drafts: drafts.folder,
+    inbox: inbox.folder,
+    ...(records && { records: records.folder }),
+    ...(people && { people: people.folder }),
+  }
   const checked = checkLayout(shape)
   const judged = [...repeated, ...checked.problems]
   const givenRoot = rootPath(shape.root)
