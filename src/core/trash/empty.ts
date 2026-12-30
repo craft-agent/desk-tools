@@ -10,7 +10,7 @@ import { lookAt } from "../moves/identity"
 import { withTrashes } from "../moves/lock"
 import { eraseBox, realEraseDisk, type EraseDisk } from "./erase"
 import { emptyingName, isAsideInTrash, isEmptyingName } from "./names"
-import { isStillHome, trashHomes, type TrashHome, type TrashScope } from "./places"
+import { isStillHome, peopleHome, trashHomes, type TrashHome, type TrashScope } from "./places"
 import { isOldEnough, readShown, walkBox, type ShownBox } from "./shown"
 import { judgeBox, judgeStray, noneUntold, noteUntold, withClosed, type Untold } from "./untold"
 
@@ -29,9 +29,12 @@ export type Doomed = {
   unlisted: string[]
   /** Where the caller's settings left something out, and a trash in which they keep something from being named. */
   closed: string[]
+  /** What of the trash of the records of people is not taken: numbers alone, since a name there can be a person's. */
+  people?: { trash: string; unknown: number; unread: number }
 }
 
-export type Stayed = { entry: string; from: string; why: string }
+/** A box that stayed. Of `people`, `entry` and `from` are told nobody. */
+export type Stayed = { entry: string; from: string; why: string; people?: true }
 
 export type Emptied = { items: number; bytes: number; stayed: Stayed[]; notBegun: number; interrupted: boolean }
 
@@ -133,7 +136,13 @@ async function readTrash(
   mounts: ReadonlySet<string>,
   signal?: AbortSignal,
 ) {
-  const sorted = (await isStillHome(home)) ? await sortTrash(disk, home, scope, mounts, signal) : "unlisted"
+  const sort = async () =>
+    sortTrash(disk, home, scope, mounts, signal).catch((error: unknown) => {
+      // A message of the system holds a path, and a name in this trash can be that of a person.
+      if (!home.people || isAbortError(error)) throw error
+      return "unlisted" as const
+    })
+  const sorted = (await isStillHome(home)) ? await sort() : "unlisted"
   if (sorted === "unlisted" || !(await isStillHome(home))) {
     doomed.unlisted.push(home.trash.path)
     return
@@ -142,8 +151,12 @@ async function readTrash(
   for (const area of untold.closed) withheld.areas.add(area)
   if (untold.veiled) withheld.trashes.push(home.trash.path)
   if (boxes.length > 0) doomed.homes.push({ home, boxes })
-  for (const path of unknown) doomed.unknown.push(path)
-  for (const path of unread) doomed.unread.push(path)
+  if (!home.people) {
+    for (const path of unknown) doomed.unknown.push(path)
+    for (const path of unread) doomed.unread.push(path)
+  } else if (unknown.length > 0 || unread.length > 0) {
+    doomed.people = { trash: home.trash.path, unknown: unknown.length, unread: unread.length }
+  }
 }
 
 /** Everything that emptying would delete, as it lies there now and as far as the caller sees it; nothing is changed. */
@@ -162,9 +175,13 @@ export async function findDoomed(
   }
   const withheld: Withheld = { areas: new Set(), trashes: [] }
   const mounts = eraseDisk.mountPoints()
-  for (const home of homes) await readTrash(disk, home, scope, { doomed, withheld }, mounts, signal)
+  // The records of people belong to no project, and whoever empties all may still not see them.
+  const people = scope.project === undefined && !scope.noProject ? peopleHome(desk) : undefined
+  const taken = people && desk.sight.restricted ? [...homes, people] : homes
+  for (const home of taken) await readTrash(disk, home, scope, { doomed, withheld }, mounts, signal)
   if (scope.project === undefined) {
-    doomed.closed = [...leftOut(desk, withClosed(areas, withheld.areas)), ...withheld.trashes]
+    const peopleClosed = people && !desk.sight.restricted ? [people.path] : []
+    doomed.closed = [...leftOut(desk, withClosed(areas, withheld.areas)), ...withheld.trashes, ...peopleClosed]
   }
   return doomed
 }
@@ -209,6 +226,7 @@ async function deleteClaimed(
   shown: ShownBox,
   away: string,
   { signal, eraseDisk }: EmptyOptions,
+  namesInside: boolean,
 ): Promise<Stays | undefined> {
   try {
     const compared = new Map<string, string>()
@@ -218,7 +236,7 @@ async function deleteClaimed(
     const kept = await eraseBox({ at: away, id: shown.seen.id }, RECORD_FILE, options)
     if (kept === undefined) return undefined
     const { path, why, untouched, interrupted } = kept
-    return { why: path === "" ? why : `${path}: ${why}`, untouched, interrupted }
+    return { why: path === "" || !namesInside ? why : `${path}: ${why}`, untouched, interrupted }
   } catch (error) {
     // Only the walk throws, before anything is deleted.
     if (isAbortError(error)) return { why: INTERRUPTED, untouched: true, interrupted: true }
@@ -238,6 +256,7 @@ export async function emptyTrash({ homes }: Doomed, options: EmptyOptions = {}):
     // A leftover goes while the box that holds its file is still there, and would else be the only name of it.
     const ordered = [...boxes].sort((a, b) => Number(b.state === "leftover") - Number(a.state === "leftover"))
     if (!done.interrupted) onHome?.(home, ordered.length)
+    const whose = home.people && { people: home.people }
     for (const shown of ordered) {
       done.interrupted ||= signal?.aborted === true
       if (done.interrupted) {
@@ -248,10 +267,10 @@ export async function emptyTrash({ homes }: Doomed, options: EmptyOptions = {}):
       try {
         const away = await claim(disk, shown)
         if (away === undefined) {
-          done.stayed.push({ entry, from, why: CHANGED })
+          done.stayed.push({ entry, from, why: CHANGED, ...whose })
           continue
         }
-        const stays = await deleteClaimed(shown, away, options)
+        const stays = await deleteClaimed(shown, away, options, !home.people)
         if (stays === undefined) {
           done.items += 1
           done.bytes += state === "item" ? bytes : 0
@@ -259,9 +278,9 @@ export async function emptyTrash({ homes }: Doomed, options: EmptyOptions = {}):
         }
         const now = stays.untouched ? await giveNameBack(disk, shown, away).catch(() => away) : away
         done.interrupted = stays.interrupted === true
-        done.stayed.push({ entry: fromDesk(home.trash, now), from, why: stays.why })
+        done.stayed.push({ entry: fromDesk(home.trash, now), from, why: stays.why, ...whose })
       } catch (error) {
-        done.stayed.push({ entry, from, why: isToolError(error) ? error.message : whyOf(error) })
+        done.stayed.push({ entry, from, why: isToolError(error) ? error.message : whyOf(error), ...whose })
       }
     }
   }

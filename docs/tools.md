@@ -52,6 +52,20 @@ that came or changed while the question was open stays, also where the change
 lies deep in a folder. No option answers the question, and an agent can be
 [kept from the command](permissions.md#the-command-that-deletes) as well.
 
+The trash of the [records of people](people.md) is taken along where neither
+`--project` nor `--no-project` is given and the command may see what is
+`restricted`; without that clearance its folder is named as closed, like an area.
+It has one line, with no name, file or entry, and the question counts what lies
+there. One person can have several versions there, one for each change:
+
+```text
+.people: 3 versions of people's records, 4.0 kB, the oldest from 2026-05-12
+```
+
+Where something was written into one of them after it was let go, the line ends
+in how many are `changed since`. What stays is told as `a record of a person`
+with the reason, and what is not taken there by its number alone.
+
 What stands behind an item says more of it:
 
 | Mark            | Means                                                                                                     |
