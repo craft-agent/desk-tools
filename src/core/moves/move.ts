@@ -2,9 +2,12 @@ import { basename, dirname } from "node:path"
 import { isToolError } from "../errors"
 import { isGone } from "../layout/folders"
 import {
+  contentOf,
   dropBox,
   itemIn,
+  namesIn,
   newBox,
+  readRecord,
   returnedPlace,
   secondIn,
   type Box,
@@ -14,7 +17,7 @@ import {
 } from "./box"
 import type { Disk } from "./disk"
 import { explain, otherVolumeError, staleError, takenError, told } from "./failures"
-import { hasFurtherNames, isAsFound, isSame, isUnchanged, lookAt, type Identity, type Look } from "./identity"
+import { hasFurtherNames, holds, isAsFound, isSame, isUnchanged, lookAt, type Identity, type Look } from "./identity"
 import { withTrashes } from "./lock"
 import {
   explained,
@@ -43,8 +46,17 @@ export type Item = { at: string; found: Identity }
 /** What the caller measured of an item for its record; `from` is its way from the place the trash belongs to. */
 export type Facts = Pick<BoxRecord, "from" | "bytes" | "files">
 
+/** What lies in a box: the box, and the item as found there. */
+export type Entry = { box: Box; item: Item }
+
 /** `entry` is the box that holds the discarded item, from the desk's root. */
 export type Discarded = MoveResult & { entry: string }
+
+/**
+ * `replaced` is the box of the file that lay at the destination, from the
+ * desk's root. A call that only finishes an interrupted one made none.
+ */
+export type Replaced = MoveResult & { replaced?: string }
 
 /**
  * Runs a move under the locks of the trashes it changes. `at` is the item that
@@ -310,6 +322,200 @@ export async function relocate(
       return await relocateName(job, item, to, box)
     } finally {
       await dropBox(disk, box)
+    }
+  })
+}
+
+/** Only a file is replaced, and only by a file. */
+function requireFiles(job: Job, item: Item, over: Item): void {
+  if (!hasFurtherNames(item.found.kind) || !hasFurtherNames(over.found.kind)) throw takenError(job.shown(over.at))
+}
+
+/**
+ * Moves the file at a destination into a box of its own, after giving it a
+ * further name there. Resolves with the way to put it back where a later step
+ * fails.
+ */
+async function setAside(job: Job, { at, found }: Item, box: Box): Promise<() => Promise<void>> {
+  const { disk } = job
+  const second = secondIn(box)
+  const slot = itemIn(box, basename(at))
+  const putOld = () => giveBackItem(job, box, slot, at)
+  // The further name goes only while the destination or the box has the same file, so that a version that another
+  // program has saved over meanwhile stays.
+  const dropSecond = () => release(job, second, [at, slot], at)
+  const linked = stepped(job, disk.link(at, second), { made: second, of: at })
+  await explained(job, { item: at, linking: true }, linked)
+  try {
+    if (!isAsFound(await lookAt(disk, second), found)) throw staleError(job.shown(at))
+    await stepped(job, disk.rename(at, slot), { made: slot, of: at })
+  } catch (error) {
+    await dropSecond()
+    if (isGone(error)) throw staleError(job.shown(at), error)
+    throw await explain(disk, job.shown, error, { item: at })
+  }
+  let arrived: Look | undefined
+  try {
+    arrived = await lookAt(disk, slot)
+  } catch (error) {
+    await putOld()
+    await dropSecond()
+    throw error
+  }
+  if (arrived === undefined || !isSame(arrived, found)) {
+    await putOld()
+    await dropSecond()
+    throw staleError(job.shown(at))
+  }
+  await dropSecond()
+  return putOld
+}
+
+/**
+ * A file takes the place of the file `over`, which goes into the trash of its
+ * own place. `trash` is that of where the new file lies.
+ */
+export async function replace(
+  disk: Disk,
+  item: Item,
+  over: Item,
+  trash: TrashPlace,
+  trashOfOver: TrashPlace,
+  facts: { item: Facts; over: Facts },
+): Promise<Replaced> {
+  // An earlier call was interrupted after the new name was made: only the old one is left to give up.
+  if (holds(over.found, item.found)) return relocate(disk, item, over.at, trash, facts.item, trashOfOver)
+  const job = startJob(disk, trash)
+  const { at, found } = item
+  return run(job, at, [trash, trashOfOver], async () => {
+    requireFiles(job, item, over)
+    const aside = await boxFor(job, trashOfOver, { ...facts.over, kind: over.found.kind, reason: "replaced" })
+    let box: Box | undefined
+    let second: string | undefined
+    try {
+      box = await boxFor(job, trash, { ...facts.item, kind: found.kind, reason: "given_up" })
+      const seen = await unchanged(job, item)
+      await unchanged(job, over)
+      // Both files have a further name before either leaves its place.
+      const linked = stepped(job, disk.link(at, secondIn(box)), { made: secondIn(box), of: at })
+      await explained(job, { item: at, linking: true }, linked)
+      second = secondIn(box)
+      if (!isAsFound(await lookAt(disk, second), found)) throw staleError(job.shown(at))
+      const putOld = await setAside(job, over, aside)
+      let made = false
+      try {
+        made = await nameAnew(job, { from: at, to: over.at, seen, box })
+        const slot = await returnedPlace(disk, box, basename(at))
+        const result = await giveUp(job, { at, item: found, keeper: over.at, slot })
+        return { ...result, replaced: job.shown(aside.at) }
+      } catch (error) {
+        if (made) await takeBack(job, { name: over.at, made: found, box, back: at })
+        await putOld()
+        throw error
+      }
+    } finally {
+      if (box && second) await release(job, second, [at, over.at], at)
+      if (box) await dropBox(disk, box)
+      await dropBox(disk, aside)
+    }
+  })
+}
+
+/**
+ * Gives the item in a box its name at `to`. A file or a link then gives up its
+ * name in the box as any old name is given up.
+ */
+async function bringBack(job: Job, { box, item }: Entry, seen: Look, to: string): Promise<MoveResult> {
+  const { at, found } = item
+  if (seen.kind === "folder") {
+    if (!(await moveFolder(job, item, to, async () => box))) throw staleError(job.shown(to))
+    return {}
+  }
+  if (seen.kind === "link") await requireOneVolume(job, at, [box.at, dirname(to)])
+  const made = await nameAnew(job, { from: at, to, seen, box })
+  try {
+    const slot = await returnedPlace(job.disk, box, basename(at))
+    return await giveUp(job, { at, item: found, keeper: to, slot })
+  } catch (error) {
+    if (made) await takeBack(job, { name: to, made: found, box, back: at })
+    throw error
+  }
+}
+
+/**
+ * What is left of an entry once its item is back: its other names in the box
+ * are given up as any old name is. A name that stays is no failure of the move.
+ */
+async function emptyBox(job: Job, { box, item }: Entry, to: string): Promise<void> {
+  try {
+    for (const { at, look } of (await namesIn(job.disk, box)).names) {
+      if (at === item.at || !holds(look, item.found)) continue
+      const slot = await returnedPlace(job.disk, box, basename(at))
+      // Given up as what it is itself: a link that was made anew is another one, with the same target.
+      await giveUp(job, { at, item: look, keeper: to, slot }).catch(() => {})
+    }
+  } catch {
+    // The box keeps its record, and a read of the trash tells of what is left in it.
+  }
+  await dropBox(job.disk, box)
+}
+
+/** A list made without the lock can have called a box the item that no longer is, so it is judged again under it. */
+async function requireItem(job: Job, { box, item }: Entry): Promise<void> {
+  const record = await readRecord(job.disk, box)
+  const content = record && (await contentOf(job.disk, box, record))
+  if (content?.state !== "item" || content.at !== item.at || !isUnchanged(content.look, item.found)) {
+    throw staleError(job.shown(item.at))
+  }
+}
+
+/** `trashes` are those whose calls must not meet this one. */
+async function restoreUnder(disk: Disk, entry: Entry, to: string, trashes: TrashPlace[]): Promise<MoveResult> {
+  const job = startJob(disk, entry.box.trash)
+  return run(job, entry.item.at, trashes, async () => {
+    await requireItem(job, entry)
+    const seen = await unchanged(job, entry.item)
+    const result = await bringBack(job, entry, seen, to)
+    await emptyBox(job, entry, to)
+    return result
+  })
+}
+
+/** Moves an item out of its box, from wherever it lies there, to a name that was found free. */
+export async function restore(disk: Disk, entry: Entry, to: string): Promise<MoveResult> {
+  return restoreUnder(disk, entry, to, [entry.box.trash])
+}
+
+/** Moves a file out of its box to where the file `over` lies, which goes into a box of its own first. */
+export async function restoreOver(
+  disk: Disk,
+  entry: Entry,
+  over: Item,
+  trash: TrashPlace,
+  facts: Facts,
+): Promise<Replaced> {
+  // An earlier call was interrupted after the name was made: only the entry is left to empty.
+  if (holds(over.found, entry.item.found)) return restoreUnder(disk, entry, over.at, [entry.box.trash, trash])
+  const job = startJob(disk, trash)
+  return run(job, entry.item.at, [entry.box.trash, trash], async () => {
+    await requireItem(job, entry)
+    requireFiles(job, entry.item, over)
+    const aside = await boxFor(job, trash, { ...facts, kind: over.found.kind, reason: "replaced" })
+    try {
+      const seen = await unchanged(job, entry.item)
+      await unchanged(job, over)
+      const putOld = await setAside(job, over, aside)
+      let result: MoveResult
+      try {
+        result = await bringBack(job, entry, seen, over.at)
+      } catch (error) {
+        await putOld()
+        throw error
+      }
+      await emptyBox(job, entry, over.at)
+      return { ...result, replaced: job.shown(aside.at) }
+    } finally {
+      await dropBox(disk, aside)
     }
   })
 }
