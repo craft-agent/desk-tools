@@ -1100,13 +1100,15 @@ and every entry point checks them the same way.
   one item, or says that there are several, and the first fact then says how
   many: a value in a headline is quoted, and a number in quotes reads as a name.
   The further facts say, in this order, the old and the new audience where the
-  new one is wider, how many files are replaced, which items hold files that
+  new one is wider, how many files are replaced, how many items hold files that
   harnesses take for instructions, which links will no longer lead where they
   did, the size and the number of files. The text lists every item with its
-  size, grouped by the folder it comes from. A line break in a name is shown
-  there as `<U+000A>`: the text of a prompt keeps its line breaks, so a name
-  could otherwise draw a line of its own. The form that `confirm: "elicitation"`
-  adds for an MCP client says the same.
+  size, grouped by the folder it comes from, or in a restore by the one it goes
+  back to, and marks there the ones that replace a file or hold such files: a
+  fact is cut where it grows long, and the list is not. A line break in a name
+  is shown there as `<U+000A>`: the text of a prompt keeps its line breaks, so a
+  name could otherwise draw a line of its own. The form that `confirm:
+"elicitation"` adds for an MCP client says the same.
 - **Nobody is asked about a list they cannot read whole.** A call whose list is
   longer than the text of a prompt is refused, so that the caller splits it.
   Some chats cut a prompt much earlier. There a person sets `prompt_max_chars`

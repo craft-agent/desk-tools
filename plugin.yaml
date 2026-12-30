@@ -13,6 +13,7 @@ provides_tools:
   - desk_layout_read
   - desk_trash_add
   - desk_trash_read
+  - desk_trash_restore
 provides_hooks:
   - pre_tool_call
 config_schema:
