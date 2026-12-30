@@ -6,10 +6,8 @@ import { statsAt } from "../items/stats"
 import { MAX_NAMED } from "../items/walk"
 import type { Desk, Project } from "../layout/desk"
 import { guideState } from "../layout/guide"
+import { GIT_ENTRIES } from "../layout/known"
 import { nameKey } from "../layout/names"
-
-/** What git keeps in a project that a person has under it; discarding one as unknown would lose its history. */
-const GIT_ENTRIES = [".git", ".gitignore", ".gitattributes", ".gitmodules"] as const
 
 /** What to put right in a project's folders; what has nothing to say is left out. */
 export type FormFindings = {

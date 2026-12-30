@@ -20,6 +20,10 @@ const MAX_GIT_FILE_BYTES = 4096
 /** The line a `.git` file points to its repository with. */
 const GITDIR_LINE = /^gitdir: (.+)$/s
 
+function firstLine(content: string): string {
+  return content.split("\n", 1)[0]!.trimEnd()
+}
+
 /** Where git keeps a linked worktree; the repository of a submodule lies in `modules`. */
 const WORKTREE_PATH = /(?:^|\/)worktrees\/[^/]+$/
 
@@ -60,11 +64,24 @@ export async function isRepository(at: string): Promise<boolean> {
 }
 
 /**
+ * Whether a folder holds a `.git` file that points to a repository, as a linked
+ * worktree and a submodule do; one that cannot be read counts as such. A sent
+ * file can say so as well, which a caller has to mind as with `isRepository`.
+ */
+export async function pointsToRepository(at: string): Promise<boolean> {
+  try {
+    return GITDIR_LINE.test(firstLine(await readStart(join(at, GIT_NAME))))
+  } catch (error) {
+    return !isGone(error)
+  }
+}
+
+/**
  * What the `.git` file of a folder `depth` levels below an item ties that
  * folder to, or `undefined` where a move of the item would break nothing.
  */
 export function gitFileTie(content: string, depth: number): "linked_worktree" | "separate_repository" | undefined {
-  const target = GITDIR_LINE.exec(content.split("\n", 1)[0]!.trimEnd())?.[1]
+  const target = GITDIR_LINE.exec(firstLine(content))?.[1]
   if (target === undefined) return undefined
   if (WORKTREE_PATH.test(target)) return "linked_worktree"
   return isAbsolute(target) || climbsOut(target, depth) ? "separate_repository" : undefined
@@ -104,7 +121,7 @@ async function readStart(file: string): Promise<string> {
  * cannot be opened or read, of which nothing is known.
  */
 export function gitTieFinder(): (
-  stats: Stats,
+  stats: Pick<Stats, "isFile">,
   path: string,
   file: string,
 ) => Promise<GitTie | "unreadable" | undefined> {

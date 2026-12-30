@@ -1,4 +1,4 @@
-import type { Stats } from "node:fs"
+import type { BigIntStats } from "node:fs"
 import { lstat, readdir, readlink } from "node:fs/promises"
 import { basename, dirname, isAbsolute, join, resolve } from "node:path"
 import { performance } from "node:perf_hooks"
@@ -58,6 +58,9 @@ export type Measure = {
   ended: boolean
 }
 
+/** An entry that a walk counts: `path` in the item, "." for the item itself, and the text of a link's target. */
+export type Counted = { path: string; stats: BigIntStats; target?: string }
+
 /** How many entries of one folder are looked at at once. */
 export const BATCH_SIZE = 64
 
@@ -70,13 +73,15 @@ const SYSTEM_FILES: ReadonlySet<string> = new Set([".ds_store", ".localized", "t
 /** What stands in a listed name for bytes that are no UTF-8. */
 const REPLACEMENT_CHARACTER = "\uFFFD"
 
+const NANOSECONDS_PER_MILLISECOND = 1_000_000n
+
 type Span = { newest: number; oldest: number }
 
 /** The times of files and of folders stay apart, since those of folders count only where no file is. */
 type Totals = { bytes: number; files: number; fileTimes: Span; folderTimes: Span }
 
 /** What `lstat` says, and for a link the text of its target. */
-type Look = { stats: Stats; target: string | undefined }
+type Look = { stats: BigIntStats; target: string | undefined }
 
 /** An entry of a folder: `at` on the disk, `path` in the item. */
 type Entry = Look & { at: string; path: string; name: string; tie: GitTie | "unreadable" | undefined }
@@ -90,6 +95,7 @@ type Walk = {
   budget: WalkBudget
   signal: AbortSignal | undefined
   onMet: ((met: Met) => void) | undefined
+  onEntry: ((entry: Counted) => void) | undefined
   tieOf: ReturnType<typeof gitTieFinder>
   found: Pick<Measure, "linksCut" | "gitTies" | "instructions" | "unread" | "ended">
 }
@@ -104,10 +110,16 @@ function folderTotals(mtime: number): Totals {
   return { bytes: 0, files: 0, fileTimes, folderTimes: { newest: mtime, oldest: mtime } }
 }
 
-function addFile(totals: Totals, { size, mtimeMs }: Stats): void {
-  totals.bytes += size
+/** When the content changed, in milliseconds with their fraction, as `lstat` gives it without `bigint`. */
+function changedAt({ mtimeMs, mtimeNs }: BigIntStats): number {
+  return Number(mtimeMs) + Number(mtimeNs % NANOSECONDS_PER_MILLISECOND) / Number(NANOSECONDS_PER_MILLISECOND)
+}
+
+function addFile(totals: Totals, stats: BigIntStats): void {
+  const time = changedAt(stats)
+  totals.bytes += Number(stats.size)
   totals.files += 1
-  widen(totals.fileTimes, { newest: mtimeMs, oldest: mtimeMs })
+  widen(totals.fileTimes, { newest: time, oldest: time })
 }
 
 function addTotals(totals: Totals, inner: Totals): void {
@@ -167,8 +179,12 @@ function take({ budget, found }: Walk, wanted: number): number {
 }
 
 async function lookAt(path: string): Promise<Look> {
-  const stats = await lstat(path)
+  const stats = await lstat(path, { bigint: true })
   return { stats, target: stats.isSymbolicLink() ? await readlink(path) : undefined }
+}
+
+function tellEntry({ onEntry }: Walk, path: string, { stats, target }: Look): void {
+  onEntry?.({ path, stats, ...(target !== undefined && { target }) })
 }
 
 /**
@@ -233,18 +249,19 @@ async function walkFolder(walk: Walk, folder: Folder, level: number, totals: Tot
       if (entry === "unseen") unseen = true
       if (typeof entry === "string" || isSystemFile(entry.name, entry.stats.isFile())) continue
       const { at, path, name, stats, tie } = entry
+      tellEntry(walk, path, entry)
       if (tie === "unreadable") unseen = true
       else if (tie !== undefined) addNamed(walk.found.gitTies, tie)
       const kind = kindOf(stats)
       const listed = !folder.listed && isInstructions(name, folder.name, kind)
       if (listed) addNamed(walk.found.instructions, path)
       if (kind === "folder") {
-        folders.push({ at, path, name, mtime: stats.mtimeMs, listed: folder.listed || listed })
+        folders.push({ at, path, name, mtime: changedAt(stats), listed: folder.listed || listed })
         continue
       }
       countFile(walk, totals, entry, level - 1)
-      const { size: bytes, mtimeMs: time } = stats
-      walk.onMet?.({ path, level, kind, bytes, files: 1, newest: time, oldest: time })
+      const time = changedAt(stats)
+      walk.onMet?.({ path, level, kind, bytes: Number(stats.size), files: 1, newest: time, oldest: time })
     }
   }
   if (unseen) addNamed(walk.found.unread, folder.path)
@@ -275,17 +292,24 @@ async function unlessGone<T>(look: Promise<T>): Promise<T | undefined> {
 
 /**
  * Measures the item at an absolute path, a link never followed, and tells
- * `onMet` of every entry in it, a folder after what it holds. `spellings` are
- * further absolute paths the item is known by, by which a link can lead into
- * it. `undefined` when nothing is at the path, or when the item went or gave
- * way to another while it was measured.
+ * `onMet` of every entry in it, a folder after what it holds. `onEntry` is told
+ * of every entry that is counted as it is met, the item itself first, in an
+ * order that is the same for the same tree. `spellings` are further absolute
+ * paths the item is known by, by which a link can lead into it. `undefined`
+ * when nothing is at the path, or when the item went or gave way to another
+ * while it was measured.
  */
 export async function measure(
   path: string,
   budget: WalkBudget,
-  options: { signal?: AbortSignal; onMet?: (met: Met) => void; spellings?: readonly string[] } = {},
+  options: {
+    signal?: AbortSignal
+    onMet?: (met: Met) => void
+    onEntry?: (entry: Counted) => void
+    spellings?: readonly string[]
+  } = {},
 ): Promise<Measure | undefined> {
-  const { signal, onMet, spellings = [] } = options
+  const { signal, onMet, onEntry, spellings = [] } = options
   throwIfAborted(signal)
   const item = resolve(path)
   const id = await unlessGone(idAt(item))
@@ -296,6 +320,7 @@ export async function measure(
     budget,
     signal,
     onMet,
+    onEntry,
     tieOf: gitTieFinder(),
     found: {
       linksCut: { total: 0, items: [] },
@@ -306,13 +331,14 @@ export async function measure(
     },
   }
   const { stats } = look
-  const totals = folderTotals(stats.mtimeMs)
+  const totals = folderTotals(changedAt(stats))
   const kind = kindOf(stats)
   const name = basename(item)
   const listed = isInstructions(name, basename(dirname(item)), kind)
   if (listed) addNamed(walk.found.instructions, ".")
   if (take(walk, 1) === 1) {
-    const folder: Folder = { at: item, path: ".", name, mtime: stats.mtimeMs, listed }
+    tellEntry(walk, ".", look)
+    const folder: Folder = { at: item, path: ".", name, mtime: changedAt(stats), listed }
     if (kind !== "folder") countFile(walk, totals, { ...look, path: "." }, -1)
     else if (!(await walkFolder(walk, folder, 1, totals))) return undefined
   }

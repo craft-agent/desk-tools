@@ -27,6 +27,7 @@ const REFUSAL_CODES = {
   no_hard_links: "invalid_argument",
   not_writable: "forbidden",
   out_of_reach: "forbidden",
+  overlap: "invalid_argument",
 } as const satisfies Record<string, ErrorCode>
 
 type Reason = keyof typeof REFUSAL_CODES
@@ -68,6 +69,20 @@ export function crowdedError(path: string): ToolError {
   return new ToolError("upstream_error", `"${path}" holds more entries than any move leaves in a folder of a box.`)
 }
 
+export function mountedError(path: string): ToolError {
+  const message = `"${path}" lies on another volume than the item it is in, so something is mounted there. It would come along, and whoever empties the trash would empty that volume. Unmount it first.`
+  return refused("other_volume", message)
+}
+
+export function notWritableError(path: string, cause?: unknown): ToolError {
+  const message = `"${path}" cannot be moved: a folder that the move changes may not be written. Change its permissions, then try again.`
+  return refused("not_writable", message, cause)
+}
+
+export function overlapError(message: string): ToolError {
+  return refused("overlap", message)
+}
+
 export function staleError(path: string, cause?: unknown): ToolError {
   const message = `"${path}" changed while it was being moved, or is gone. Look at it again, then repeat the call.`
   return new ToolError("stale", message, { cause })
@@ -95,10 +110,7 @@ export async function explain(
     const message = `The volume of "${shown(item)}" makes no hard link to it, which a move without overwriting needs. Move it with your own tools.`
     return refused("no_hard_links", message, error)
   }
-  if (mayNotMake(error)) {
-    const message = `"${shown(item)}" cannot be moved: a folder that the move changes may not be written. Change its permissions, then try again.`
-    return refused("not_writable", message, error)
-  }
+  if (mayNotMake(error)) return notWritableError(shown(item), error)
   return isGone(error) ? staleError(shown(item), error) : error
 }
 
@@ -108,16 +120,19 @@ export function codeOf(error: unknown): string {
   return typeof code === "string" ? code : "an unexpected error"
 }
 
+/** The failure of what the desk names `path`: a refusal as it is, anything else by its code. */
+export function failureOf(error: unknown, path: string): ToolError {
+  if (isToolError(error)) return error
+  const why = error instanceof BusyTrashError ? `another call is at work in "${error.trash}". Try again` : codeOf(error)
+  return new ToolError("upstream_error", `"${path}" could not be moved: ${why}.`, { cause: error })
+}
+
 /**
- * The error of a failed move of what the desk names `path`: a refusal as it is,
- * anything else by its code, with what could not be taken back and where each
- * file lies now.
+ * The error of a failed move of what the desk names `path`, with what could not
+ * be taken back and where each file lies now.
  */
 export function told(error: unknown, path: string, { lies, errors, unknown = [] }: Left): ToolError {
-  const why = error instanceof BusyTrashError ? `another call is at work in "${error.trash}". Try again` : codeOf(error)
-  const refusal = isToolError(error)
-    ? error
-    : new ToolError("upstream_error", `"${path}" could not be moved: ${why}.`, { cause: error })
+  const refusal = failureOf(error, path)
   if (lies.length === 0 && errors.length === 0 && unknown.length === 0) return refusal
   const message = [
     refusal.message,

@@ -1,6 +1,6 @@
 import type { Dirent } from "node:fs"
 import { lstat, readdir } from "node:fs/promises"
-import { basename, isAbsolute, join } from "node:path"
+import { basename, isAbsolute, join, sep } from "node:path"
 import { throwIfAborted } from "../abort"
 import { ToolError } from "../errors"
 import { findProject, type Desk, type Project } from "../layout/desk"
@@ -80,6 +80,16 @@ export function noPermission(path: string): ToolError {
 }
 
 /**
+ * Whether a path is spelled as one that leads down from a place: with names
+ * alone, and "/" between them. A name that holds the system's own separator is
+ * a path there.
+ */
+export function leadsDown(path: string): boolean {
+  const isName = (part: string) => !NOT_A_PART.has(part) && !part.includes(sep)
+  return !isAbsolute(path) && !path.includes("\0") && path.split("/").every(isName)
+}
+
+/**
  * The names of a path from the desk's root, judged by its spelling and, where
  * it leads into an area, by whether the caller sees the project it names: a
  * hidden one gets the answer of one that nobody has, before anything at the
@@ -90,10 +100,10 @@ export async function readItemPath(
   path: string,
   signal?: AbortSignal,
 ): Promise<{ parts: string[]; project: Project | undefined }> {
-  const parts = path.split("/")
-  if (isAbsolute(path) || path.includes("\0") || parts.some((part) => NOT_A_PART.has(part))) {
+  if (!leadsDown(path)) {
     throw new ToolError("invalid_argument", `"${path}" is no path from the desk's root, with "/" between the names.`)
   }
+  const parts = path.split("/")
   const [first = "", second] = parts
   const intoArea = second !== undefined && desk.layout.areas.some((area) => nameKey(area.name) === nameKey(first))
   return { parts, project: intoArea ? await findProject(desk, `${first}/${second}`, signal) : undefined }
