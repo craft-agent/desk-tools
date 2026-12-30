@@ -1,6 +1,6 @@
-import { join, posix } from "node:path"
+import { dirname, join, posix } from "node:path"
 import { isAbortError, ToolError } from "../errors"
-import { isRepository } from "../items/git-ties"
+import { hasGitForm, isRepository } from "../items/git-ties"
 import { isLayoutFolder, leadsDown, noPermission, readItemPath } from "../items/places"
 import type { Desk, Project } from "../layout/desk"
 import { isDenied } from "../layout/folders"
@@ -13,7 +13,6 @@ import type { Destination, WayBelow } from "../writes/destination"
 import {
   DRAFT_REPOSITORIES,
   draftNamed,
-  inboxNamed,
   isHistory,
   isTracked,
   keptWay,
@@ -109,17 +108,25 @@ export async function namedEntry(desk: Desk, asked: Asked, signal?: AbortSignal)
 }
 
 /**
+ * A way below the inbox: to an item, or deeper, to what a move took out of one
+ * and an interruption left in the trash.
+ */
+function inboxWay(desk: Desk, names: string[]): WayBelow | undefined {
+  // A `.git` is no folder on a way, and one that lies loose in the inbox is no item of its own.
+  const closed = names.length === 1 ? names : names.slice(0, -1)
+  if (isLayoutFolder(desk, "trash", names[0]!) || closed.some(isHistory)) return undefined
+  // In a source a `.git` file is only a name that a sender chose, so it takes git's own form to make a repository.
+  return { names, repositoriesAllowed: 0, isRepository }
+}
+
+/**
  * A record is judged like a path that a stranger gives: it is read below its
  * home, and leads only where a restore may put something.
  */
 function wayBack(desk: Desk, { home, project, inbox }: NamedEntry, from: string): WayBelow | undefined {
   if (!leadsDown(from)) return undefined
   const names = from.split("/")
-  if (inbox) {
-    if (!inboxNamed(desk, [desk.layout.folders.inbox, ...names])) return undefined
-    // In a source a `.git` file is only a name that a sender chose, so it takes git's own form to make a repository.
-    return { names, repositoriesAllowed: 0, isRepository }
-  }
+  if (inbox) return inboxWay(desk, names)
   const draft = draftNamed(desk, home, names)
   if (draft?.kind === "draft") {
     return { names: draft.names, repositoriesAllowed: DRAFT_REPOSITORIES, isRepository: isTracked }
@@ -179,8 +186,11 @@ async function heldItem(desk: Desk, named: NamedEntry, signal?: AbortSignal) {
 /** Whether an item of the inbox would be something else at its place than what was let go from there. */
 async function changesInbox(names: readonly string[], at: string, kind: BoxRecord["kind"]): Promise<boolean> {
   if (kind !== "folder") return false
+  // With git's own form it would make a repository of the folder it lies in, where the volume takes its name for
+  // `.git`; else a sender named it so.
+  if (isHistory(names.at(-1)!)) return hasGitForm(join(dirname(at), ".git"))
   // A folder that lies loose is an item only where it is a repository, and else a source.
-  return isHistory(names.at(-1)!) || (names.length === 1 && !(await isRepository(at)))
+  return names.length === 1 && !(await isRepository(at))
 }
 
 /**

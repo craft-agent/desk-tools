@@ -40,7 +40,7 @@ const THROUGH_GIT = /^(?:(.*)\/)?\.git(?:\/|$)/s
  * Whether a folder, no link, has the form of what git keeps a repository in: a
  * regular file `HEAD` beside the folders `objects` and `refs`.
  */
-async function hasGitForm(folder: string): Promise<boolean> {
+export async function hasGitForm(folder: string): Promise<boolean> {
   if (!(await statsAt(folder))?.isDirectory()) return false
   const [head, objects, refs] = await Promise.all(
     ["HEAD", "objects", "refs"].map((name) => statsAt(join(folder, name))),

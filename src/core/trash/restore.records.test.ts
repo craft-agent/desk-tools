@@ -54,7 +54,8 @@ describe("a record that leads where no restore puts anything", () => {
   })
 
   test("of the inbox", async () => {
-    const froms = [".trash", ".trash/x", ".Trash/x", ".git", "scans/a/b", "../x", "/x"]
+    const folders = ["scans/.git/a", "scans/a/.GIT/b", ".git/a"]
+    const froms = [".trash", ".trash/x", ".Trash/x", ".trash/a/b", ".git", ...folders, "../x", "scans/a/../b", "/x"]
     const { reasons } = await refusedRecords("inbox", froms)
     expect(reasons).toEqual(froms.map(() => "not_restorable"))
   })
