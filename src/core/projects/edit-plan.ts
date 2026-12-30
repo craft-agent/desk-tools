@@ -20,6 +20,7 @@ import { knownProjects, type KnownProject, type KnownProjects } from "./known"
 import { lookOnDesk, requireRecords, requireWritable } from "./on-desk"
 import { judgeRecord, readRecordSource, type ProjectRecord } from "./record"
 import { brokenRecordError, sharedError, sharedNames } from "./refusals"
+import { pathsNamingAlike } from "./repositories"
 
 /** A call that may run, with everything that it found and will do. */
 export type EditPlan = {
@@ -97,13 +98,14 @@ export async function editPlan(args: EditArgs, ctx: ToolContext, initCommand: st
   const { file, over } = held
   const home = (await recordsHome(desk, ctx.signal))!
   await requireWritable([dirname(over.at), (await trashTaker(home)).at], path)
+  const alike = pathsNamingAlike(known.projects, args.add_repositories)
   const description = describeEdit({
     path,
     audience,
     mainName: held.record.names[0],
     changed: next.changed,
     changes: next.lines,
-    shared: [...new Set(shared.flatMap(({ projects }) => projects))],
+    shared: [...new Set([...shared.flatMap(({ projects }) => projects), ...alike])],
     found: [file, held.text, ...identityOf(over.found), next.text],
   })
   if (!isReadable(description, ctx.options)) {

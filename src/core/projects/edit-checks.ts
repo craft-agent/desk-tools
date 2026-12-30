@@ -2,6 +2,12 @@ import { requireClearSense } from "../records/changes"
 import { asGiven, requireNamesOnce, requireNamesTakenOut, requireNewNames, requireOnce } from "../records/name-changes"
 import { invalid, oldValueError } from "../records/refusals"
 import type { ProjectRecord, ProjectStatus } from "./record"
+import {
+  requireNewRepositories,
+  requireRepositoriesOnce,
+  requireRepositoriesTakenOut,
+  type RepositoryChanges,
+} from "./repository-changes"
 
 /** The fields that a call may empty, each a text that it has to name to replace. */
 export const CLEARABLE_FIELDS = ["summary", "organization"] as const
@@ -10,7 +16,7 @@ type ClearableField = (typeof CLEARABLE_FIELDS)[number]
 
 export type GivenLink = ProjectRecord["links"][number]
 
-export type EditArgs = {
+export type EditArgs = RepositoryChanges & {
   project: string
   main_name?: string
   add_names?: readonly string[]
@@ -36,6 +42,7 @@ function requireEachOnce(args: EditArgs): void {
     "added",
   )
   requireOnce(remove_links, asGiven, "taken out")
+  requireRepositoriesOnce(args)
 }
 
 /** Refuses a call that does not make sense by itself. */
@@ -64,13 +71,14 @@ export function requireOldValues(args: EditArgs, record: ProjectRecord): void {
   }
 }
 
-/** Refuses a call that takes out a name or a link which the record does not have. */
+/** Refuses a call that takes out a name, a link or a repository which the record does not have. */
 export function requireTakenOut(args: EditArgs, record: ProjectRecord): void {
   requireNamesTakenOut(args, record.names)
   const url = args.remove_links?.find((given) => !record.links.some((link) => link.url === given))
   if (url !== undefined) {
     throw invalid(`The record has no link to "${url}" to take out. Give one in remove_links as the record has it.`)
   }
+  requireRepositoriesTakenOut(args, record.repositories)
 }
 
 function requireNewLinks({ add_links = [], remove_links = [] }: EditArgs, record: ProjectRecord): void {
@@ -90,4 +98,5 @@ function requireNewLinks({ add_links = [], remove_links = [] }: EditArgs, record
 export function requireNewValues(args: EditArgs, record: ProjectRecord): void {
   requireNewNames(args, record.names)
   requireNewLinks(args, record)
+  requireNewRepositories(args, record.repositories)
 }
