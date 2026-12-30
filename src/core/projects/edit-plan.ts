@@ -13,7 +13,7 @@ import { changedFields, changeLines, editedRecord, type EditField } from "./edit
 import { findKnownProject } from "./find"
 import { keptJson } from "./kept-json"
 import { knownProjects, type KnownProject, type KnownProjects } from "./known"
-import { spokenKey } from "./names"
+import { spokenKey } from "../records/names"
 import { lookOnDesk, requireRecords, requireWritable } from "./on-desk"
 import { judgeRecord, MAX_RECORD_BYTES, readRecordSource, type ProjectRecord, type RecordProblem } from "./record"
 import { brokenRecordError, invalid, sharedError, sharedNames, unholdableError } from "./refusals"

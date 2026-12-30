@@ -1,7 +1,7 @@
 import { join, posix } from "node:path"
 import { MAX_NAME_BYTES } from "../layout/names"
 import { recordsHome, type TrashHome } from "../trash/places"
-import { spokenKey } from "./names"
+import { spokenKey } from "../records/names"
 import { lookOnDesk, requireRecords } from "./on-desk"
 import type { ProjectPlace } from "./place"
 import { RECORD_VERSION, valueProblems, type ProjectRecord } from "./record"

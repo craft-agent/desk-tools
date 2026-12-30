@@ -1,8 +1,8 @@
 import { ToolError } from "../errors"
 import type { AreaProjects, Desk, Project } from "../layout/desk"
 import { nameKey } from "../layout/names"
+import { spokenKey } from "../records/names"
 import { brokenRecords, deskAreas, knownProjects, recordOf, type KnownProject, type KnownProjects } from "./known"
-import { spokenKey } from "./names"
 import { organizationsOf } from "./organizations"
 import { unreadNote } from "./unread"
 

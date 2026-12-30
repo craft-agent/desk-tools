@@ -1,5 +1,5 @@
+import { spokenKey } from "../records/names"
 import { recordOf, sortedByPath, type KnownProject } from "./known"
-import { spokenKey } from "./names"
 
 /**
  * The organizations that the records of these projects give, by what a name is

@@ -1,5 +1,5 @@
 import { ToolError } from "../errors"
-import { spokenKey } from "./names"
+import { spokenKey } from "../records/names"
 import type { ProjectRecord, ProjectStatus } from "./record"
 import { invalid } from "./refusals"
 

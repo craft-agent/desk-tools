@@ -4,10 +4,9 @@ import { readEntries } from "../items/entries"
 import { AUDIENCES, type Audience } from "../layout/audience"
 import { listProjects, type AreaProjects, type Desk, type Project } from "../layout/desk"
 import type { LayoutArea } from "../layout/folders"
-import { compareNames, isDotName, isPlainName, nameKey } from "../layout/names"
+import { compareNames, nameKey } from "../layout/names"
+import { isPassedOver, recordFileName, recordName } from "../records/names"
 import { readRecordFile, type ProjectRecord, type RecordReading } from "./record"
-
-const RECORD_SUFFIX = ".json"
 
 /** A project that the caller may see: by its folder, by its record, or by both. */
 export type KnownProject = {
@@ -69,17 +68,6 @@ type RecordFolders = {
 
 /** The records of one area as they go to its folders, `alone` those of a project that has none. */
 type Claimed<R> = { byFolder: Map<Project, R>; alone: R[]; leftOut: boolean }
-
-function isPassedOver({ layout }: Desk, name: string): boolean {
-  return isDotName(name) || nameKey(name) === nameKey(layout.folders.trash)
-}
-
-/** The name of the project whose record an entry is, or `undefined` where it is none. */
-function recordName(entry: string): string | undefined {
-  if (!entry.endsWith(RECORD_SUFFIX)) return undefined
-  const name = entry.slice(0, -RECORD_SUFFIX.length)
-  return isPlainName(name) && !isDotName(name) ? name : undefined
-}
 
 /** Whose place the names below the folder of the records are, by their spelling alone: `<area>/<name>.json`. */
 export function recordPlace(desk: Desk, names: readonly string[]): { area: LayoutArea; name: string } | undefined {
@@ -294,7 +282,7 @@ async function findKnownProjects(desk: Desk, signal: AbortSignal | undefined): P
       return !entry || isWithheld(desk, entry, found?.areas.get(area) ?? [], name)
     },
     recordFileFor(area, name) {
-      return folder && `${folder}/${found?.folders.get(area) ?? area.name}/${name}${RECORD_SUFFIX}`
+      return folder && `${folder}/${found?.folders.get(area) ?? area.name}/${recordFileName(name)}`
     },
   }
 }

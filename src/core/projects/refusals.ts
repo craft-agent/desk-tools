@@ -1,7 +1,7 @@
 import { ToolError } from "../errors"
 import { projectsNamed } from "./find"
 import type { KnownProject } from "./known"
-import { spokenKey } from "./names"
+import { spokenKey } from "../records/names"
 import type { RecordProblem } from "./record"
 import { problemOf } from "./shown"
 
