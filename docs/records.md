@@ -11,11 +11,14 @@ the project, so that an agent that hears one of them finds the right folder. The
    choice: `"records": { "folder": ".records" }`.
 2. Run the command [`init`](layout.md#making-one) once more. It makes the folder
    for your account alone and changes nothing else.
-3. Write a file for a project that goes by more than one name.
+3. Add `projects` to the setting [`toolsets`](settings.md) of each harness that is
+   to show the records, make projects and change what is recorded of them. It is
+   off by default.
+4. Tell an agent which other names your projects have, or write the files
+   yourself.
 
-From the next call on every tool takes the names that the records give. The tool
-that lists the projects and shows their records is off by default: add
-`projects` to the setting [`toolsets`](settings.md).
+From the next call on every tool takes the names that the records give, also in a
+harness where `projects` is off.
 
 ## Where a record lies
 
@@ -65,7 +68,8 @@ under git. A link is not followed, neither as a record nor as one of the folders
 
 A name has at most 100 characters. No text here is empty, has a line break or
 another control character, or has a space at either end. The folder's own name
-needs no entry in `names`.
+needs no entry in `names`, but for one case: put it there first where it is the
+one to use in a text and people have other names too.
 
 Any other key stays as you wrote it. No tool reads anything into it, and the tool
 that shows a record names it, so that a misspelt one is seen. Write nothing about
@@ -83,12 +87,17 @@ a person into a record, neither a name nor an address, and no password.
 - Where a project that the harness may not see has the name as well, nothing says
   so.
 
-## Letting one go
+## Changing one and letting it go
 
-An agent discards a record like a draft, by its path, and brings it back the same
-way. The project's folder stays where it is. The records have a trash of their
-own, in their folder. An entry there is told of only to a harness that may see
-the project it is of. You empty that trash with [the command](tools.md#emptying-the-trash)
+An agent changes a record with [`desk_project_edit`](tools.md#projects-projects),
+which names in the call what it replaces and leaves every key that it does not
+know as it is. The version before goes into a trash that the records have of their
+own, in their folder, and can be brought back from there. You can edit a file by
+hand at any time. An agent whose call is under way then does not overwrite it.
+
+An agent discards a record like a draft, by its path. The project's folder stays
+where it is. An entry of that trash is told of only to a harness that may see the
+project it is of. You empty it with [the command](tools.md#emptying-the-trash)
 for all the others.
 
 ## When a record is broken

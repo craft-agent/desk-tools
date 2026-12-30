@@ -45,6 +45,11 @@ Where a write is asked about, and where it is not:
   and `--yolo` skip approval, so writes then run unasked. For bounded jobs, see
   [Writes no one is there to approve](#writes-no-one-is-there-to-approve).
 
+The tools that make a project and change its record are ordinary writes and no
+administrative ones. In a session that you have set to approve by itself they run
+unasked. What a change replaces lies in the trash of the
+[records](records.md#changing-one-and-letting-it-go).
+
 A call a tool's `gate` refuses never runs, whatever the answer. Neither does
 one the tool finds it must refuse while it describes the call for the prompt,
 such as a call on a record that is gone. OpenCode and Hermes refuse both

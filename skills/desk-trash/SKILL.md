@@ -61,10 +61,12 @@ Nothing has moved then.
 ## What is in the trash
 
 `desk_trash_read {"method":"list"}` gives what was let go last first, with
-`"project":"Acme"` in one project's trash alone.
+`"project":"Acme"` in one project's trash alone, the versions of its record
+included.
 
 - `from` says where it lay, and `reason` whether it was let go (`discarded`) or
-  gave way to another file (`replaced`).
+  gave way to another file (`replaced`). The record of a project is replaced with
+  every change.
 - `leftover` marks a name that a move gave up. Its file has another one, as a
   rule where that move took it, so there is nothing to bring back.
 - `unread` names what the list could not make out, such as a folder that
