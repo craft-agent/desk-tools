@@ -1,15 +1,13 @@
 import { ToolError } from "../errors"
 import type { AreaProjects, Desk, Project } from "../layout/desk"
 import { nameKey } from "../layout/names"
-import { deskAreas, knownProjects, type KnownProject, type KnownProjects } from "./known"
+import { brokenRecords, deskAreas, knownProjects, recordOf, type KnownProject, type KnownProjects } from "./known"
 import { spokenKey } from "./names"
+import { organizationsOf } from "./organizations"
+import { unreadNote } from "./unread"
 
 /** The most paths the refusal of an unknown name lists, so that a large desk does not fill the answer. */
 const MAX_LISTED_PROJECTS = 100
-
-/** The most records that the message of that refusal names, and the most that its details list. */
-const MAX_NAMED_RECORDS = 10
-const MAX_LISTED_RECORDS = 100
 
 /**
  * The projects that a name means by the name they have on the desk, with or
@@ -37,8 +35,7 @@ const recordedKeys = new WeakMap<KnownProject, ReadonlySet<string>>()
 function keysOfRecord(project: KnownProject): ReadonlySet<string> {
   let keys = recordedKeys.get(project)
   if (keys === undefined) {
-    const reading = project.record?.reading
-    const names = reading?.state === "there" ? reading.record.names : []
+    const names = recordOf(project)?.names ?? []
     keys = new Set(names.map(spokenKey).filter((key) => key !== ""))
     recordedKeys.set(project, keys)
   }
@@ -71,27 +68,32 @@ export function projectsNamed(known: readonly KnownProject[], name: string): Kno
 
 const foldersOf = (areas: readonly AreaProjects[]) => areas.flatMap(({ projects }) => projects)
 
-/** The refusal of a name that no project the caller may see has; it says where one may lie unseen. */
-function unknownProject(name: string, { areas, projects, unread }: KnownProjects): ToolError {
-  const seen = foldersOf(areas)
+/**
+ * The refusal of a name that none of the projects a caller can mean has, which
+ * are `seen`; it says where one may lie unseen.
+ */
+function unknownProject(
+  name: string,
+  { areas, projects, unread }: KnownProjects,
+  seen: readonly Pick<Project, "path">[],
+  organization?: string,
+): ToolError {
   const unlisted = areas.filter(({ unreadable }) => unreadable).map(({ area }) => area.name)
-  const broken = projects.flatMap(({ record }) => (record?.reading.state === "broken" ? [record.file] : []))
-  const unreadRecords = [...broken, ...unread]
+  const note = unreadNote([...brokenRecords(projects), ...unread], "name")
   let message = `There is no project "${name}" that this caller may see.`
   if (unlisted.length > 0) {
     message += ` Nothing is known of the projects in ${unlisted.join(", ")}, which cannot be listed.`
   }
-  if (unreadRecords.length > 0) {
-    const named = unreadRecords.slice(0, MAX_NAMED_RECORDS).join(", ")
-    message += ` These records cannot be read, and the name can stand in one of them: ${named}.`
-  }
+  message += note.message
+  if (organization !== undefined) message += " It is the name of an organization: list its projects with organization."
   return new ToolError("not_found", message, {
     details: {
       reason: "unknown_project",
       projects: seen.slice(0, MAX_LISTED_PROJECTS).map(({ path }) => path),
       projects_total: seen.length,
       ...(unlisted.length > 0 && { unreadable: unlisted }),
-      ...(unreadRecords.length > 0 && { unread_records: unreadRecords.slice(0, MAX_LISTED_RECORDS) }),
+      ...note.details,
+      ...(organization !== undefined && { organization }),
     },
   })
 }
@@ -106,8 +108,8 @@ function withoutFolder(name: string, matches: readonly KnownProject[]): ToolErro
   )
 }
 
-/** The one of the folders that a name means, refused where it means several. */
-function onlyOne(name: string, matches: readonly Project[]): Project {
+/** The one of the projects that a name means, refused where it means several. */
+function onlyOne<T extends Pick<Project, "path">>(name: string, matches: readonly T[]): T {
   if (matches.length > 1) {
     const paths = matches.map(({ path }) => path)
     throw new ToolError(
@@ -134,5 +136,15 @@ export async function findProject(desk: Desk, name: string, signal?: AbortSignal
   const matches = projectsNamed(known.projects, name)
   const folders = matches.flatMap(({ folder }) => folder ?? [])
   if (folders.length > 0) return onlyOne(name, folders)
-  throw matches.length > 0 ? withoutFolder(name, matches) : unknownProject(name, known)
+  throw matches.length > 0 ? withoutFolder(name, matches) : unknownProject(name, known, foldersOf(known.areas))
+}
+
+/**
+ * The one project that a name means among those the caller may see, with a
+ * folder or without.
+ */
+export function findKnownProject(known: KnownProjects, name: string): KnownProject {
+  const matches = projectsNamed(known.projects, name)
+  if (matches.length > 0) return onlyOne(name, matches)
+  throw unknownProject(name, known, known.projects, organizationsOf(known.projects).get(spokenKey(name)))
 }

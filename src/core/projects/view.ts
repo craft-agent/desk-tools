@@ -1,0 +1,37 @@
+import { z } from "zod"
+import { AUDIENCE_SEEN_BY } from "../layout/audience"
+import { openDesk } from "../layout/desk"
+import type { ToolContext } from "../tool"
+import { findKnownProject } from "./find"
+import { knownProjects, recordOf } from "./known"
+import { linkSchema } from "./record"
+import { projectSchema, showProject } from "./shown"
+
+const viewedSchema = projectSchema.extend({
+  seen_by: z.string().describe("Who that audience is."),
+  record_file: z.string().optional().describe("The record's file, from the desk's root, broken or not."),
+  links: z.array(linkSchema).optional(),
+  other_keys: z
+    .array(z.string())
+    .optional()
+    .describe("Keys in the record that no tool knows: the person's own, or misspelt ones."),
+})
+
+/** What `view` gives beside what both methods do. */
+export const viewedShape = { project: viewedSchema.optional().describe("view: the project.") }
+
+export async function viewProject(name: string, ctx: ToolContext, initCommand: string) {
+  const desk = await openDesk(ctx, initCommand)
+  const project = findKnownProject(await knownProjects(desk, ctx.signal), name)
+  const { links = [], otherKeys = [] } = recordOf(project) ?? {}
+  return {
+    root: desk.layout.root,
+    project: {
+      ...showProject(project),
+      seen_by: AUDIENCE_SEEN_BY[project.audience],
+      ...(project.record && { record_file: project.record.file }),
+      ...(links.length > 0 && { links: [...links] }),
+      ...(otherKeys.length > 0 && { other_keys: [...otherKeys] }),
+    },
+  }
+}

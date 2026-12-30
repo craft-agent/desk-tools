@@ -1214,6 +1214,7 @@ and every entry point checks them the same way.
   | ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
   | `unknown_project`      | `not_found`        | no project of that name is there, or the caller may not see it                                                         |
   | `without_folder`       | `not_found`        | the name is that of a project that has a record and no folder on the desk                                              |
+  | `unknown_organization` | `not_found`        | no project that the caller may see belongs to it; those that there are stand in `details.organizations`                |
   | `unknown_source`       | `not_found`        | no source of that name is in the inbox, whose sources are in `details.sources`                                         |
   | `out_of_reach`         | `forbidden`        | a path that no tool reaches                                                                                            |
   | `unknown_item`         | `not_found`        | nothing lies at a path that the caller may look at                                                                     |

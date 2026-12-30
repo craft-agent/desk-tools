@@ -5,7 +5,7 @@ import { AUDIENCES, type Audience } from "../layout/audience"
 import { listProjects, type AreaProjects, type Desk, type Project } from "../layout/desk"
 import type { LayoutArea } from "../layout/folders"
 import { compareNames, isDotName, isPlainName, nameKey } from "../layout/names"
-import { readRecordFile, type RecordReading } from "./record"
+import { readRecordFile, type ProjectRecord, type RecordReading } from "./record"
 
 const RECORD_SUFFIX = ".json"
 
@@ -30,6 +30,20 @@ export type KnownProjects = {
   unread: readonly string[]
   /** Folders of records that hold something which is no record, from the desk's root. */
   strayIn: readonly string[]
+}
+
+/** What a project's record says, where it has one that can be read. */
+export function recordOf({ record }: KnownProject): ProjectRecord | undefined {
+  return record?.reading.state === "there" ? record.reading.record : undefined
+}
+
+/** The files of the records that are broken: what they would say of their projects is not known. */
+export function brokenRecords(projects: readonly KnownProject[]): string[] {
+  return projects.flatMap(({ record }) => (record?.reading.state === "broken" ? [record.file] : []))
+}
+
+export function sortedByPath(projects: readonly KnownProject[]): KnownProject[] {
+  return [...projects].sort((a, b) => compareNames(a.path, b.path))
 }
 
 /** A record as its folder lists it, not opened: `name` is that of its project, `file` from the desk's root. */
