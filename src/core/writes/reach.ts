@@ -91,6 +91,11 @@ export function inboxNamed(desk: Desk, parts: string[]): Named | undefined {
   return { kind: "inbox", home: inboxHome(desk) }
 }
 
+/** The way to a draft, or to something in one, by the names from its home. */
+export function draftWay(names: string[]): WayBelow {
+  return { names, repositoriesAllowed: DRAFT_REPOSITORIES, throughDrafts: true, isRepository: isTracked }
+}
+
 /** A kept folder of a project or something in it, at any depth, by the names from the project's folder. */
 export function keptWay(project: Project, names: string[]): WayBelow | undefined {
   const [first = "", ...below] = names

@@ -3,7 +3,7 @@ import { isLayoutFolder, readItemPath } from "../items/places"
 import type { Desk, Project } from "../layout/desk"
 import { nameKey } from "../layout/names"
 import { projectHome, rootHome, type TrashHome } from "../trash/places"
-import { DRAFT_REPOSITORIES, draftNamed, isTracked, keptWay } from "../writes/reach"
+import { DRAFT_REPOSITORIES, draftNamed, draftWay, keptWay } from "../writes/reach"
 import { destinationBelow, outOfReach } from "./kept"
 import { intoOf, intoProject, type Place } from "./place"
 
@@ -23,8 +23,7 @@ function nowhere(to: string, project: Project | undefined): ToolError {
 
 /** A place below a draft, by the names from the home of the draft. */
 function inDraft(toHome: TrashHome, names: string[], to: string): Place {
-  const way = { names, repositoriesAllowed: DRAFT_REPOSITORIES, isRepository: isTracked }
-  const destination = destinationBelow(toHome, way, to)
+  const destination = destinationBelow(toHome, draftWay(names), to)
   const into = intoOf({ destination, intoNames: TO_A_DRAFT })
   const refusal = () => {
     const message = `There is no draft "${into}". Open the draft of the job first.`

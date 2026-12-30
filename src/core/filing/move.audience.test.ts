@@ -73,6 +73,22 @@ describe("files that harnesses take for instructions", () => {
     expect((await sort(file, [{ from, to, instruction_files: true }])).totals.items).toBe(1)
   })
 
+  test("are not all that lies in drafts whose folder has a name that harnesses know", async () => {
+    const drafts = "Work/one/.agent"
+    const areas = [{ name: "Work", form: { kept: ["docs"] } }]
+    const { root, file } = await deskOf(areas, [`${drafts}/job`, `${drafts}/skills`], { drafts: { folder: ".agent" } })
+    for (const name of ["a", "b", "c", "AGENTS.md"]) await put(root, `inbox/mail/${name}`)
+    expect((await sort(file, [{ from: "inbox/mail/a", to: `${drafts}/job/a` }])).totals.items).toBe(1)
+    for (const [from, to] of [
+      ["b", `${drafts}/job/.claude/b`],
+      ["c", `${drafts}/skills/c`],
+      ["AGENTS.md", `${drafts}/job/AGENTS.md`],
+    ] as const) {
+      const error = await refusedSort(file, [{ from: `inbox/mail/${from}`, to }])
+      expect(error.details).toEqual({ reason: "instruction_files", files: [to] })
+    }
+  })
+
   test("are named where a draft's own folder is one that harnesses read", async () => {
     const { root, file } = await jobDesk()
     await put(root, FROM)

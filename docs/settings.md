@@ -104,7 +104,9 @@ bounds. Where each harness reads them:
   environment the harness runs in.
 - **Codex** passes a plugin's MCP server only a few basic variables (such as
   `PATH` and `HOME`) and those the plugin's manifest names, which are the
-  variables above: set them in the environment Codex runs in. A variable the
+  variables above: set them in the environment Codex runs in. Its sessions share
+  a background server, which keeps the environment it started with: after a
+  change, run `codex app-server daemon restart` in the new one. A variable the
   tools read besides the settings belongs in `toolVariables` in
   `src/project.ts`; `pnpm run manifests` adds it to the manifest after the
   settings' variables. To pass flags, or to give the server a variable the

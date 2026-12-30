@@ -27,7 +27,10 @@ const FOLDERS = [
   ...[".agents", ".agent", ".claude", ".claude-plugin", ".codex", ".codex-plugin", ".opencode", ".gemini"],
   ...[".grok", ".hermes", ".Cursor", ".devin", ".windsurf", ".cline", ".clinerules", ".roo", ".kilo"],
   ...[".kilocode", ".amp", ".continue", ".kiro", ".junie", ".goose", ".qwen", ".factory", ".augment", ".warp"],
+  ...["_agents", "_agent"],
 ]
+
+const FOR_AGENTS = [".agents", ".agent", "_agents", "_Agent"]
 
 const IN_GITHUB = ["instructions", "prompts", "agents", "skills", "hooks", "copilot"]
 
@@ -50,6 +53,13 @@ describe("isInstructions", () => {
     expect(takes("folder", [...IN_GITHUB, "workflows"], ".GitHub")).toEqual(IN_GITHUB)
     expect(takes("folder", IN_GITHUB, ".vscode")).toEqual([])
     for (const parent of [".github", ".VSCode"]) expect(takes("file", ["MCP.json"], parent)).toEqual(["MCP.json"])
+  })
+
+  test.each(FOR_AGENTS)("takes in %s what is read there, and nothing else", (parent) => {
+    const folders = ["agents", "plugins", "rules", "skills", "workflows"]
+    expect(takes("folder", [...folders, "20260401-report", "notes"], parent)).toEqual(folders)
+    const files = [...folders, "hooks", "mcp_config"].map((name) => `${name}.json`)
+    expect(takes("file", [...files, "report.json", "rules"], parent)).toEqual(files)
   })
 
   test("takes a link for either, a .git of any kind, and nothing else of another kind", () => {

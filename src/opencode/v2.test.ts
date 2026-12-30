@@ -201,6 +201,15 @@ describe("V2 tool calls", () => {
     ).toEqual([[ADMIN_ID, ["North"], ["North"], "administrative"]])
   })
 
+  test("only the question of an administrative tool is kept for the person where the host answers by itself", async () => {
+    const { tools, asserts } = await setUp({ options: { toolsets: "all" } })
+    for (const id of [ADMIN_ID, ADD_ID]) await tools.get(id)!.execute({ area: "a" }, { sessionID: SESSION_ID, signal })
+    expect(asserts.map(({ action, metadata }) => [action, metadata?.required])).toEqual([
+      [ADMIN_ID, true],
+      [ADD_ID, undefined],
+    ])
+  })
+
   test("without an area argument the resource is the session's directory", async () => {
     const { tools, asserts } = await setUp({ location: { directory: "/work/other" } })
     await tools.get(ADD_ID)!.execute({}, { sessionID: SESSION_ID, signal })

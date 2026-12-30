@@ -139,7 +139,10 @@ Every tool belongs to one class, and the class sets its MCP annotations.
   Claude Code ask even under an allow rule.
 - **A native plugin asks the harness's own permission before every non-read
   call**, since the tools a native plugin adds pass through no harness
-  approval of their own.
+  approval of their own. OpenCode V2 can be set to answer its prompts by itself.
+  The request of an administrative tool therefore says `required` in its
+  metadata, which leaves the answer to the person; an `allow` rule still lets the
+  call run.
 - **It asks for everything the call writes to.** A write tool's `targets`
   resolver names what the call writes to, as the permission rules name it
   (a path, an account, a record). Anything it cannot tell, every tool
@@ -1134,7 +1137,8 @@ and every entry point checks them the same way.
   anything else. A saved answer to a move would say where files go and nothing
   of which files they are. So the moves give `*`, which a native plugin never
   stores, and they are administrative, the class that Claude Code asks about
-  even under an allow rule. For the same reason `claude -p`, where nobody can
+  even under an allow rule, and OpenCode V2 where it answers the other prompts by
+  itself. For the same reason `claude -p`, where nobody can
   answer, denies them, a grant or not. Another MCP client is told no target and
   may store an answer for the whole tool, which no tool can keep it from.
 - **What a person has to know stands in the arguments.** An MCP client draws its
@@ -1163,6 +1167,8 @@ and every entry point checks them the same way.
 "elicitation"` adds for an MCP client says the same.
 - **Nobody is asked about a list they cannot read whole.** A call whose list is
   longer than the text of a prompt is refused, so that the caller splits it.
+  How much of it a harness then shows is its own, and
+  [`permissions.md`](permissions.md#what-a-prompt-shows) says it for each.
   Some chats cut a prompt much earlier. There a person sets `prompt_max_chars`
   to what the chat shows, and the headline, the facts and the list together have
   to stay within it. The tool does not know the chat, so it counts what no
@@ -1303,7 +1309,11 @@ and every entry point checks them the same way.
   harnesses keep their settings, such as `.claude` and `.opencode`, and a
   `.git`, whose hooks are programs that git runs. A name is compared as the volumes
   do that fold case or pass over what nobody sees: `AGENTſ.md` opens as
-  `AGENTS.md` on APFS, and so does one with a joiner in it on HFS+.
+  `AGENTS.md` on APFS, and so does one with a joiner in it on HFS+. The drafts'
+  folder has the name that the person gave it in the layout, and a harness may
+  know that name, as one does `.agent`. It alone makes nothing of the drafts in
+  it: there counts what that harness reads directly in the folder, such as
+  `rules` and `skills`. A mark on every draft would say nothing.
 - **A guide may be a link**, since people keep theirs in a repository. What
   counts is the file it leads to in the end, and its text is read from the very
   file that was judged, by its device and its number. It lies outside the desk
