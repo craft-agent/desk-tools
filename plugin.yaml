@@ -44,6 +44,9 @@ config_schema:
   guide_max_chars:
     type: int
     description: "The most characters a guide may have before the check flags it, 500 to 100000; unset, none is."
+  prompt_max_chars:
+    type: int
+    description: "The most characters the headline, facts and list of a move may have together, 300 to 4000, counted with care for what a chat escapes; unset, the list alone may have 2000."
   tools:
     type: list
     description: Single tools to add by id, whatever their toolset.

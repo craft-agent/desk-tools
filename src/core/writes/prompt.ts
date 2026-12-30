@@ -1,0 +1,140 @@
+import { createHash } from "node:crypto"
+import { posix } from "node:path"
+import { HEADLINE_PLACEHOLDER, MAX_TEXT_LENGTH } from "../describe"
+import { ToolError } from "../errors"
+import type { ItemKind } from "../items/kind"
+import type { CallDescription, ToolOptions } from "../tool"
+
+const UNITS = ["kB", "MB", "GB", "TB", "PB"] as const
+/** How many of one unit make the next. */
+const UNIT_STEP = 1000
+
+/**
+ * What could draw a line or hide part of a name, and so is shown as a mark:
+ * what a native prompt marks itself, so that marking it again changes nothing.
+ */
+const UNSHOWN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu
+
+/**
+ * What a character takes of a chat's message where that is more than its own
+ * UTF-16 units: the entity of a chat that is sent HTML, and for `& < >` that of
+ * an entity which is escaped once more, as where a chat cannot be told and its
+ * text is written for two kinds at once; else two, for the backslash that a
+ * Markdown needs before what it reads as markup.
+ */
+const ENTITY_UNITS: Readonly<Record<string, number>> = { '"': 6, "'": 6, "&": 9, "<": 8, ">": 8 }
+const BACKSLASHED = /[\\*_~`|#\-.!()[\]{}+=@]/
+/**
+ * What a prompt adds to the headline, facts and list: its headings, its blank
+ * lines and the notice of what a cut value leaves out, with room for another
+ * language's words.
+ */
+const FRAME_UNITS = 100
+
+export type ListedItem = { path: string; kind: ItemKind; bytes: number }
+
+/** A size by thousands, with a digit after the point below 10 of a unit. */
+export function sizeText(bytes: number): string {
+  if (bytes < UNIT_STEP) return `${bytes} B`
+  let value = bytes / UNIT_STEP
+  let unit = 0
+  // What rounds to a thousand of a unit is one of the next.
+  while (Math.round(value) >= UNIT_STEP && unit < UNITS.length - 1) {
+    value /= UNIT_STEP
+    unit += 1
+  }
+  const fine = value.toFixed(1)
+  return `${Number(fine) < 10 ? fine : Math.round(value)} ${UNITS[unit]}`
+}
+
+/** A name or a value as a prompt shows it, so that none draws a line of its own. */
+function shown(text: string): string {
+  return text.replace(UNSHOWN, (character) => {
+    const hex = character.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")
+    return `<U+${hex}>`
+  })
+}
+
+/** The items by the folder each lies in, in the order of the first of each, with its size. */
+export function itemList(items: readonly ListedItem[]): string {
+  const folders = new Map<string, string[]>()
+  for (const { path, kind, bytes } of items) {
+    const folder = posix.dirname(path)
+    const name = `${shown(posix.basename(path))}${kind === "folder" ? "/" : ""}`
+    const line = `  ${name}  ${kind === "link" ? "link" : sizeText(bytes)}`
+    folders.set(folder, [...(folders.get(folder) ?? []), line])
+  }
+  return [...folders].flatMap(([folder, lines]) => [`${shown(folder)}/`, ...lines]).join("\n")
+}
+
+/** A template of a description filled in, each value passed through `of`. */
+function filled(text: string, values: Record<string, string | number>, of: (value: string) => string): string {
+  return text
+    .split(HEADLINE_PLACEHOLDER)
+    .map((part, index) => (index % 2 === 0 ? part : of(String(values[part] ?? ""))))
+    .join("")
+}
+
+/** A value of a headline, quoted as a native prompt quotes it. */
+function quoted(value: string): string {
+  return `"${shown(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`
+}
+
+/** The headline and each fact of a description as a line, in the English words. */
+function headLines({ headline, facts }: CallDescription): string[] {
+  return [
+    ...(headline ? [filled(headline.text, headline.values ?? {}, quoted)] : []),
+    ...facts.map(({ label, value }) => {
+      const text = typeof value === "string" ? value : filled(value.text, value.values ?? {}, String)
+      return `${label}: ${shown(text)}`
+    }),
+  ]
+}
+
+/** A description as plain text, for a form that shows one message. */
+export function asMessage(description: CallDescription): string {
+  return [headLines(description).join("\n"), description.text?.body ?? ""].join("\n\n")
+}
+
+const lengthOf = (text: string) => Array.from(text).length
+
+/**
+ * No native prompt of a description is longer than this, whatever chat shows
+ * it and however that one escapes: the surface is not known to the tool.
+ */
+export function promptUnits(description: CallDescription): number {
+  const text = [...headLines(description), description.text?.body ?? ""].join("\n")
+  return Array.from(text).reduce(
+    (units, character) => units + (ENTITY_UNITS[character] ?? (BACKSLASHED.test(character) ? 2 : character.length)),
+    FRAME_UNITS,
+  )
+}
+
+/**
+ * Refuses a call of so many items whose list a person could not read whole:
+ * longer than the text of a prompt, or, where `prompt_max_chars` is set, too
+ * long for a chat together with what stands above it.
+ */
+export function requireReadable(description: CallDescription, items: number, options?: ToolOptions): void {
+  const list = description.text?.body ?? ""
+  const most = options?.prompt_max_chars
+  if (lengthOf(list) <= MAX_TEXT_LENGTH && !(typeof most === "number" && promptUnits(description) > most)) return
+  const message =
+    items > 1
+      ? `The list of these ${items} items is longer than a person can read in the prompt. Move fewer in one call.`
+      : "The list of this item is longer than a person can read in the prompt. Move it with your own tools."
+  throw new ToolError("invalid_argument", message, { details: { reason: "too_many" } })
+}
+
+/** The pin of a call: one digest over the path and the pin of each item, in order. */
+export function itemsPin(items: readonly { path: string; pin: string }[]): string {
+  return createHash("sha256")
+    .update(JSON.stringify(items.map(({ path, pin }) => [path, pin])))
+    .digest("hex")
+}
+
+/** Fails as `stale` where the items are not those of the description that the approval of the call rests on. */
+export function requireApproved(approved: CallDescription | undefined, now: CallDescription): void {
+  if (approved === undefined || approved.pins?.items === now.pins?.items) return
+  throw new ToolError("stale", "What the approval showed has changed. Look at the items again, then repeat the call.")
+}

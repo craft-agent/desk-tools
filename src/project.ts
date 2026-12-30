@@ -27,6 +27,7 @@ export const PROJECT = {
     draft_idle_days: FLAG_AFTER_DAYS,
     inbox_wait_days: FLAG_AFTER_DAYS,
     guide_max_chars: { type: "number", integer: true, min: 500, max: 100_000 },
+    prompt_max_chars: { type: "number", integer: true, min: 300, max: 4000 },
   } as Readonly<Record<string, OptionSpec>>,
   /** The environment variables the tools read besides the settings, which Codex forwards to the server after them. One that holds a credential is also in the Hermes plugin's `SECRET_VARIABLES`. */
   toolVariables: ["XDG_CONFIG_HOME"] as readonly string[],
