@@ -3,8 +3,8 @@ import { sep } from "node:path"
 /** The longest name a folder or a file can have on the usual volumes, in bytes of UTF-8. */
 export const MAX_NAME_BYTES = 255
 
-/** A path separator, or a control character that could forge a line wherever the name is shown. */
-const NOT_IN_A_NAME = /[/\p{Cc}]/u
+/** A control character could forge a line wherever the name is shown. */
+const CONTROL_CHARACTER = /\p{Cc}/u
 
 /**
  * The folder harnesses read skills from, so whatever a job holds there would be
@@ -39,19 +39,26 @@ export function isDotName(name: string): boolean {
 }
 
 /**
+ * Whether a name reads as what it is: with no space around it that a person
+ * would not see, no control character and no more bytes than a volume holds.
+ */
+export function isReadableName(name: string): boolean {
+  return name === name.trim() && !CONTROL_CHARACTER.test(name) && Buffer.byteLength(name, "utf8") <= MAX_NAME_BYTES
+}
+
+/**
  * Whether a string names one folder or file directly in another and reads as
- * what it is: no path, by the system's separator neither, no `.` or `..`, no
- * space around it that a person would not see, and no reserved name.
+ * what it is: no path, by the system's separator neither, no `.` or `..`, and no
+ * reserved name.
  */
 export function isPlainName(name: string): boolean {
   return (
     name !== "" &&
     name !== "." &&
     name !== ".." &&
-    name === name.trim() &&
-    !NOT_IN_A_NAME.test(name) &&
+    !name.includes("/") &&
     !name.includes(sep) &&
-    Buffer.byteLength(name, "utf8") <= MAX_NAME_BYTES &&
+    isReadableName(name) &&
     !RESERVED_NAMES.has(nameKey(name))
   )
 }

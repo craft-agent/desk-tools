@@ -4,6 +4,7 @@ import { dirname } from "node:path"
 import { ToolError } from "../errors"
 import { folderId, isGone, mayNotMake } from "../layout/folders"
 import { notWritableError, otherVolumeError, outOfReachError, overlapError, staleError } from "../moves/failures"
+import type { TrashHome } from "../trash/places"
 import type { Movable } from "./reach"
 import { judgeAll } from "./refusals"
 
@@ -73,20 +74,28 @@ export async function requireAccess(folder: string, path: string): Promise<void>
   }
 }
 
+/**
+ * The folder that is written to for the trash of a home, with what `lstat` says
+ * of the trash where it is there. One that is no folder of its own is refused.
+ */
+export async function trashTaker({ at, trash }: TrashHome): Promise<{ at: string; stats?: BigIntStats }> {
+  const stats = await statsIfThere(trash.at)
+  if (stats !== undefined && !stats.isDirectory()) throw outOfReachError(trash.path)
+  // A trash that is not there yet is made in its home.
+  return stats === undefined ? { at } : { at: trash.at, stats }
+}
+
 /** What a move of one item into its trash needs of the volume and of the folders it changes. */
 async function requireMovable({ item, stats, path }: Seen): Promise<void> {
   const { at, home } = item
   const parent = dirname(at)
-  const trash = await statsIfThere(home.trash.at)
-  if (trash !== undefined && !trash.isDirectory()) throw outOfReachError(home.trash.path)
-  // A trash that is not there yet is made in its home.
-  const taker = trash === undefined ? home.at : home.trash.at
+  const taker = await trashTaker(home)
   const from = await statsOf(parent, path)
-  const to = trash ?? (await statsOf(taker, path))
+  const to = taker.stats ?? (await statsOf(taker.at, path))
   // Folders are compared with a folder: some file systems give a file another device number than the folder it is in.
   if (from.dev !== to.dev || (stats.isDirectory() && stats.dev !== from.dev)) throw otherVolumeError(path)
   await requireAccess(parent, path)
-  await requireAccess(taker, path)
+  await requireAccess(taker.at, path)
   // A folder that gets another parent is changed itself.
   if (stats.isDirectory()) await requireAccess(at, path)
 }
