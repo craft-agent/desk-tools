@@ -1466,8 +1466,8 @@ What holds for the repositories of a project:
   one out.
 - **The longest entry that fits decides**, within a record and between those of
   two projects. Whoever names a repository more exactly has it, so that one can be
-  given to another project without touching the first. Two that name it alike share
-  it.
+  given to another project without touching the first. The view of the first then
+  says who has it, since its own record does not. Two that name it alike share it.
 - **Nothing in a record belongs to one machine.** Where the clones lie is said in
   the layout, by the folders that hold them, since a layout is each machine's own.
   The records can then be kept under git and read elsewhere.

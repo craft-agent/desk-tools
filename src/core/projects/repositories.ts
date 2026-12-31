@@ -1,6 +1,6 @@
 import { fits, segmentsOf, type RepositoryAddress } from "../repositories/address"
 import { recordOf, type KnownProject } from "./known"
-import { repositoryEntry, type ProjectRecord } from "./record"
+import { repositoryEntry, writtenEntry, type ProjectRecord, type RepositoryEntry } from "./record"
 
 /**
  * How many segments of an address a record claims it by: those of the entry
@@ -27,6 +27,22 @@ export function projectsWith(projects: readonly KnownProject[], address: Reposit
   })
   const most = Math.max(...claims.map(({ segments }) => segments))
   return claims.filter(({ segments }) => segments === most).map(({ project }) => project)
+}
+
+/**
+ * What other projects name of a project's repositories more exactly than its
+ * own record does, and so have in its place, each with the path of its project.
+ */
+export function namedElsewhere(projects: readonly KnownProject[], project: KnownProject) {
+  const record = recordOf(project)
+  if (record === undefined) return []
+  const isLost = ({ address, leftOut }: RepositoryEntry) =>
+    !leftOut && claimOf(record, address) !== undefined && !projectsWith(projects, address).includes(project)
+  return projects.flatMap((other) =>
+    (recordOf(other)?.repositories ?? [])
+      .filter(isLost)
+      .map((entry) => ({ repository: writtenEntry(entry), project: other.path })),
+  )
 }
 
 /**
