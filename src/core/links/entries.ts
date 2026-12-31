@@ -13,6 +13,8 @@ export type LinkFolder = {
   /** The paths of the found clones, by the `folderId` of their folders. */
   clones: ReadonlyMap<string, string>
   places: readonly LinkPlace[]
+  /** The paths of the project's clones: no removal leaves one of them without a link. */
+  own: Pick<ReadonlySet<string>, "has">
 }
 
 /** A link that may be taken away: to a found clone, or to nothing below a folder for clones. */

@@ -1,4 +1,4 @@
-import { join } from "node:path"
+import { basename, join, resolve } from "node:path"
 import { throwIfAborted } from "../abort"
 import { isGone } from "../layout/folders"
 import { compareNames, nameKey } from "../layout/names"
@@ -7,7 +7,8 @@ import { lookAt } from "../moves/identity"
 import { makeLink, makeLinkFolder, removeLink } from "./change"
 import { judgeEntry, type CloneLink, type Entry, type LinkFolder, type Persons } from "./entries"
 import { isAsideName } from "./names"
-import type { Wanted, WantedLink } from "./wanted"
+import { isAtOrBelow } from "./places"
+import type { OwnClone, Wanted, WantedLink } from "./wanted"
 
 /** A link by its name, the repository it is of and the clone it leads to. */
 export type MadeLink = { name: string; repository: string; clone: string }
@@ -45,21 +46,45 @@ export type FolderOptions = {
 
 type Held = { name: string; link: CloneLink }
 
+type Replacement = Held & { wanted: WantedLink }
+
 /** What is to be done in the folder. */
-type Plan = { make: WantedLink[]; replace: (Held & { wanted: WantedLink })[]; remove: Held[]; asides: string[] }
+type Plan = { make: WantedLink[]; replace: Replacement[]; remove: Held[]; asides: string[] }
+
+/** What the wanted links say of the folder, before it is seen what each clone would be left with. */
+type Draft = {
+  entries: ReadonlyMap<string, Entry>
+  /** The names that a wanted link has, or that are right as they are. */
+  claimed: ReadonlySet<string>
+  make: WantedLink[]
+  replace: Replacement[]
+}
 
 const isRight = (entry: Entry | undefined, { clones }: WantedLink) =>
   entry?.is === "clone" && clones.includes(entry.clone)
 
 const mustStay = (link: CloneLink) => link.is === "dead" && link.stays
 
+/** Whether a name is one that a clone's link can have while not everything is seen. */
+const isNameOf = (name: string, clone: string, { names }: OwnClone) =>
+  [...names, basename(clone)].some((other) => nameKey(other) === nameKey(name))
+
 function tellTaken({ outcome }: FolderRun, { name, repository }: WantedLink, { is, ...entry }: Persons): void {
   outcome.taken.push({ name, repository, ...entry })
 }
 
-/** Tells of a wanted link that is there, by the name that it has, where others have its repository. */
-function tellThere({ outcome }: FolderRun, { name, repository, elsewhere }: WantedLink, as = name): void {
-  if (elsewhere) outcome.elsewhere.push({ name: as, repository, projects: [...elsewhere] })
+/** Tells of a link that is there, by the name that it has, where others have its repository. */
+function tellThere(
+  { outcome }: FolderRun,
+  { name, repository, elsewhere }: Pick<WantedLink, "name" | "repository" | "elsewhere">,
+): void {
+  if (elsewhere) outcome.elsewhere.push({ name, repository, projects: [...elsewhere] })
+}
+
+/** Counts and tells a link to a clone of the project's that stays as it is, whichever its name. */
+function tellStays(run: FolderRun, { own }: Wanted, name: string, clone: string): void {
+  run.right += 1
+  tellThere(run, { ...own.get(clone)!, name })
 }
 
 /** The entry that holds a name, as the volume compares names: the one spelled so, else the one a look at it gives. */
@@ -88,10 +113,50 @@ async function namesIn({ disk, dir }: LinkFolder): Promise<string[]> {
   }
 }
 
-/** The entries that lead to a clone of a wanted link's repository under any name that it can get. */
-function keptFor(link: WantedLink, entries: ReadonlyMap<string, Entry>): string[] {
-  const keys = new Set(link.names.map(nameKey))
-  return [...entries].flatMap(([name, entry]) => (keys.has(nameKey(name)) && isRight(entry, link) ? [name] : []))
+/**
+ * Takes of a draft only what leaves each clone of the project's a link, in an
+ * order in which it can be done: a replacement waits until another link leads
+ * where its name leads now. What cannot go for that stays and is told.
+ */
+function settle(
+  { dir }: LinkFolder,
+  wanted: Wanted,
+  run: FolderRun,
+  { entries, claimed, make, replace }: Draft,
+  incomplete: boolean,
+): Pick<Plan, "make" | "replace" | "remove"> {
+  const plan: Pick<Plan, "make" | "replace" | "remove"> = { make, replace: [], remove: [] }
+  // The links to the project's clones as they will be. One that goes by way of the folder is not counted,
+  // since it can end with the one that goes.
+  const there = new Map<string, string>()
+  for (const [name, entry] of entries) {
+    if (entry.is === "clone" && !isAtOrBelow(resolve(dir, entry.ledTo), dir)) there.set(name, entry.clone)
+  }
+  for (const { name, clones } of make) there.set(name, clones[0]!)
+  const isSpare = (name: string, link: CloneLink) =>
+    link.is !== "clone" ||
+    !wanted.own.has(link.clone) ||
+    [...there].some(([other, clone]) => other !== name && clone === link.clone)
+
+  const waiting = [...replace]
+  for (;;) {
+    const at = waiting.findIndex(({ name, link }) => isSpare(name, link))
+    if (at < 0) break
+    const [next] = waiting.splice(at, 1)
+    plan.replace.push(next!)
+    there.delete(next!.name)
+    there.set(next!.wanted.name, next!.wanted.clones[0]!)
+  }
+  for (const { name, link } of waiting) if (link.is === "clone") tellStays(run, wanted, name, link.clone)
+  for (const [name, link] of entries) {
+    if (claimed.has(name) || link.is === "persons" || mustStay(link)) continue
+    if (link.is === "clone" && !isSpare(name, link)) tellStays(run, wanted, name, link.clone)
+    else if (!incomplete) {
+      plan.remove.push({ name, link })
+      there.delete(name)
+    }
+  }
+  return plan
 }
 
 async function planned(
@@ -107,31 +172,42 @@ async function planned(
     const entry = await judgeEntry(folder, name)
     if (entry !== undefined) entries.set(name, entry)
   }
-  const plan: Plan = { make: [], replace: [], remove: [], asides: all.filter(isAsideName) }
-  const kept = new Map(wanted.links.map((link) => [link, unseen ? keptFor(link, entries) : []]))
-  const claimed = new Set([...kept.values()].flat())
-  run.right += claimed.size
-  for (const link of wanted.links) {
-    const own = kept.get(link)!
-    for (const name of own) tellThere(run, link, name)
-    if (own.length > 0) continue
+  const claimed = new Set<string>()
+  /** The clones that a wanted or a right link leads to, or that a new one is to lead to. */
+  const linked = new Set<string>()
+  for (const [name, entry] of unseen ? entries : []) {
+    if (entry.is !== "clone") continue
+    const told = wanted.own.get(entry.clone)
+    if (!told || !isNameOf(name, entry.clone, told)) continue
+    claimed.add(name)
+    linked.add(entry.clone)
+    tellStays(run, wanted, name, entry.clone)
+  }
+  const make: WantedLink[] = []
+  const replace: Replacement[] = []
+  for (const each of wanted.links) {
+    const link = { ...each, clones: each.clones.filter((clone) => !linked.has(clone)) }
+    if (link.clones.length === 0) continue
     const holder = await holderOf(folder, link.name, names)
-    // A link that stays for another repository has the name.
+    // A link that stays for another clone has the name.
     if (holder !== undefined && claimed.has(holder)) continue
     const entry = holder === undefined ? undefined : entries.get(holder)
     if (holder !== undefined) claimed.add(holder)
-    if (entry === undefined) plan.make.push(link)
-    else if (entry.is === "persons") tellTaken(run, link, entry)
-    else if (isRight(entry, link)) {
+    if (entry === undefined) {
+      make.push(link)
+      linked.add(link.clones[0]!)
+    } else if (entry.is === "persons") tellTaken(run, link, entry)
+    else if (entry.is === "clone" && isRight(entry, link)) {
       run.right += 1
       tellThere(run, link)
-    } else if (!mustStay(entry)) plan.replace.push({ name: holder!, link: entry, wanted: link })
+      linked.add(entry.clone)
+    } else if (!mustStay(entry)) {
+      replace.push({ name: holder!, link: entry, wanted: link })
+      linked.add(link.clones[0]!)
+    }
   }
-  for (const [name, entry] of entries) {
-    if (claimed.has(name) || incomplete) continue
-    if (entry.is !== "persons" && !mustStay(entry)) plan.remove.push({ name, link: entry })
-  }
-  return plan
+  const draft = { entries, claimed, make, replace }
+  return { ...settle(folder, wanted, run, draft, incomplete), asides: all.filter(isAsideName) }
 }
 
 const changeOf = ({ name, repository, clones }: WantedLink): MadeLink => ({ name, repository, clone: clones[0]! })

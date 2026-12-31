@@ -99,9 +99,9 @@ describe("the names of the links", () => {
     expect(found.unnamed).toEqual(unnamed)
   })
 
-  test("are one for a repository, however its clones spell it, and the first clone spells it", async () => {
+  test("are of one repository, however its clones spell it, and the first clone spells it", async () => {
     const found = await namesFor(["github.com/Acme/Shop", "github.com/acme/shop"])
-    expect(found.names).toEqual(["Shop github.com/Acme/Shop"])
+    expect(found.names).toEqual(["Shop github.com/Acme/Shop", "1 github.com/Acme/Shop"])
   })
 })
 
