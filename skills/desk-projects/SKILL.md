@@ -1,6 +1,6 @@
 ---
 name: desk-projects
-description: 'Use when somebody calls one of the person''s projects by another name than its folder has, asks what a project is, whether it is still going on, whom it belongs to, where its pages or the clones of its repositories are or which project a repository belongs to, wants a new project on the desk, or says that one has another name or is over ("what is AGS?", "which projects do we have for Acme Holdings?", "where is the clone of the shop?", "put this into the shop''s repository", "set up a project for the shop", "it is called Boathouse now", "that project is over", その略称は何の案件, このプロジェクトは何, 進行中のプロジェクトは, あの会社の案件の一覧, 案件のサイトの URL, 案件のリポジトリ, クローンはどこ, このリポジトリはどの案件, 新しいプロジェクトを作って, 案件の名前が変わった, この案件はもう終わった). Covers finding a project by any of its names, making one, changing what is recorded of it, its repositories, and what may be said of a project outside. Not for what lies in a project''s folder, for the instructions that hold there, for the people who work on it, or for branches, pull requests and issues.'
+description: 'Use when somebody calls one of the person''s projects by another name than its folder has, asks what a project is, whether it is still going on, whom it belongs to, where its pages or the clones of its repositories are or which project a repository belongs to, wants a new project on the desk, or says that one has another name or is over ("what is AGS?", "where is the clone of the shop?", "the link to its code is dead", "put this into the shop''s repository", "set up a project for the shop", "it is called Boathouse now", "that project is over", その略称は何の案件, このプロジェクトは何, 進行中のプロジェクトは, あの会社の案件の一覧, 案件のリポジトリ, クローンはどこ, リンクを直して, このリポジトリはどの案件, 新しいプロジェクトを作って, 案件の名前が変わった, この案件はもう終わった). Covers finding a project by any of its names, making one, changing what is recorded of it, its repositories, the links to their clones, and what may be said of it outside. Not for what else lies in a project''s folder, for the instructions that hold there, for the people who work on it, or for branches, pull requests and issues.'
 metadata:
   toolset: projects
 ---
@@ -17,6 +17,7 @@ project has none is no mistake.
 | `desk_project_read`   | shows one project by any of its names, and lists the projects with what they are | no     |
 | `desk_project_ensure` | makes a project with its folders and its record, or adds what one lacks          | yes    |
 | `desk_project_edit`   | changes a record: names, summary, status, organization, links and repositories   | yes    |
+| `desk_project_link`   | puts the links to the clones of its repositories in order                        | yes    |
 
 Where these tools are missing, the person has not turned on the toolset
 `projects`. The other tools of the desk take the recorded names all the same.
@@ -24,8 +25,8 @@ Where these tools are missing, the person has not turned on the toolset
 ## Which project is meant
 
 `{"method":"view","project":"AGS"}` finds a project by its folder's name or by
-any other that is recorded, whole and in any case. Every tool of the desk that
-takes a project takes these names.
+any other that is recorded, whole and in any case: "garden shop" does not find "the
+garden shop". Every tool of the desk that takes a project takes these names.
 
 - **When several have the name** (`ambiguous`), `details.projects` gives their
   paths. View each of them: often only one can be meant, such as the one that has
@@ -69,7 +70,8 @@ takes a project takes these names.
   it matters.
 - `other_keys` are the person's own. Every change keeps them.
 - `left_out` names areas in which something is closed to you. Say so where
-  somebody asks for all projects.
+  somebody asks for all projects. Do not look for it with other tools, and do not
+  list the folder of the records: the names of its files tell of it.
 
 ## Making a project
 
@@ -81,9 +83,10 @@ takes a project takes these names.
   needs none: it has its draft.
 - **The folder keeps its name for good**, so ask where it is not plain: short, as
   people will type it, without the year or the state of things.
-- **`names` holds what people call it**, first the name to use in a text. Where
-  there is only a nickname, put the folder's name in front of it. Where people say
-  the client's name and mean the project, that is one of its names too.
+- **`names` holds what people call it**, without an article and first the name to use
+  in a text. Where there is only a nickname, put the folder's name in front of it.
+  Where people say the client's name and mean the project, that is one of its names
+  too.
 - **The area decides who may see the project**, its name included. Where the person
   has not said which, `desk_layout_read {"method":"view"}` shows those that are
   open to you with the audience of each. Take the one that holds projects of its
@@ -149,12 +152,18 @@ are, and two projects that name one alike both have it.
   That one is there says nothing of its state. Look with git before you work in it or
   say that the code is there. Where somebody asks for the place alone, the path will
   do.
+- **By a link in the project**, where the layout names a folder for links
+  (`clone_links` in `desk_layout_read`): `Projects/Acme/github/shop` is the clone
+  itself, and what you change there you change in the clone. A search from the
+  project's folder does not go through a link, so start it in the link. "The links"
+  below says how they are kept.
 - **What can be missing**: `without_clone` names what no clone was found of. Of an
   owner you see only what is cloned, and the rest the service knows. A clone can also
-  be on another machine: make none unasked. `clones_unread` names folders that could
-  not be searched, and with `clones_incomplete` the search stopped early. Without
-  `clones` nothing was looked for, since the record names no repository or the layout
-  no folder for clones.
+  be on another machine: make none unasked, and make one beside the others, since
+  elsewhere nothing finds it. `clones_unread` names folders that could not be
+  searched, and with `clones_incomplete` the search stopped early. Without `clones`
+  nothing was looked for, since the record names no repository or the layout no folder
+  for clones.
 - **To put a file into one**, such as one from a draft, copy it into the clone with
   your own means, never with the tools of the desk, and commit it as that repository
   asks for. Push only where the person says so. The draft stays until they let go of
@@ -162,16 +171,43 @@ are, and two projects that name one alike both have it.
 - **To record one**, take `repositories` in `desk_project_ensure`, or
   `add_repositories` in `desk_project_edit`. The URL of a remote will do. Leave out a
   user and a password, since the question can show what you give, and tell the person
-  that one stood there. Record what they said: one repository is not its owner's whole
-  account. Where they mean all of them, name the owner, and nobody has to add the
-  next one. Take out its single ones in the same call, since the owner takes them in.
+  where there was a password. Record what they said: one repository is not its owner's
+  whole account. Where they mean all of them, name the owner, and nobody has to add
+  the next one. Take out its single ones in the same call, since the owner takes them
+  in.
 - **To take one out**, give the entry as a `view` has it in `remove_repositories`. One
   of an owner's goes with `!`:
   `{"project":"Acme","add_repositories":["!github.com/acme/old-site"]}`.
 - **To give one to another project**, add it there by itself. The one that names its
-  owner has it no more then. One that names it by itself keeps it until you take it
-  out there. To give it back to the one that names the owner, only take it out of the
-  other.
+  owner has it no more then, though its link can stay (`elsewhere`, below). One that
+  names it by itself keeps it until you take it out there. To give it back to the one
+  that names the owner, only take it out of the other.
+
+### The links
+
+They follow the record and the clones: there is one for each clone of the project's
+repositories, by the name of the repository. A change of the record puts them in order
+with it, also in a project that it takes a repository from or gives one to. After you
+have cloned a repository, or moved or removed a clone, call `desk_project_link`. The
+answer names each link that was made, replaced or removed, after a change of a record
+under `links`. Tell the person what went.
+
+- **Make, move or remove none there by hand.** One that you take away comes back, and
+  one to a clone that is not the project's goes with the next run, whoever made it.
+- **The person wants one to something else**: where it is to stay, record that
+  repository with this project. A project that has it by its owner alone loses it then,
+  unless you add it there by itself too. For a while, make a link in a draft instead,
+  where those who see the draft may see what it leads to.
+- **The person does not want one of them**: it is there as long as the repository is the
+  project's. Do not leave the repository out of the record for that alone, since nobody
+  would find the code from the project any more. Say so, and let them decide.
+- **`taken`**: something of the person's has the name of the link, and `by` says what.
+  The link gets no other name. Show it to them, and ask where that may go. Then move it
+  there with your own means, over nothing, and call `desk_project_link` again.
+- **`elsewhere`**: the repository is another project's now, and its link is still here.
+  Fewer people may see that project, and those who see only this one would notice that
+  the link has gone. Tell the person so. Where they do not mind, leave the repository
+  out here with `!`, and the link goes.
 
 ## When a name is refused
 
