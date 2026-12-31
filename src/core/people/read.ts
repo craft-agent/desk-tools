@@ -4,6 +4,7 @@ import { checkMethod, type MethodRule } from "../methods"
 import { defineTool, type ToolSpec } from "../tool"
 import { answerPeople, peopleSchema } from "./answer"
 import { answerDiscarded, versionsShape } from "./discarded"
+import type { PeopleEmptyCommand } from "./version"
 
 const METHODS = ["find", "list", "discarded"] as const
 
@@ -38,7 +39,7 @@ const DESCRIPTION = [
  * names, and `emptyCommand` that which empties the trashes of a layout file's
  * desk, that of these records among them.
  */
-export function personReadTool(initCommand: string, emptyCommand: (layoutFile: string) => string): ToolSpec {
+export function personReadTool(initCommand: string, emptyCommand: PeopleEmptyCommand): ToolSpec {
   return defineTool({
     id: "desk_person_read",
     title: "Look up a person",

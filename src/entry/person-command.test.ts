@@ -17,7 +17,19 @@ describe("the command that empties the trash", () => {
     )
   })
 
+  const people = (person?: string) => peopleEmptyCommand(defaultLayoutFile(env, PROJECT_PROFILE), person, env)
+
   test("has the clearance that the records of people need", () => {
-    expect(peopleEmptyCommand(defaultLayoutFile(env, PROJECT_PROFILE), env)).toBe(`${command} --clearance restricted`)
+    expect(people()).toBe(`${command} --clearance restricted`)
+  })
+
+  test.each([
+    ["jane-doe", "--person jane-doe"],
+    ["Jane O'Neil", "--person 'Jane O'\\''Neil'"],
+    ["=jane", "--person '=jane'"],
+    ["--check", "--person=--check"],
+    ["--jane doe", "--person='--jane doe'"],
+  ])("names the record %j as a shell and the command read it", (person, words) => {
+    expect(people(person)).toBe(`${command} --clearance restricted ${words}`)
   })
 })

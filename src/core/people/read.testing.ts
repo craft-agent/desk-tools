@@ -8,7 +8,11 @@ import { personReadTool } from "./read"
 /** The folder of the records on the desks of these tests. */
 export const ROLODEX = "rolodex"
 
-export const tool = personReadTool(INIT_COMMAND, emptyCommand)
+/** The command that empties the trash of the records of people, as the tools of these tests name it. */
+export const emptyPeople = (layoutFile: string, person?: string) =>
+  `${emptyCommand(layoutFile)}${person === undefined ? "" : ` --person ${person}`}`
+
+export const tool = personReadTool(INIT_COMMAND, emptyPeople)
 
 export const { call, list } = readCalls(tool)
 

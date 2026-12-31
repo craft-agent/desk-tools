@@ -6,6 +6,12 @@ import { isReadable } from "../writes/prompt"
 import { readPersonFile, type PersonRecord } from "./record"
 
 /**
+ * The command that empties the trash of the records of people on a layout
+ * file's desk, with `person` for the versions of that record alone.
+ */
+export type PeopleEmptyCommand = (layoutFile: string, person?: string) => string
+
+/**
  * Whose record a version in the trash is, by the `from` of its box, where it
  * can go back: a file at the place of a record, directly in the folder.
  * `undefined` for anything else.

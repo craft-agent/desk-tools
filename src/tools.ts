@@ -35,6 +35,6 @@ export const ALL_TOOLS: ToolSpec[] = [
   personReadTool(INIT_COMMAND, peopleEmptyCommand),
   personEnsureTool(INIT_COMMAND),
   personEditTool(INIT_COMMAND),
-  personDiscardTool(INIT_COMMAND),
+  personDiscardTool(INIT_COMMAND, peopleEmptyCommand),
   personRestoreTool(INIT_COMMAND),
 ]

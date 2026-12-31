@@ -10,8 +10,11 @@ export const LAYOUT_FILE_FLAG = "--layout-file"
 /** A path that a shell reads as one word without quotes. */
 const SHELL_SAFE = /^[A-Za-z0-9_/.,:=@%+-]+$/
 
-function shellWord(text: string): string {
-  return SHELL_SAFE.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`
+/** A text as one word of a command that a person pastes into a shell. */
+export function shellWord(text: string): string {
+  // zsh reads a word that starts with "=" as the path of a program.
+  const isPlain = SHELL_SAFE.test(text) && !text.startsWith("=")
+  return isPlain ? text : `'${text.replaceAll("'", `'\\''`)}'`
 }
 
 /**

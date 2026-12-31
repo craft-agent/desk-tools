@@ -4,7 +4,8 @@ import { join } from "node:path"
 import { refusal } from "../layout/desk.testing"
 import { removeTemporaryFolders } from "../layout/load.testing"
 import { context } from "../projects/calls.testing"
-import { putPerson } from "./read.testing"
+import { toDeleteRecord } from "../trash/free-space"
+import { emptyPeople, putPerson } from "./read.testing"
 import {
   boxes,
   bringBack,
@@ -37,7 +38,12 @@ describe("the record of a person", () => {
     const before = await stateOfRecord(root)
 
     const gone = await letGo(file, "jane-doe")
-    expect(gone).toEqual({ root, person: "jane-doe", entry: `${PEOPLE_TRASH}/${(await boxes(root))[0]}` })
+    expect(gone).toEqual({
+      root,
+      person: "jane-doe",
+      entry: `${PEOPLE_TRASH}/${(await boxes(root))[0]}`,
+      to_free_space: toDeleteRecord(emptyPeople(file, "jane-doe")),
+    })
     expect(await readdir(join(root, "rolodex"))).toEqual([".trash"])
 
     const back = await bringBack(file, gone.entry)

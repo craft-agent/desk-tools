@@ -1,11 +1,13 @@
 import { posix } from "node:path"
 import { z } from "zod"
+import { countSchema } from "../items/fields"
 import { deskChanged } from "../layout/desk"
 import { realDisk } from "../moves/disk"
 import { discard } from "../moves/move"
 import { approvedPlan } from "../records/refusals"
 import { ANY_TARGET } from "../targets"
 import { confirmWrite, defineTool, type CallDescription, type ToolContext, type ToolSpec } from "../tool"
+import { toDeleteRecord, toDeleteRecordField } from "../trash/free-space"
 import type { Translations } from "../words"
 import { checkMovables } from "../writes/checks"
 import { lookAll, type Looked } from "../writes/look"
@@ -13,16 +15,18 @@ import { asMessage, itemsPin, requireApproved } from "../writes/prompt"
 import type { Movable } from "../writes/reach"
 import { runItems } from "../writes/run"
 import { wayTo } from "../writes/way"
-import { peopleSchema } from "./answer"
+import { alsoIn, alsoInSchema } from "./also-in"
+import { brokenBeside, peopleSchema } from "./answer"
 import { peopleToChange } from "./folder"
 import { meantRecord } from "./meant"
-import { fileThere, openPeople } from "./on-desk"
-import { recordIn, requireShown } from "./version"
+import { fileThere, openPeople, reachedProjects } from "./on-desk"
+import { recordIn, requireShown, type PeopleEmptyCommand } from "./version"
 
 const DESCRIPTION = [
   "Let go of the record of a person, one that was a mistake or that your person does not want any more: nobody is found by it then, and no project changes.",
   "What is outdated in a record is changed with desk_person_edit instead.",
   "The record goes into the trash of these records, and desk_person_restore brings it back until your person empties the trash.",
+  "Where somebody is to be forgotten, give your person the command in to_free_space, and see to the records in also_in.",
   "Your person is asked every time; let nothing go unless your person said so.",
 ].join(" ")
 
@@ -42,6 +46,16 @@ const outputSchema = z.object({
     .string()
     .optional()
     .describe("Where a file lies that another program saved under the old name meanwhile; it was not discarded."),
+  also_in: z
+    .array(alsoInSchema)
+    .optional()
+    .describe(
+      "Other records in which this person still stands, the first ones by name: with services where they have a handle of this person there, and with note where a note names them.",
+    ),
+  also_in_total: countSchema.optional().describe("How many such records there are."),
+  broken_records: peopleSchema.shape.broken_records,
+  broken_records_total: peopleSchema.shape.broken_records_total,
+  to_free_space: toDeleteRecordField,
 })
 
 type Discarding = Movable & Looked
@@ -60,29 +74,36 @@ function describeDiscard(person: string, name: string | undefined, item: Discard
 /**
  * The tool that moves the record of a person into the trash of these records.
  * `initCommand` is the command that makes a layout, as a person types it, which
- * a refusal for the layout names.
+ * a refusal for the layout names, and `emptyCommand` that which empties the
+ * trash of these records.
  */
-export function personDiscardTool(initCommand: string): ToolSpec {
+export function personDiscardTool(initCommand: string, emptyCommand: PeopleEmptyCommand): ToolSpec {
   /** The record that a call means, found and judged by a few looks. */
   async function reached(given: string, ctx: ToolContext) {
     const { desk, home } = await openPeople(ctx, initCommand)
-    const meant = meantRecord(await peopleToChange(desk, home.path, ctx.signal), given)
+    const recorded = await peopleToChange(desk, home.path, ctx.signal)
+    const meant = meantRecord(recorded, given)
     const there = await fileThere(home, meant.person)
     if (there === undefined) throw deskChanged()
     const { person, file, at } = there
     const name = posix.basename(file)
     const item: Movable = { path: file, at, name, home, from: name, way: await wayTo(desk.layout.root, at, file) }
     await checkMovables([item], [file])
-    return { desk, person, item }
+    // Absent for a broken record, whose names and handles nobody knows.
+    const own = recorded.people.find((other) => other.person === meant.person)
+    // The record that goes is none of those which stay broken.
+    const broken = recorded.broken.filter((record) => record !== meant.broken)
+    return { desk, person, item, people: recorded.people, own, broken }
   }
 
   async function checked(given: string, ctx: ToolContext) {
-    const { desk, person, item } = await reached(given, ctx)
+    const found = await reached(given, ctx)
+    const { person, item } = found
     const [looked] = await lookAll([item], [item.path], ctx.signal)
     const record = await recordIn(item.at, ctx.signal)
     const description = describeDiscard(person, record?.names[0], looked!)
     requireShown(description, person, ctx.options)
-    return { root: desk.layout.root, person, item: looked!, description }
+    return { ...found, item: looked!, description }
   }
 
   return defineTool({
@@ -105,13 +126,24 @@ export function personDiscardTool(initCommand: string): ToolSpec {
       const plan = await approvedPlan(ctx, "person", () => checked(args.person, ctx))
       requireApproved(ctx.described, plan.description)
       await confirmWrite(WRITE, ctx, asMessage(plan.description))
+      const { desk, people, own, person, broken } = plan
+      // Before the move: what is told of other records is what they said while this one was there.
+      const others = own && alsoIn(people, own, await reachedProjects(desk, ctx.signal))
       const trashesOf = ({ home }: Discarding) => [home.trash]
       const { done } = await runItems([plan.item], ctx.signal, trashesOf, async ({ at, found, from, measured }) => {
         const facts = { from, bytes: measured.bytes, files: measured.files }
         return discard(realDisk, { at, found }, plan.item.home.trash, facts)
       })
       const { entry, newer } = done[0]!
-      return { root: plan.root, person: plan.person, entry, ...(newer !== undefined && { newer }) }
+      return {
+        root: desk.layout.root,
+        person,
+        entry,
+        ...(newer !== undefined && { newer }),
+        ...others,
+        ...brokenBeside(broken),
+        to_free_space: toDeleteRecord(emptyCommand(desk.layout.file, person)),
+      }
     },
   })
 }

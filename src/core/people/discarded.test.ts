@@ -3,8 +3,9 @@ import { link, mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { withEntryLimit } from "../drafts/read.testing"
 import { deskOf, removeTemporaryFolders } from "../layout/load.testing"
+import { toDeleteRecord, toFreeSpace } from "../trash/free-space"
 import { boxName } from "../trash/read.testing"
-import { putPerson, ROLODEX } from "./read.testing"
+import { emptyPeople, putPerson, ROLODEX } from "./read.testing"
 import {
   boxes,
   editing,
@@ -70,6 +71,14 @@ describe("the versions in the trash of the records of people", () => {
       entries: [],
       entries_total: 0,
     })
+  })
+
+  test("of one record come with the command that deletes those alone", async () => {
+    const { file } = await listDesk()
+    const all = await versions(file)
+    const sam = await versions(file, { person: "SAM" })
+    expect(all.to_free_space).toBe(toFreeSpace(emptyPeople(file)))
+    expect(sam.to_free_space).toBe(toDeleteRecord(emptyPeople(file, "SAM")))
   })
 
   test("come in pages, and a cursor continues only the list that gave it", async () => {

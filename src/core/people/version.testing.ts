@@ -7,14 +7,14 @@ import type { ToolOptions } from "../tool"
 import { box, recordOf } from "../trash/read.testing"
 import { personDiscardTool } from "./discard"
 import { personEditTool } from "./edit"
-import { call, ROLODEX } from "./read.testing"
+import { call, emptyPeople, ROLODEX } from "./read.testing"
 import { personRestoreTool } from "./restore"
 import { textOfRecord, writingDesk } from "./write.testing"
 
 export { emptyCommand }
 export { records, textOfRecord as recordText, writingDesk as versionDesk } from "./write.testing"
 
-export const discarding = writeCalls(personDiscardTool(INIT_COMMAND))
+export const discarding = writeCalls(personDiscardTool(INIT_COMMAND, emptyPeople))
 export const restoring = writeCalls(personRestoreTool(INIT_COMMAND))
 export const editing = writeCalls(personEditTool(INIT_COMMAND))
 

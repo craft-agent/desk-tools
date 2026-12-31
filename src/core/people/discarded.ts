@@ -6,10 +6,10 @@ import { unreadOf } from "../items/scan"
 import { pageRequest, type Order } from "../page"
 import { calledSo } from "../records/names"
 import type { ToolContext } from "../tool"
-import { toFreeSpace, toFreeSpaceField } from "../trash/free-space"
-import { readHomes, type ListCommands } from "../trash/list"
+import { toDeleteRecord, toFreeSpace, toFreeSpaceField } from "../trash/free-space"
+import { readHomes } from "../trash/list"
 import { openPeople } from "./on-desk"
-import { recordIn, versionOf } from "./version"
+import { recordIn, versionOf, type PeopleEmptyCommand } from "./version"
 
 const versionSchema = z.object({
   entry: z.string().describe("The version's own folder in the trash, which desk_person_restore takes."),
@@ -30,7 +30,11 @@ export const versionsShape = {
   unread_total: readShape.unread_total.optional(),
   limit_reached: readShape.limit_reached,
   cursor: nextCursorField.describe("list and discarded: gives the next page, there only when there is one."),
-  to_free_space: toFreeSpaceField.optional(),
+  to_free_space: toFreeSpaceField
+    .describe(
+      "discarded: what frees the space, or with person what deletes the versions of that record alone, which only a person does.",
+    )
+    .optional(),
 }
 
 type VersionsArgs = { person?: string; limit?: number; cursor?: string }
@@ -40,11 +44,16 @@ type Held = { person: string; at: string; path: string; time: number; row: z.inp
 
 const LAST_FIRST: Order<Held> = orderBy((held) => held.time, descending)
 
+/** What frees what the listed versions take, of one record where the call names it. */
+function howToDelete(empty: PeopleEmptyCommand, layoutFile: string, person?: string): string {
+  return person === undefined ? toFreeSpace(empty(layoutFile)) : toDeleteRecord(empty(layoutFile, person))
+}
+
 /** The answer of `discarded`: the versions in the trash of the records of people. */
 export async function answerDiscarded(
   { person, limit, cursor }: VersionsArgs,
   ctx: ToolContext,
-  { init, empty }: ListCommands,
+  { init, empty }: { init: string; empty: PeopleEmptyCommand },
 ) {
   const pageOf = pageRequest({ read: "people", method: "discarded", person }, { limit, cursor })
   const { desk, home } = await openPeople(ctx, init)
@@ -76,6 +85,6 @@ export async function answerDiscarded(
     entries_total: wanted.length,
     ...(page.cursor !== undefined && { cursor: page.cursor }),
     ...((unplaced.length > 0 || stopped) && unreadOf(scan)),
-    ...(wanted.length > 0 && { to_free_space: toFreeSpace(empty(desk.layout.file)) }),
+    ...(wanted.length > 0 && { to_free_space: howToDelete(empty, desk.layout.file, person) }),
   }
 }

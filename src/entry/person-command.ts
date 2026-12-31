@@ -1,4 +1,4 @@
-import { layoutCommand } from "../core/layout/refusal"
+import { layoutCommand, shellWord } from "../core/layout/refusal"
 import { PROJECT } from "../project"
 import { defaultLayoutFile, type Environment } from "./layout-file"
 import { PROJECT_PROFILE } from "./profile"
@@ -22,7 +22,13 @@ export function trashEmptyCommand(layoutFile: string, env: Environment = process
   return layoutFile === defaultLayoutFile(env, PROJECT_PROFILE) ? command : layoutCommand(command, layoutFile)
 }
 
-/** The same command with the clearance without which it leaves the trash of the records of people alone. */
-export function peopleEmptyCommand(layoutFile: string, env: Environment = process.env): string {
-  return `${trashEmptyCommand(layoutFile, env)} --clearance restricted`
+/**
+ * The same command with the clearance without which it leaves the trash of the
+ * records of people alone; with `person`, for the versions of that record only.
+ */
+export function peopleEmptyCommand(layoutFile: string, person?: string, env: Environment = process.env): string {
+  const command = `${trashEmptyCommand(layoutFile, env)} --clearance restricted`
+  if (person === undefined) return command
+  // The command line takes a word that starts with "--" for a flag, unless it is joined to its own.
+  return `${command} --person${person.startsWith("--") ? "=" : " "}${shellWord(person)}`
 }

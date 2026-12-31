@@ -33,32 +33,37 @@ const MIN_PART_CHARACTERS = 2
 
 const MAX_OTHERS = 20
 
-function serviceOfHandle(
+/** The services on which a record has the query as a handle, in the record's order and by its names for them. */
+function servicesOfHandle(
   { record }: Person,
   query: string,
   counts: (service: string) => boolean = () => true,
-): string | undefined {
-  const found = Object.entries(record.handles).find(([name, handles]) => {
+): string[] {
+  const found = Object.entries(record.handles).filter(([name, handles]) => {
     if (!counts(name)) return false
     const key = handleKey(name, query)
     return key !== "" && handles.some((handle) => handleKey(name, handle) === key)
   })
-  return found?.[0]
+  return found.map(([name]) => name)
+}
+
+/** Every service on which a record has what `onService` finds it by. */
+export function servicesWith(person: Person, query: string, service: string): string[] {
+  const byNumber = isNumberOn(service, query)
+  return servicesOfHandle(person, query, (name) => name === service || (byNumber && NUMBER_SERVICES.has(name)))
 }
 
 /** Everybody who has the query as a handle on the service, a number on any service that goes by numbers. */
 export function onService(people: readonly Person[], query: string, service: string): Match[] {
-  const byNumber = isNumberOn(service, query)
   return people.flatMap((person): Match[] => {
-    const matched =
-      serviceOfHandle(person, query, (name) => name === service) ??
-      (byNumber ? serviceOfHandle(person, query, (name) => NUMBER_SERVICES.has(name)) : undefined)
+    const services = servicesWith(person, query, service)
+    const matched = services.includes(service) ? service : services[0]
     return matched === undefined ? [] : [{ person, matchedBy: "handle", matched }]
   })
 }
 
 function byHandle(person: Person, query: string, matchedBy: "handle" | "handle_elsewhere"): Match | undefined {
-  const matched = serviceOfHandle(person, query)
+  const [matched] = servicesOfHandle(person, query)
   return matched === undefined ? undefined : { person, matchedBy, matched }
 }
 
@@ -88,6 +93,29 @@ function startsAWord(name: string, key: string): boolean {
   for (let at = name.indexOf(key); at >= 0; at = name.indexOf(key, at + 1)) {
     const before = [...name.slice(0, at)].at(-1)
     if (before === undefined || !WORD_CHARACTER.test(before) || UNSPACED_LETTER.test(before)) return true
+  }
+  return false
+}
+
+/** Whether no word goes on from a neighbour into what stands beside it, at the letter `edge`. */
+function isApart(neighbour: string | undefined, edge: string): boolean {
+  if (neighbour === undefined || !WORD_CHARACTER.test(neighbour)) return true
+  return UNSPACED_LETTER.test(neighbour) || UNSPACED_LETTER.test(edge)
+}
+
+/**
+ * Whether a name stands in a text for itself, not as a part of another word.
+ * Where the script puts no spaces between words, a neighbour is no hindrance.
+ */
+export function standsIn(text: string, name: string): boolean {
+  const held = spokenKey(text)
+  const key = spokenKey(name)
+  const letters = [...key]
+  if (letters.length === 0) return false
+  for (let at = held.indexOf(key); at >= 0; at = held.indexOf(key, at + 1)) {
+    const before = [...held.slice(0, at)].at(-1)
+    const [after] = held.slice(at + key.length)
+    if (isApart(before, letters[0]!) && isApart(after, letters.at(-1)!)) return true
   }
   return false
 }
