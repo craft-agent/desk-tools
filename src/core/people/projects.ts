@@ -2,7 +2,7 @@ import { z } from "zod"
 import type { AreaProjects, Desk } from "../layout/desk"
 import { nameKey } from "../layout/names"
 import { projectsNamed } from "../projects/find"
-import { isPartlyClosed, type KnownProjects } from "../projects/known"
+import { isPartlyClosed, recordOf, type KnownProjects } from "../projects/known"
 import type { PersonProject } from "./record"
 
 export const shownProjectSchema = z.object({
@@ -10,6 +10,7 @@ export const shownProjectSchema = z.object({
   roles: z.array(z.string()).optional().describe("What the person does there."),
   note: z.string().optional(),
   gone: z.literal(true).optional().describe("No project is at this path, which the record gives."),
+  ended: z.literal(true).optional().describe("The project is over: its record says so."),
 })
 
 type ShownProject = z.infer<typeof shownProjectSchema>
@@ -56,12 +57,15 @@ export function resolved(
   known: Known,
   closed: ReadonlySet<AreaProjects>,
   path: string,
-): Pick<ShownProject, "project" | "gone"> | undefined {
+): Pick<ShownProject, "project" | "gone" | "ended"> | undefined {
   const [areaName, name] = path.split("/") as [string, string]
   const area = known.areas.find((entry) => nameKey(entry.area.name) === nameKey(areaName))
   const matches = projectsNamed(known.projects, path)
   const isClosed = area !== undefined && closed.has(area) && meansClosed(known, area, name)
-  if (matches.length === 1 && !isClosed) return { project: matches[0]!.path }
+  if (matches.length === 1 && !isClosed) {
+    const [project] = matches
+    return { project: project!.path, ...(recordOf(project!)?.status === "ended" && { ended: true }) }
+  }
   if (area === undefined ? closed.size > 0 : closed.has(area)) return undefined
   return matches.length === 0 && !area?.unlisted ? { project: path, gone: true } : { project: path }
 }
