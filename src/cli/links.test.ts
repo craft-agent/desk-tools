@@ -11,8 +11,11 @@ import { cli } from "./testing"
 
 afterEach(removeTemporaryFolders)
 
+const now = () => new Date(2027, 0, 1, 3, 4, 13)
+const WHEN = "2027-01-01 03:04:13"
+
 const run = (file: string, args: string[] = [], env: Record<string, string> = {}, signal?: AbortSignal) =>
-  cli(["links", "--layout-file", file, ...args], "", { env, profile: PROJECT_PROFILE, signal })
+  cli(["links", "--layout-file", file, ...args], "", { env, profile: PROJECT_PROFILE, signal, now })
 
 /** `Acme` with a link to make, one to replace, one to take away and a name that is taken. */
 async function desk() {
@@ -84,7 +87,25 @@ describe("the links command", () => {
     )
     await cloneOf(code, "api", "acme/api")
     const quiet = await run(file, ["--quiet"])
-    expect(quiet.stdout).toBe(["Projects/Acme/repos: 1 made", `  + api -> ${join(code, "api")}`, TAKEN, ""].join("\n"))
+    expect(quiet.stdout).toBe(
+      [WHEN, "Projects/Acme/repos: 1 made", `  + api -> ${join(code, "api")}`, TAKEN, ""].join("\n"),
+    )
+  })
+
+  test.each<[string, string[], number]>([
+    ["there is no layout", ["--layout-file", "/nowhere/layout.json"], 1],
+    ["the command line cannot be read", ["--bogus"], 2],
+  ])("says when above an error with --quiet, where %s", async (_, args, code) => {
+    const argv = ["links", "--quiet", ...args]
+    const result = await cli(argv, "", { env: {}, profile: PROJECT_PROFILE, now })
+    expect([result.code, result.stdout]).toEqual([code, ""])
+    expect(result.stderr).toStartWith(`${WHEN}\n${PROJECT.cli}: `)
+  })
+
+  test("takes the time from the system's clock where none is given", async () => {
+    const argv = ["links", "--quiet", "--bogus"]
+    const result = await cli(argv, "", { env: {}, profile: PROJECT_PROFILE })
+    expect(result.stderr).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\n/)
   })
 
   test("says that nothing would change with --check", async () => {

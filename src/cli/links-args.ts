@@ -5,7 +5,7 @@ import { parseFlagArgs } from "./command-args"
 import type { CommandIo } from "./command-io"
 import { CHECK_FLAG, DESK_OPTIONS, PROJECT_FLAG } from "./trash-args"
 
-const QUIET_FLAG = "--quiet"
+export const QUIET_FLAG = "--quiet"
 
 export type LinksCommand = { args: LinksArgs; quiet: boolean; options: ToolOptions }
 

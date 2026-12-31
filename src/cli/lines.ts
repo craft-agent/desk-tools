@@ -1,8 +1,19 @@
+import { localDay } from "../core/drafts/name"
 import { visible } from "../entry/visible"
 
 /** Lines as a command writes them; nothing at all where there is none. */
 export function asText(lines: readonly string[]): string {
   return lines.map((line) => `${line}\n`).join("")
+}
+
+/**
+ * A text with the time above it, as `YYYY-MM-DD HH:MM:SS` by the machine's own
+ * clock, for a log that has no times; an empty text stays empty.
+ */
+export function datedText(text: string, time: Date): string {
+  if (text === "") return ""
+  const clock = [time.getHours(), time.getMinutes(), time.getSeconds()].map((part) => String(part).padStart(2, "0"))
+  return `${localDay(time)} ${clock.join(":")}\n${text}`
 }
 
 export function counted(count: number, one: string): string {
