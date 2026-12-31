@@ -1,5 +1,6 @@
 import { throwIfAborted } from "../core/abort"
 import { openDesk } from "../core/layout/desk"
+import { peopleFolder } from "../core/people/folder"
 import { emptyTrash, findDoomed } from "../core/trash/empty"
 import { INIT_COMMAND } from "../entry/person-command"
 import { handleCommandError, printCommandError, shownError, usageError } from "./command-args"
@@ -18,9 +19,10 @@ async function emptyDesk({ check, scope, options }: TrashCommand, io: CommandIo)
   if (!check && !atTerminal(io)) throw usageError(NO_TERMINAL)
   const { signal } = io
   const desk = await openDesk({ options, signal }, INIT_COMMAND)
+  if (scope.person !== undefined) peopleFolder(desk, INIT_COMMAND)
   io.stderr("Looking through the trashes.\n")
   const doomed = await findDoomed(desk, scope, { signal })
-  io.stdout(asText(shownLines(doomed)))
+  io.stdout(asText(shownLines(doomed, scope)))
   if (check || doomedCount(doomed) === 0) return EXIT_OK
   if (!isAgreed(await askLine(io, questionFor(doomed)), doomed)) {
     printCommandError(io, "Nothing was deleted.")

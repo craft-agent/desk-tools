@@ -1,6 +1,6 @@
 import { sumOf } from "../core/items/rows"
 import { isoTime } from "../core/items/view"
-import type { Doomed, Emptied, HomeBoxes } from "../core/trash/empty"
+import type { Doomed, Emptied, EmptyScope, HomeBoxes } from "../core/trash/empty"
 import type { TrashHome } from "../core/trash/places"
 import type { ShownBox } from "../core/trash/shown"
 import { sizeText } from "../core/writes/prompt"
@@ -88,15 +88,26 @@ function peopleLeft({ people }: Doomed): string[] {
   return [...line(unnamedWhy(unknown), unknown), ...line(UNREAD_WHY, unread)]
 }
 
-/** What a run would delete, and what it leaves alone. */
-export function shownLines(doomed: Doomed): string[] {
+/**
+ * What is said where nothing would go. A name that was spelled wrong must not
+ * pass for a record that is deleted, so that nothing is there of it is said
+ * wherever all could be read.
+ */
+function nothingLine({ closed, unlisted, people }: Doomed, { person, olderThan }: EmptyScope): string {
+  const isWhole = closed.length === 0 && unlisted.length === 0 && people === undefined && olderThan === undefined
+  if (person === undefined || !isWhole) return "Nothing to delete."
+  return "Nothing to delete: no version of a record of that name lies there."
+}
+
+/** What a run in this scope would delete, and what it leaves alone. */
+export function shownLines(doomed: Doomed, scope: EmptyScope): string[] {
   const { homes, unknown, unread, unlisted, closed } = doomed
   const boxes = homes.flatMap((home) => home.boxes)
   const sum = `${counted(boxes.length, "item")} in all, ${sizeText(itemBytes(boxes))}.`
   const places = closed.map((place) => visible(place)).join(", ")
   const them = closed.length === 1 ? "it is" : "they are"
   return [
-    ...(homes.length > 0 ? [...homes.flatMap(homeLines), "", sum] : ["Nothing to delete."]),
+    ...(homes.length > 0 ? [...homes.flatMap(homeLines), "", sum] : [nothingLine(doomed, scope)]),
     ...(boxes.some(({ changed }) => changed) ? [CHANGED_NOTE] : []),
     ...(closed.length > 0
       ? [`Closed to this command: ${places}. With --clearance restricted ${them} shown as well.`]

@@ -66,6 +66,14 @@ Where something was written into one of them after it was let go, the line ends
 in how many are `changed since`. What stays is told as `a record of a person`
 with the reason, and what is not taken there by its number alone.
 
+Somebody who asks to be forgotten can be deleted alone. `--person jane-doe`, the
+name of the record's file without `.json`, takes the versions of that one record,
+whatever state their entries are in, and looks at no other trash. A name that is
+spelled as no record there is counts for those that a volume takes it for. What
+nobody can make out or read is still counted, since it can be the same person's.
+`desk_person_discard`, and `desk_person_read` `discarded` with a `person`, give the
+whole command.
+
 What stands behind an item says more of it:
 
 | Mark            | Means                                                                                                     |
@@ -78,15 +86,16 @@ What stands behind an item says more of it:
 
 It takes these options:
 
-| Option                   | What it does                                                                                       |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| `--check`                | show the same and delete nothing; the one way to run it without a terminal                         |
-| `--project <name>`       | the trash of one project alone                                                                     |
-| `--no-project`           | the trashes of the inbox and of the drafts at the root alone                                       |
-| `--older-than <days>`    | only what was let go at least so many whole days ago, 1 to 3650                                    |
-| `--layout-file <path>`   | the [layout](layout.md) of the desk, else as for the tools                                         |
-| `--clearance <audience>` | what the command shows and deletes, else as for the tools: what is `restricted` needs `restricted` |
-| `--open-places <places>` | what is open beyond the clearance, as for the [tools](settings.md)                                 |
+| Option                   | What it does                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `--check`                | show the same and delete nothing; the one way to run it without a terminal                            |
+| `--project <name>`       | the trash of one project alone                                                                        |
+| `--no-project`           | the trashes of the inbox and of the drafts at the root alone                                          |
+| `--person <record>`      | only the versions of this record of a person, by the name of its file; needs `--clearance restricted` |
+| `--older-than <days>`    | only what was let go at least so many whole days ago, 1 to 3650                                       |
+| `--layout-file <path>`   | the [layout](layout.md) of the desk, else as for the tools                                            |
+| `--clearance <audience>` | what the command shows and deletes, else as for the tools: what is `restricted` needs `restricted`    |
+| `--open-places <places>` | what is open beyond the clearance, as for the [tools](settings.md)                                    |
 
 It ends with 0 when all went, when there was nothing and after `--check`, with 1
 when nothing was agreed to or something of it stayed, and with 2 for a mistake
