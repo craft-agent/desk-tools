@@ -2,6 +2,7 @@ import { join, posix } from "node:path"
 import { ToolError } from "../errors"
 import { nameKey } from "../layout/names"
 import { guideState } from "../layout/guide"
+import type { LinksArgs } from "../links/order"
 import { spokenKey } from "../records/names"
 import type { CallDescription, ToolContext } from "../tool"
 import { trashTaker } from "../writes/checks"
@@ -11,6 +12,7 @@ import { recordOf } from "./known"
 import { givenFields, recordToWrite, requireFields, type NewProjectRecord, type RecordFields } from "./new-record"
 import { lookOnDesk, requireWritable } from "./on-desk"
 import { projectPlace, type PlaceArgs, type ProjectPlace } from "./place"
+import { repositoryEntry } from "./record"
 import { sharedError, sharedNames } from "./refusals"
 import { pathsNamingAlike } from "./repositories"
 
@@ -25,6 +27,8 @@ export type EnsurePlan = {
   missing: readonly string[]
   record?: NewProjectRecord
   guideMissing: boolean
+  /** Set where the record that the call writes has repositories and the layout keeps links: what to order after it. */
+  linking?: LinksArgs
   description: CallDescription
 }
 
@@ -117,6 +121,10 @@ export async function ensurePlan(args: EnsureArgs, ctx: ToolContext, initCommand
     ...(record ? await missingRecordFolders(place, record) : []),
   ]
   const alike = record ? pathsNamingAlike(place.known.projects, fields.repositories) : []
+  const keepsLinks = place.desk.layout.folders.cloneLinks !== undefined
+  const entries = fields.repositories?.map((text) => repositoryEntry(text)!) ?? []
+  const linking: LinksArgs | undefined =
+    keepsLinks && record && entries.length > 0 ? { after: { project: path, entries, emptied: false } } : undefined
   const description = describeEnsure({
     path,
     audience,
@@ -126,8 +134,9 @@ export async function ensurePlan(args: EnsureArgs, ctx: ToolContext, initCommand
     record,
     shared: [...new Set([...shared.flatMap(({ projects }) => projects), ...alike])],
     found: [area.id ?? null, folder?.id ?? null, place.project?.record?.file ?? null],
+    linking: linking !== undefined,
   })
-  const plan = { making, missing, record, guideMissing, description }
+  const plan = { making, missing, record, guideMissing, ...(linking && { linking }), description }
   await requireMakeable(place, plan)
   if (record && !isReadable(description, ctx.options)) {
     const message = `The record of "${path}" is longer than a person can read in the prompt. Give a shorter summary, fewer names, fewer links or fewer repositories.`

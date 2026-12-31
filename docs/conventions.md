@@ -1139,20 +1139,22 @@ and every entry point checks them the same way.
   | `desk_trash_restore`  | administrative    | `*`                                         |
   | `desk_project_ensure` | idempotent change | `*`                                         |
   | `desk_project_edit`   | overwrite         | `*`                                         |
+  | `desk_project_link`   | idempotent change | the folder for links of a project, or `*`   |
   | `desk_person_ensure`  | idempotent change | `*`                                         |
   | `desk_person_edit`    | overwrite         | `*`                                         |
   | `desk_person_discard` | administrative    | `*`                                         |
   | `desk_person_restore` | administrative    | `*`                                         |
 
-- **Only the opening of a draft can be answered once and for all.** It makes an
-  empty folder in the place that the answer names, and no later call can carry
-  anything else. A saved answer to a move would say where files go and nothing
-  of which files they are. So the moves give `*`, which a native plugin never
-  stores, and they are administrative, the class that Claude Code asks about
-  even under an allow rule, and OpenCode V2 where it answers the other prompts by
-  itself. For the same reason `claude -p`, where nobody can
-  answer, denies them, a grant or not. Another MCP client is told no target and
-  may store an answer for the whole tool, which no tool can keep it from.
+- **Only the opening of a draft and the links of one project can be answered once
+  and for all.** The one makes an empty folder in the place that the answer names.
+  The other puts the links there in order, as the record and the clones ask for, and
+  loses nothing. No later call of either can carry anything else. A saved answer to
+  a move would say where files go and nothing of which files they are. So the moves
+  give `*`, which a native plugin never stores, and they are administrative, the
+  class that Claude Code asks about even under an allow rule, and OpenCode V2 where
+  it answers the other prompts by itself. For the same reason `claude -p`, where
+  nobody can answer, denies them, a grant or not. Another MCP client is told no
+  target and may store an answer for the whole tool, which no tool can keep it from.
 - **What makes a project and what changes its record give `*` as well, and are not
   administrative.** A project is made once, and each change of a record says
   something else, so an answer for later calls would be for words that nobody has
@@ -1480,9 +1482,41 @@ What holds for the repositories of a project:
   clone is there, and where. It is looked up with every call, so nothing goes
   stale. A branch, a status or an issue is told by the tools for git and for the
   service.
-- **No tool makes a clone, or a link to one.** The answer says where a clone lies.
-  A folder of links needs somebody who mends it, and each person has a way of their
-  own.
+- **No tool makes a clone.** The answer says where one lies, and what none was found
+  of. Which of them are needed on a machine is for the person.
+- **Links to the clones are kept only where the layout names a folder for them**
+  (`clone_links`). Each project then has one link there for each of its repositories
+  that has a clone, by the name of the repository. Whoever stands in the project's
+  folder finds the code, and nobody makes a link by hand: a folder of those is soon
+  wrong, with links to clones that have gone and none to new ones.
+- **The links are derived, and nothing else is recorded of them.** What leads to a
+  clone, or led to one that is gone, is made, taken away and replaced as the record
+  and the clones ask for, whoever made it. A link holds nothing and is given again by
+  the next call, so it goes without a trash. It is the one thing that a tool takes
+  away.
+- **All else in that folder is a person's**: a file, a folder, and a link to
+  elsewhere or to something inside a clone. It stays, also under the name of a link
+  that is wanted, and the answer says what has the name. A link is renamed aside
+  and looked at once more before it goes. A file that another program has saved under
+  its name meanwhile is so given back and never removed.
+- **What was not seen costs no link.** While a folder for clones is away, or a search
+  has stopped at its limit, no link into it goes, and none gets another name. A
+  project whose record cannot be read, or names no repository, is left alone: its
+  links can be older than its record.
+- **Two repositories of one name both get their owner in front**, `acme--shop` and
+  `beta--shop`. The one that kept the short name would pass for the only one.
+- **The links of a project say what everybody who sees it may know.** That one of its
+  repositories is also named by a project with a narrower audience takes no link away
+  there, since its absence would tell of the other. Whoever sees both is told why the
+  link is there, and leaves the repository out of the wider project where that may be
+  known. A caller that has been let into a project above its clearance leaves the links
+  there alone: it cannot know what others of that audience have. So the links are the
+  same whoever puts them in order.
+- **The tools that change a record put the links in order with it**, in that project and
+  in those that the change takes a repository from or gives one to, and in no other: an
+  answer that spoke of all the rest would hide what the change has done. A tool of its
+  own does it when a clone has come or gone, and a command does it for a timer. The
+  command asks nobody: it can lose no file, and it says nothing that the desk does not.
 - **That a closed project names a repository too is told by nothing.** A visible
   one that names its owner has it then, as though the other were not there. A
   person who minds leaves it out of the visible one.
@@ -1670,7 +1704,7 @@ took a little over a second on a laptop.
 | `work`     | `desk_layout_read`, `desk_draft_read`, `desk_draft_ensure`, `desk_inbox_read`                              | yes           |
 | `filing`   | `desk_draft_promote`, `desk_inbox_move`                                                                    | yes           |
 | `trash`    | `desk_trash_read`, `desk_trash_add`, `desk_trash_restore`                                                  | yes           |
-| `projects` | `desk_project_read`, `desk_project_ensure`, `desk_project_edit`                                            | no            |
+| `projects` | `desk_project_read`, `desk_project_ensure`, `desk_project_edit`, `desk_project_link`                       | no            |
 | `people`   | `desk_person_read`, `desk_person_ensure`, `desk_person_edit`, `desk_person_discard`, `desk_person_restore` | no            |
 | `grants`   | the grant tools of "Writes no one is there to approve"                                                     | no            |
 

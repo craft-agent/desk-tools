@@ -5,15 +5,12 @@ import type { TrashHome } from "../core/trash/places"
 import type { ShownBox } from "../core/trash/shown"
 import { sizeText } from "../core/writes/prompt"
 import { visible } from "../entry/visible"
+import { closedLines, counted, listed } from "./lines"
 
 const DAY_LENGTH = "YYYY-MM-DD".length
 
 const CHANGED_MARK = "changed since"
 const CHANGED_NOTE = `${CHANGED_MARK}: something was written there after it was let go. Look at it before you agree.`
-
-export function counted(count: number, one: string): string {
-  return `${count} ${one}${count === 1 ? "" : "s"}`
-}
 
 export function homeName({ path }: TrashHome): string {
   return path === "" ? "the desk's root" : visible(path)
@@ -62,10 +59,6 @@ function homeLines(of: HomeBoxes): string[] {
   return [header, ...boxes.map(boxLine)]
 }
 
-function listed(heading: string, paths: readonly string[]): string[] {
-  return paths.length === 0 ? [] : [heading, ...paths.map((path) => `  ${visible(path)}`)]
-}
-
 function notTaken(why: string, count: number): string {
   return `Not taken, since ${why}; delete ${count === 1 ? "it" : "them"} by hand:`
 }
@@ -104,14 +97,10 @@ export function shownLines(doomed: Doomed, scope: EmptyScope): string[] {
   const { homes, unknown, unread, unlisted, closed } = doomed
   const boxes = homes.flatMap((home) => home.boxes)
   const sum = `${counted(boxes.length, "item")} in all, ${sizeText(itemBytes(boxes))}.`
-  const places = closed.map((place) => visible(place)).join(", ")
-  const them = closed.length === 1 ? "it is" : "they are"
   return [
     ...(homes.length > 0 ? [...homes.flatMap(homeLines), "", sum] : [nothingLine(doomed, scope)]),
     ...(boxes.some(({ changed }) => changed) ? [CHANGED_NOTE] : []),
-    ...(closed.length > 0
-      ? [`Closed to this command: ${places}. With --clearance restricted ${them} shown as well.`]
-      : []),
+    ...closedLines(closed, "shown"),
     ...listed("Cannot be listed:", unlisted),
     ...leftToDelete(unnamedWhy(unknown.length), unknown),
     ...leftToDelete(UNREAD_WHY, unread),

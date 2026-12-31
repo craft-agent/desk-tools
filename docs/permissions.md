@@ -50,6 +50,16 @@ administrative ones. In a session that you have set to approve by itself they ru
 unasked. What a change replaces lies in the trash of the
 [records](records.md#changing-one-and-letting-it-go).
 
+The tool that puts the
+[links to clones](tools.md#keeping-the-links-in-order) in order,
+`desk_project_link`, is one that you can allow for good: it loses nothing,
+since the only things it replaces or takes away are links that it can derive
+again. Where the call names a project, `Allow always` in OpenCode saves the
+folder of the links in that project, by its absolute path. A call over every
+project has nothing to save there, so allow the tool by a rule, as your harness
+names it. Where the layout names a folder for links, a change of a record's
+repositories puts them in order under the answer to that change.
+
 A call a tool's `gate` refuses never runs, whatever the answer. Neither does
 one the tool finds it must refuse while it describes the call for the prompt,
 such as a call on a record that is gone. OpenCode and Hermes refuse both

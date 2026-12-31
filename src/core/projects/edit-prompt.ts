@@ -1,4 +1,5 @@
 import type { Audience } from "../layout/audience"
+import { LINKS_AFTER_FACT } from "../links/prompt"
 import type { CallDescription } from "../tool"
 import type { Translations } from "../words"
 import { itemsPin } from "../writes/prompt"
@@ -16,6 +17,8 @@ export type EditShown = {
   shared: readonly string[]
   /** What tells the record that is replaced and the one that replaces it. */
   found: readonly string[]
+  /** Whether the links to clones are put in order after the call. */
+  linking: boolean
 }
 
 /**
@@ -30,6 +33,7 @@ export function describeEdit({
   changes,
   shared,
   found,
+  linking,
 }: EditShown): CallDescription {
   return {
     headline: { text: "About to change the record of {project}", values: { project: path } },
@@ -38,6 +42,7 @@ export function describeEdit({
       { label: "Fields", value: changed.join(", ") },
       { label: "Audience", value: audience },
       ...(shared.length > 0 ? [{ label: "Shared with", value: shared.join(", ") }] : []),
+      ...(linking ? [LINKS_AFTER_FACT] : []),
     ],
     text: { label: "Changes", body: changes },
     pins: { items: itemsPin([{ path, pin: JSON.stringify([audience, shared, ...found]) }]) },

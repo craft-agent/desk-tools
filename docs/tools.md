@@ -109,11 +109,81 @@ whatever somebody put into a trash.
 
 Off by default. Says what is [recorded](records.md) of the projects, makes a project and changes what is recorded of one.
 
-| Tool                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Class             |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `desk_project_read`   | list the projects with their other names, what they are, whether they are going on and their organization, filtered by status, organization or repository and in pages, with the names that several projects share, where one of those listed is among them (`list`), and show one by any of its names with its links, who may see it, what other projects have of an owner whose repositories it names, where the clones of its repositories lie on this machine and where a broken record is wrong (`view`)                                                                                                                         | read              |
-| `desk_project_ensure` | make a project: its folder in an area, the folders that its form requires and, where a field for it is given, its record, with its repositories by their addresses alone; on a project that is there it adds what is missing and changes nothing else, and it can record a project that has no folder; a name that another project has is refused unless the call allows it, as is one that is not free; it writes no guide and says where the form asks for one that is missing; what it writes is those folders and a new record, never one that is there; the result gives the project as `view` does, with what is recorded of it | idempotent change |
-| `desk_project_edit`   | change what is recorded of a project: its main name and other names, what it is, its organization, its status, its links and the repositories that belong to it, by their addresses alone, without a user or a password; a text that it replaces or clears is named in the call word for word, and a name that another project has is refused unless the call allows it; it writes the record alone, never a folder, keeps the keys that it does not know, and the version before goes into the trash of the records, from where it can be brought back                                                                               | overwrite         |
+| Tool                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Class             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `desk_project_read`   | list the projects with their other names, what they are, whether they are going on and their organization, filtered by status, organization or repository and in pages, with the names that several projects share, where one of those listed is among them (`list`), and show one by any of its names with its links, who may see it, what other projects have of an owner whose repositories it names, where the clones of its repositories lie on this machine and where a broken record is wrong (`view`)                                                                                                                                                                                                                                                                   | read              |
+| `desk_project_ensure` | make a project: its folder in an area, the folders that its form requires and, where a field for it is given, its record, with its repositories by their addresses alone; on a project that is there it adds what is missing and changes nothing else, and it can record a project that has no folder; a name that another project has is refused unless the call allows it, as is one that is not free; it writes no guide and says where the form asks for one that is missing; what it writes is those folders and a new record, never one that is there; the result gives the project as `view` does, with what is recorded of it; a record with repositories has the [links to clones](#keeping-the-links-in-order) put in order with it, in the projects that it concerns | idempotent change |
+| `desk_project_edit`   | change what is recorded of a project: its main name and other names, what it is, its organization, its status, its links and the repositories that belong to it, by their addresses alone, without a user or a password; a text that it replaces or clears is named in the call word for word, and a name that another project has is refused unless the call allows it; it writes the record alone, never a folder, keeps the keys that it does not know, and the version before goes into the trash of the records, from where it can be brought back; a change of the repositories has the links to clones put in order with it, in the projects that it concerns                                                                                                            | overwrite         |
+| `desk_project_link`   | put the [links to clones](#keeping-the-links-in-order) in order, in one project or in all that this harness may see, after a repository was cloned or a clone moved or removed; a link to a clone that is gone or is not the project's is replaced or taken away, whoever made it, and nothing else is touched; the answer lists each change, the names that are taken and the links that are there although another project has the repository                                                                                                                                                                                                                                                                                                                                 | idempotent change |
+
+### Keeping the links in order
+
+Where the layout names a folder for
+[links to clones](layout.md#links-to-them-in-each-project), this command puts
+them in order in every project, from the records and the clones that are there.
+`desk_project_link` does the same for an agent. A tool that changes the
+repositories of a record does it with that change, in the project of the record
+and in those that the change takes a repository from or gives one to, and in no
+others; no failure there undoes what was recorded. A person or a timer runs the
+command:
+
+```sh
+npx -y -p @craftsamo/desk-tools@<version> desk-tools-cli links
+```
+
+It asks nothing and needs no terminal, since it takes away only what leads to a
+clone, or led to one that is gone. It says what it did in each project, then how
+many links are in order:
+
+```text
+Projects/Acme/github: 2 made, 1 replaced, 1 taken away
+  + shop -> /home/jane/Code/github.com/acme/shop
+  + web -> /home/jane/Code/github.com/acme/web
+  ~ kit -> /home/jane/Code/github.com/acme/kit, led to /home/jane/Old/kit
+  - old-site, led to /home/jane/Code/github.com/acme/old-site
+  ! notes stays: a folder has the name for github.com/acme/notes
+  ! theme is there all the same: Projects/Lamp has github.com/acme/theme, and fewer people may see that project
+38 links in 6 projects are in order.
+Closed to this command: Home. With --clearance restricted it is looked at as well.
+```
+
+A link is there all the same where a project that fewer people may see names
+its repository more exactly: the wider project keeps the link, since a link that
+went would tell of the other one. Whoever does not mind that leaves the
+repository out of the wider project with `!`. `--quiet` does not say this.
+
+Behind that it names what it could not do or see: a repository that gets no
+link, since its address gives no name; a folder of links that is no folder;
+folders for clones that are not there, and a search that stopped at its limit;
+broken records, and areas or folders of records that `Cannot be listed`. While
+not every folder for clones could be searched, a link keeps the name it has, so
+`acme--shop` stays one while the clone of `beta/shop` is out of reach.
+
+A project that `--open-places` opens although its audience is above the
+clearance is named as well, and its links are left alone: the command cannot
+know which other projects of that audience name its repositories.
+
+```text
+Above the clearance of this command, so their links are left alone:
+  Home/Birch
+```
+
+It takes these options:
+
+| Option                   | What it does                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `--check`                | say what would be done and change nothing                                                   |
+| `--quiet`                | only the projects in which something was made, replaced, taken away or failed; else nothing |
+| `--project <name>`       | one project alone, by any of its names                                                      |
+| `--layout-file <path>`   | the [layout](layout.md) of the desk, else as for the tools                                  |
+| `--clearance <audience>` | which projects get links, else as for the tools: a `restricted` project needs `restricted`  |
+| `--open-places <places>` | what is open beyond the clearance, as for the [tools](settings.md); no link changes there   |
+
+It ends with 0 when all is done and after `--check`, with 1 when something
+failed, and with 2 for a mistake in the command line or a layout that names no
+folder for links or none for records. A timer gives `--quiet`, so that it hears
+of changes and failures alone, and `--clearance restricted` where restricted
+projects are to have links.
 
 ## People (`people`)
 

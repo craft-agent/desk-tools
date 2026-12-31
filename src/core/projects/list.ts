@@ -9,7 +9,15 @@ import { spokenKey } from "../records/names"
 import { addressText, repositoryAddress, type RepositoryAddress } from "../repositories/address"
 import type { ToolContext } from "../tool"
 import { projectsNamed } from "./find"
-import { brokenRecords, knownProjects, recordOf, sortedByPath, type KnownProject, type KnownProjects } from "./known"
+import {
+  brokenRecords,
+  knownProjects,
+  recordOf,
+  sortedByPath,
+  unreadPlaces,
+  type KnownProject,
+  type KnownProjects,
+} from "./known"
 import { organizationsOf } from "./organizations"
 import { PROJECT_STATUSES } from "./record"
 import { projectsWith } from "./repositories"
@@ -142,10 +150,10 @@ function sharedNames(projects: readonly KnownProject[], matched: ReadonlySet<Kno
   return shared.sort((a, b) => compareNames(a.name, b.name))
 }
 
-function listedBeside({ projects, areas, unread, strayIn }: KnownProjects, matched: ReadonlySet<KnownProject>) {
+function listedBeside(known: KnownProjects, matched: ReadonlySet<KnownProject>) {
+  const { projects, strayIn } = known
   const shared = sharedNames(projects, matched)
-  const unlisted = areas.filter(({ unreadable }) => unreadable).map(({ area }) => area.name)
-  const notRead = [...unlisted, ...unread]
+  const notRead = unreadPlaces(known)
   const broken = brokenRecords(projects)
   return {
     ...(shared.length > 0 && {

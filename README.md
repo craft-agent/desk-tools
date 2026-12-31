@@ -74,7 +74,9 @@ tells an agent how to use its tools.
 - **Projects** (`projects`, off by default): lists the projects with what is
   [recorded](docs/records.md) of them, finds one by any name it goes by or by a
   repository, says where the clones of its repositories lie, makes a new one
-  with its folders and its record, and changes that record.
+  with its folders and its record, and changes that record. It keeps
+  [links to the clones](docs/tools.md#keeping-the-links-in-order) in each
+  project's folder, with a tool and with a command.
 - **People** (`people`, off by default): finds out who a name or a handle from
   a message means, by what is [recorded](docs/people.md) of the people a person
   works with, records a person, changes that record, and lets it go and brings

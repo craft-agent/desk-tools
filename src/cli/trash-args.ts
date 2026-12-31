@@ -7,13 +7,13 @@ import { parseFlagArgs, usageError } from "./command-args"
 import type { CommandIo } from "./command-io"
 
 export const CHECK_FLAG = "--check"
-const PROJECT_FLAG = "--project"
+export const PROJECT_FLAG = "--project"
 const NO_PROJECT_FLAG = "--no-project"
 const OLDER_THAN_FLAG = "--older-than"
 const PERSON_FLAG = "--person"
 const PERSON_HELP = `${PERSON_FLAG} <record>: only the versions of this record of a person, by the name of its file; needs --clearance restricted.`
-/** The settings that say which desk is emptied and how much of it the person sees. */
-const DESK_OPTIONS = [LAYOUT_FILE_OPTION, "clearance", "open_places"]
+/** The settings that say which desk a command is about and how much of it the person sees. */
+export const DESK_OPTIONS = [LAYOUT_FILE_OPTION, "clearance", "open_places"]
 /** The most days that `--older-than` takes, as for the settings that give days. */
 const MAX_DAYS = 3650
 

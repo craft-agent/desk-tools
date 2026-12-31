@@ -100,26 +100,27 @@ It describes a tree such as this one:
 
 ## The keys
 
-| Key                | Type             | Meaning                                                                           |
-| ------------------ | ---------------- | --------------------------------------------------------------------------------- |
-| `$schema`          | text             | for your editor; no tool reads it                                                 |
-| `version`          | number, required | the version of the format, `1`                                                    |
-| `root`             | path, required   | the desk's folder: absolute, or with `~/` in front for the home directory         |
-| `drafts.folder`    | name, required   | the folder that holds the drafts, at the root and in each project                 |
-| `drafts.audience`  | audience         | who may see the drafts at the root                                                |
-| `inbox.folder`     | name, required   | the folder at the root where incoming files wait                                  |
-| `inbox.audience`   | audience         | who may see the inbox                                                             |
-| `trash.folder`     | name, required   | the folder for discarded items: at the root, in the inbox, the records, a project |
-| `records.folder`   | name             | the folder at the root that holds the records of projects; else there are none    |
-| `people.folder`    | name             | the folder at the root that holds the records of people; else there are none      |
-| `clones`           | list of paths    | folders off the desk that hold clones of repositories, or are one; at most 20     |
-| `guide`            | name             | the file whose instructions hold where it lies; `AGENTS.md` unless given          |
-| `form`             | form             | what a project holds                                                              |
-| `areas`            | list, required   | the folders at the root that group projects                                       |
-| `areas[].name`     | name, required   | the area's folder                                                                 |
-| `areas[].audience` | audience         | who may see its projects, where a project has no mark of its own                  |
-| `areas[].form`     | form             | what differs from the desk's form in this area                                    |
-| `areas[].projects` | list             | the projects that differ from their area; no other needs an entry                 |
+| Key                  | Type             | Meaning                                                                           |
+| -------------------- | ---------------- | --------------------------------------------------------------------------------- |
+| `$schema`            | text             | for your editor; no tool reads it                                                 |
+| `version`            | number, required | the version of the format, `1`                                                    |
+| `root`               | path, required   | the desk's folder: absolute, or with `~/` in front for the home directory         |
+| `drafts.folder`      | name, required   | the folder that holds the drafts, at the root and in each project                 |
+| `drafts.audience`    | audience         | who may see the drafts at the root                                                |
+| `inbox.folder`       | name, required   | the folder at the root where incoming files wait                                  |
+| `inbox.audience`     | audience         | who may see the inbox                                                             |
+| `trash.folder`       | name, required   | the folder for discarded items: at the root, in the inbox, the records, a project |
+| `records.folder`     | name             | the folder at the root that holds the records of projects; else there are none    |
+| `people.folder`      | name             | the folder at the root that holds the records of people; else there are none      |
+| `clones`             | list of paths    | folders off the desk that hold clones of repositories, or are one; at most 20     |
+| `clone_links.folder` | name             | the folder in each project that holds links to its clones; else there are none    |
+| `guide`              | name             | the file whose instructions hold where it lies; `AGENTS.md` unless given          |
+| `form`               | form             | what a project holds                                                              |
+| `areas`              | list, required   | the folders at the root that group projects                                       |
+| `areas[].name`       | name, required   | the area's folder                                                                 |
+| `areas[].audience`   | audience         | who may see its projects, where a project has no mark of its own                  |
+| `areas[].form`       | form             | what differs from the desk's form in this area                                    |
+| `areas[].projects`   | list             | the projects that differ from their area; no other needs an entry                 |
 
 An entry of `projects` has the `name` of the project's folder, and what differs
 there: an `audience`, a `form`, or both. With `"folder": "none"` the project may
@@ -202,6 +203,29 @@ They lie off the desk. A path that is on it, or that holds it, makes the file
 invalid. Whether a folder is there is looked at only when clones are asked for, so
 that a drive can be away. One that is not there then, or that leads to the desk by
 a link, is passed over, and the answer names it.
+
+### Links to them in each project
+
+With `clone_links` each project has a folder with a link to each of its clones:
+
+```json
+"clone_links": { "folder": "github" }
+```
+
+`Projects/Acme/github/shop` then leads to the clone of `github.com/acme/shop`, and
+whoever works in the project finds the code there. Where two repositories of a
+project have one name, both links have the owner in front: `acme--shop` and
+`beta--shop`.
+
+The links are derived from the [records](records.md#repositories) and from the clones
+that are there, so make none by hand. An agent puts them in order after it has cloned a
+repository, and with a change of the repositories in a record; a
+[command](tools.md#keeping-the-links-in-order) that a timer can run does it for all else.
+What is no link to a clone stays as it is: your files, your folders and links of yours
+to other places.
+
+The name is free for that folder alone. It stands in no `form`, since every project
+can have it.
 
 ## What makes it invalid
 

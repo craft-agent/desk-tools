@@ -1,6 +1,7 @@
 import { dirname, join } from "node:path"
 import { ToolError } from "../errors"
 import { deskChanged, openDesk, type Desk } from "../layout/desk"
+import type { LinksArgs } from "../links/order"
 import type { Item } from "../moves/move"
 import { changedFields, RECORD_INDENT } from "../records/changes"
 import { keptJson } from "../records/kept-json"
@@ -18,7 +19,15 @@ import { EDIT_FIELDS, editedRecord, projectLines, type EditField } from "./edit-
 import { findKnownProject } from "./find"
 import { knownProjects, type KnownProject, type KnownProjects } from "./known"
 import { lookOnDesk, requireRecords, requireWritable } from "./on-desk"
-import { judgeRecord, readRecordSource, type ProjectRecord } from "./record"
+import {
+  entryKey,
+  judgeRecord,
+  namesRepository,
+  readRecordSource,
+  writtenEntry,
+  type ProjectRecord,
+  type RepositoryEntry,
+} from "./record"
 import { brokenRecordError, sharedError, sharedNames } from "./refusals"
 import { pathsNamingAlike } from "./repositories"
 
@@ -35,6 +44,8 @@ export type EditPlan = {
   over: Item
   /** What is to be written. */
   text: string
+  /** Set where the call changes repositories and the layout keeps links: what to order after it. */
+  linking?: LinksArgs
   description: CallDescription
 }
 
@@ -69,6 +80,29 @@ function changedText(held: string, args: EditArgs) {
   return { text, record: reading.record, changed, lines: projectLines(value, edited, changed, write) }
 }
 
+/** The entries that are in one of two records and not in the other, whatever the order and the case. */
+function changedEntries(before: ProjectRecord, after: ProjectRecord): RepositoryEntry[] {
+  const keyOf = (entry: RepositoryEntry) => entryKey(writtenEntry(entry))
+  const onlyIn = (record: ProjectRecord, other: ProjectRecord) => {
+    const held = new Set(other.repositories.map(keyOf))
+    return record.repositories.filter((entry) => !held.has(keyOf(entry)))
+  }
+  return [...onlyIn(before, after), ...onlyIn(after, before)]
+}
+
+/** What a change of a record has put in order after it, where it changes repositories and links are kept. */
+function linkingAfter(
+  { layout }: Desk,
+  { path }: KnownProject,
+  changed: readonly EditField[],
+  before: ProjectRecord,
+  after: ProjectRecord,
+): LinksArgs | undefined {
+  if (layout.folders.cloneLinks === undefined || !changed.includes("repositories")) return undefined
+  const emptied = namesRepository(before) && !namesRepository(after)
+  return { after: { project: path, entries: changedEntries(before, after), emptied } }
+}
+
 /** The names that the call gives and that the project does not go by yet. */
 function broughtNames({ name }: KnownProject, { names }: ProjectRecord, args: EditArgs): string[] {
   const held = new Set([name, ...names].map(spokenKey))
@@ -99,6 +133,7 @@ export async function editPlan(args: EditArgs, ctx: ToolContext, initCommand: st
   const home = (await recordsHome(desk, ctx.signal))!
   await requireWritable([dirname(over.at), (await trashTaker(home)).at], path)
   const alike = pathsNamingAlike(known.projects, args.add_repositories)
+  const linking = linkingAfter(desk, project, next.changed, held.record, next.record)
   const description = describeEdit({
     path,
     audience,
@@ -107,6 +142,7 @@ export async function editPlan(args: EditArgs, ctx: ToolContext, initCommand: st
     changes: next.lines,
     shared: [...new Set([...shared.flatMap(({ projects }) => projects), ...alike])],
     found: [file, held.text, ...identityOf(over.found), next.text],
+    linking: linking !== undefined,
   })
   if (!isReadable(description, ctx.options)) {
     const message = `The changes to the record of "${path}" are longer than a person can read in the prompt. Change less in one call, or a person changes the record with their own tools.`
@@ -120,6 +156,7 @@ export async function editPlan(args: EditArgs, ctx: ToolContext, initCommand: st
     file,
     over,
     text: next.text,
+    ...(linking && { linking }),
     description,
   }
 }

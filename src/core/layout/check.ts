@@ -82,6 +82,23 @@ function sameNames(names: readonly Named[]): LayoutProblem[] {
   })
 }
 
+/**
+ * What is wrong with the folder for links to clones, but for a form that has
+ * an item of its name. `inProject` are the other names that every project
+ * holds; at the desk's root the name is free for another folder.
+ */
+function cloneLinksProblems({ clone_links, clones }: LayoutFile, inProject: readonly Named[]): LayoutProblem[] {
+  if (clone_links === undefined) return []
+  const own: Named = { name: clone_links.folder, path: ["clone_links", "folder"] }
+  const meant = inProject.find(({ name }) => nameKey(name) === nameKey(own.name))
+  const problems = [...badNames([own]), ...(meant ? sameNames([meant, own]) : [])]
+  if (!clones?.length) {
+    const detail = "There are links only to clones, and clones names no folder for these."
+    problems.push(layoutProblem("wrong_value", ["clone_links"], detail))
+  }
+  return problems
+}
+
 /** A form over the one it inherits: each key it gives replaces that key, and `"free"` changes none. */
 function effectiveForm(base: ProjectForm, declared: DeclaredForm): ProjectForm {
   if (declared === undefined) return base
@@ -144,9 +161,17 @@ export function checkLayout(file: LayoutFile): CheckedLayout {
     { name: guide, path: ["guide"] },
     ...file.areas.map(({ name }, at) => ({ name, path: ["areas", at, "name"], area: name })),
   ]
+  const inProject: Named[] = [
+    { name: file.drafts.folder, path: ["drafts", "folder"] },
+    { name: file.trash.folder, path: ["trash", "folder"] },
+    { name: guide, path: ["guide"] },
+  ]
   // Lists, joined at the end: a long one spread into `push` overflows the call stack.
-  const problems = [badNames(rootNames), sameNames(rootNames)]
-  const reserved: ReservedNames = [file.drafts.folder, file.trash.folder, guide]
+  const problems = [badNames(rootNames), sameNames(rootNames), cloneLinksProblems(file, inProject)]
+  const reserved: ReservedNames = [
+    ...inProject.map(({ name }) => name),
+    ...(file.clone_links ? [file.clone_links.folder] : []),
+  ]
 
   function judgedForm(
     base: ProjectForm,

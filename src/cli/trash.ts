@@ -5,14 +5,11 @@ import { emptyTrash, findDoomed } from "../core/trash/empty"
 import { INIT_COMMAND } from "../entry/person-command"
 import { handleCommandError, printCommandError, shownError, usageError } from "./command-args"
 import { EXIT_FAILED, EXIT_OK, askLine, atTerminal, type CommandIo } from "./command-io"
+import { asText, counted } from "./lines"
 import { CHECK_FLAG, parseTrashCommand, type TrashCommand } from "./trash-args"
-import { counted, doomedCount, endedLines, homeName, isAgreed, questionFor, shownLines } from "./trash-lines"
+import { doomedCount, endedLines, homeName, isAgreed, questionFor, shownLines } from "./trash-lines"
 
 const NO_TERMINAL = `trash empty deletes for good, so a person runs it, in a terminal where it can ask. ${CHECK_FLAG} shows what would go.`
-
-function asText(lines: readonly string[]): string {
-  return lines.map((line) => `${line}\n`).join("")
-}
 
 async function emptyDesk({ check, scope, options }: TrashCommand, io: CommandIo): Promise<number> {
   // Before anything is looked at: whoever cannot be asked learns nothing by a run that deletes.

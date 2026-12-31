@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { linksAfterSchema, linksAfterWrite } from "../links/after"
 import { ANY_TARGET } from "../targets"
 import { defineTool, type ToolSpec } from "../tool"
 import { requireApproved } from "../writes/prompt"
@@ -61,6 +62,7 @@ const outputSchema = z.object({
     .record(z.string(), z.string())
     .optional()
     .describe("What failed after a folder was made, by step: folders, record."),
+  links: linksAfterSchema,
 })
 
 /**
@@ -102,6 +104,7 @@ export function projectEnsureTool(initCommand: string): ToolSpec {
       const plan = await ensurePlan(args, ctx, initCommand)
       requireApproved(ctx.described, plan.description)
       const { record, ...done } = await makeProject(plan)
+      const links = done.recorded && plan.linking && (await linksAfterWrite(ctx, initCommand, plan.linking))
       const { desk, area, name, path, audience, folder } = plan.place
       const project = viewedProject({ name, area: area.name, path, audience, ...(record && { record }) })
       return {
@@ -110,6 +113,7 @@ export function projectEnsureTool(initCommand: string): ToolSpec {
         project: { ...project, has_folder: done.created || folder !== undefined },
         ...done,
         ...(plan.guideMissing && { guide_missing: true as const }),
+        ...(links && { links }),
       }
     },
   })

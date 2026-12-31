@@ -15,5 +15,6 @@ export function isGitEntry(name: string): boolean {
 /** Whether a name in a project's folder means one that its form knows, as a volume compares names. */
 export function isKnownInProject({ layout }: Desk, form: ProjectForm, name: string): boolean {
   const { folders, guide } = layout
-  return meansOneOf(name, [...form.kept, ...form.other, folders.drafts, folders.trash, guide])
+  const known = [...form.kept, ...form.other, folders.drafts, folders.trash, guide]
+  return meansOneOf(name, folders.cloneLinks === undefined ? known : [...known, folders.cloneLinks])
 }

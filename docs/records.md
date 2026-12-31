@@ -110,7 +110,9 @@ An agent that looks at the project is told these addresses, and what another
 project has of an owner that this one names. Once the layout says
 [where clones lie](layout.md#where-clones-lie), it is also told each clone that
 belongs to the project, with its path, and which of the addresses no clone was
-found of. Nothing is cloned, and no service is asked.
+found of. Nothing is cloned, and no service is asked. The layout can also ask for
+[links to these clones](layout.md#links-to-them-in-each-project) in the project's
+folder.
 
 Where a project that a harness may not see names a repository of a visible one's
 owner, that harness is told it as the visible project's, and nothing says
