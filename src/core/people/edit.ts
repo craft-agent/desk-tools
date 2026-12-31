@@ -14,7 +14,7 @@ import { shownPersonSchema } from "./shown"
 
 const DESCRIPTION = [
   "Change what is recorded of a person: names, handles, languages, time zone, notes, projects and whether the record is your person's own.",
-  "Look the person up first with desk_person_read, with contacts for the handles that you change.",
+  "Look the person up first with desk_person_read, with contacts for the services whose handles go; a call that only adds needs no look where you know whose record it is.",
   "What the call replaces or takes out stands in it, as the record has it.",
   "The version before goes into the trash of these records, from where desk_person_restore brings it back.",
   "Record what your person said and nothing you guess, and nothing about nationality, residence, age or anything else that no message needs.",
