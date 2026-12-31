@@ -209,7 +209,7 @@ describe("a change", () => {
       self: true,
       languages: ["ja"],
       notes: ["Short messages.", "Answers fast."],
-      projects: [{ project: "Projects/Acme", roles: ["lead"] }, { project: "Projects/Beta" }],
+      projects: [{ project: "Projects/Acme", name: "Acme Garden Shop", roles: ["lead"] }, { project: "Projects/Beta" }],
       services: ["github", "telegram"],
       other_keys: ["2024", "my note", "zzz", "projects[0].since"],
     })

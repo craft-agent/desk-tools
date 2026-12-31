@@ -16,7 +16,9 @@ const RECORDED = {
   languages: ["en", "ja"],
   time_zone: "America/New_York",
   notes: ["Prefers short messages."],
-  projects: [{ project: "Projects/Acme", roles: ["design"], note: "Decides on what customers see." }],
+  projects: [
+    { project: "Projects/Acme", name: "Acme Garden Shop", roles: ["design"], note: "Decides on what customers see." },
+  ],
   services: ["github", "phone"],
 }
 

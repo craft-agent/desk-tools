@@ -39,6 +39,8 @@ const given = (project: string, note: string, extra: Record<string, unknown> = {
   ...extra,
 })
 
+const acme = (note: string) => given("Projects/Acme", note, { name: "Acme Garden Shop" })
+
 async function desk(people: Record<string, object>, areas: unknown[] = AREAS, folders = FOLDERS) {
   const made = await peopleDesk(people, areas, folders, RECORDS)
   await putCard(made.root, "Projects/Acme.json", { names: ["Acme Garden Shop"] })
@@ -53,8 +55,8 @@ describe("a project of a record", () => {
     const paths = ["projects/ACME", "Projects/Acme Garden Shop", "Projects/oldshop", "work/beta"]
     const { file } = await desk({ jane: jane(...paths) })
     expect(await projectsOf(file)).toEqual([
-      given("Projects/Acme", "ACME"),
-      given("Projects/Acme", "Acme Garden Shop"),
+      acme("ACME"),
+      acme("Acme Garden Shop"),
       given("Projects/OldShop", "oldshop"),
       given("Work/Beta", "beta"),
     ])
@@ -108,7 +110,7 @@ describe("a project of a record", () => {
     const marked = [{ name: "Projects" }, { name: "Work", projects: [{ name: "Merger", audience: "restricted" }] }]
     const there = await desk(people, marked, ["Projects/Acme", "Work/Merger"])
     const hidden = JSON.parse(await answer(there.file, there.root))
-    expect(hidden.people[0].projects).toEqual([given("Projects/Acme", "Acme")])
+    expect(hidden.people[0].projects).toEqual([acme("Acme")])
     const elsewhere = [{ name: "Projects" }, { name: "Work", projects: [{ name: "Other", audience: "restricted" }] }]
     const gone = await desk(people, elsewhere, ["Projects/Acme", "Work/Other"])
     expect(JSON.parse(await answer(gone.file, gone.root))).toEqual(hidden)
@@ -127,7 +129,7 @@ describe("a project of a record", () => {
     async () => {
       const { file, root } = await desk({ jane: jane("Work/Merger", "Projects/Acme") })
       await withMode(join(root, "Work"), 0o300, async () => {
-        expect(await projectsOf(file)).toEqual([given("Projects/Acme", "Acme")])
+        expect(await projectsOf(file)).toEqual([acme("Acme")])
         expect((await find(file, "Jane")).left_out).toEqual(["Work", "Vault"])
       })
       const open = await desk({ jane: jane("Work/Beta") }, [{ name: "Work" }], ["Work/Beta"])

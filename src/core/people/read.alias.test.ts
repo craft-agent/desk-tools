@@ -34,7 +34,7 @@ describe("a recorded path that means something closed, and that a visible record
   test("stands for the visible project where nothing closed goes by it", async () => {
     const { file } = await aliasDesk({ lee: { names: ["Lee"], projects: [MERGER] } })
     expect((await find(file, "Lee")).people[0].projects).toEqual([
-      { project: "Projects/Acme", roles: ["counsel"], note: "Quiet." },
+      { project: "Projects/Acme", name: "Merger", roles: ["counsel"], note: "Quiet." },
     ])
     expect(namesOf(await list(file, { project: "Acme" }))).toEqual(["lee"])
   })

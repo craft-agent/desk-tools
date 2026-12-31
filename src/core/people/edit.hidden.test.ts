@@ -99,7 +99,7 @@ describe("a project of a record", () => {
       add_projects: [{ project: "Beta", roles: ["lead"] }],
     }
     const result = await edit(file, { ...LEE, ...change })
-    expect(result.person.projects).toEqual([{ project: "Projects/Beta", roles: ["lead"] }])
+    expect(result.person.projects).toEqual([{ project: "Projects/Beta", name: "Shed", roles: ["lead"] }])
     expect(JSON.parse(await recordText(root, "lee")).projects).toEqual([{ project: "Projects/Shed", roles: ["lead"] }])
   })
 
