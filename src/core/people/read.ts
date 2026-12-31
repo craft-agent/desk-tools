@@ -10,7 +10,7 @@ const METHODS = ["find", "list", "discarded"] as const
 
 const METHOD_RULES: Readonly<Record<(typeof METHODS)[number], MethodRule>> = {
   find: { takes: ["service", "contacts"], needs: ["query"] },
-  list: { takes: ["project", "contacts", "limit", "cursor"], needs: [] },
+  list: { takes: ["project", "self", "contacts", "limit", "cursor"], needs: [] },
   discarded: { takes: ["person", "limit", "cursor"], needs: [] },
 }
 
@@ -63,6 +63,10 @@ export function personReadTool(initCommand: string, emptyCommand: PeopleEmptyCom
         .optional()
         .describe("find: the service that the handle comes from, such as github or telegram, where you know it."),
       project: z.string().optional().describe("list: only the people who work on this project, by any of its names."),
+      self: z
+        .literal(true)
+        .optional()
+        .describe("list: only the record of your person, whose names, handles and time zone it gives."),
       contacts: z
         .array(z.string())
         .min(1)

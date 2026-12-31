@@ -23,6 +23,7 @@ type PeopleArgs = {
   query?: string
   service?: string
   project?: string
+  self?: true
   contacts?: string[]
   limit?: number
   cursor?: string
@@ -82,10 +83,11 @@ function beside({ broken, notRecords, unread }: People) {
 
 /** The answer of both methods; which project is asked for is settled before a record is read. */
 export async function answerPeople(args: PeopleArgs, ctx: ToolContext, initCommand: string) {
-  const { method, query, service, project, contacts, limit, cursor } = args
+  const { method, query, service, project, self, contacts, limit, cursor } = args
   const isList = method === "list"
   // `find` has no further pages: it takes the order and the most rows from here, and gives no cursor.
-  const pageOf = pageRequest({ read: "people", method, project }, isList ? { limit, cursor } : { limit: MAX_FOUND })
+  const listed = { read: "people", method, project, self }
+  const pageOf = pageRequest(listed, isList ? { limit, cursor } : { limit: MAX_FOUND })
   const desk = await openDesk(ctx, initCommand)
   const folder = peopleFolder(desk, initCommand)
   const known = await knownProjects(desk, ctx.signal)
@@ -102,9 +104,13 @@ export async function answerPeople(args: PeopleArgs, ctx: ToolContext, initComma
   const worksOnAsked = ({ projects = [] }: ShownPerson) =>
     asked === undefined || projects.some((entry) => entry.project === asked)
   const meant = isList ? undefined : personsMeant(recorded.people, query!, service)
+  const isAsked = ({ record }: Person) => self === undefined || record.self
   const rows = meant
     ? meant.matches.map((match) => show(match.person, match))
-    : recorded.people.map((person) => show(person)).filter(worksOnAsked)
+    : recorded.people
+        .filter(isAsked)
+        .map((person) => show(person))
+        .filter(worksOnAsked)
   const page = pageOf(rows, BY_FIRST_NAME)
   return {
     root: desk.layout.root,
