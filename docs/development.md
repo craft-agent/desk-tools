@@ -81,8 +81,9 @@ A tool adds what a grant can also limit by declaring `bounds` and giving
 - `src/mcp/` — the MCP server, built to `dist/mcp.js` and run by
   `desk-tools`.
 - `src/opencode/` — the OpenCode plugin, built to `dist/opencode.js`.
-- `src/cli/` — the command line the Hermes plugin calls, and the command `init`
-  that a person runs, built to `dist/cli.js` and run by `desk-tools-cli`.
+- `src/cli/` — the command line the Hermes plugin calls, and the commands
+  `init`, `trash empty` and `links` that a person runs, built to `dist/cli.js`
+  and run by `desk-tools-cli`.
 - `src/hermes/`, `plugin.yaml` and `__init__.py` — the Hermes plugin.
 - `skills/` — one skill per toolset, `skills/<name>/SKILL.md`, which every
   harness that takes skills loads from the package or plugin root; the native
