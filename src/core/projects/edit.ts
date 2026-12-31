@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { readShape } from "../items/fields"
+import { linksAfterSchema, linksAfterWrite } from "../links/after"
 import { realDisk } from "../moves/disk"
 import { approvedPlan } from "../records/refusals"
 import { replaceRecord } from "../records/write"
@@ -78,6 +79,7 @@ const outputSchema = z.object({
     .string()
     .describe("The entry in the trash of the records with the version before, which desk_trash_restore takes."),
   restore_to: z.string().describe("Where that restore puts it: the record's file, from the desk's root."),
+  links: linksAfterSchema,
 })
 
 /**
@@ -119,9 +121,10 @@ export function projectEditTool(initCommand: string): ToolSpec {
     async execute(args, ctx) {
       const plan = await approvedPlan(ctx, "project", () => editPlan(args, ctx, initCommand))
       requireApproved(ctx.described, plan.description)
-      const { root, project, changed, home, file, over, text } = plan
+      const { root, project, changed, home, file, over, text, linking } = plan
       const replaced = await replaceRecord(realDisk, home, file, over, text)
-      return { root, project: viewedProject(project), changed, replaced, restore_to: file }
+      const links = linking && (await linksAfterWrite(ctx, initCommand, linking))
+      return { root, project: viewedProject(project), changed, replaced, restore_to: file, ...(links && { links }) }
     },
   })
 }

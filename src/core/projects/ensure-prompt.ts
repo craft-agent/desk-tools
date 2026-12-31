@@ -1,4 +1,5 @@
 import type { Audience } from "../layout/audience"
+import { LINKS_AFTER_FACT } from "../links/prompt"
 import type { CallDescription } from "../tool"
 import type { Translations } from "../words"
 import { itemsPin } from "../writes/prompt"
@@ -19,6 +20,8 @@ export type EnsureShown = {
   shared: readonly string[]
   /** What tells the places that the call writes to from what they were. */
   found: readonly (string | null)[]
+  /** Whether the links to clones are put in order after the call. */
+  linking: boolean
 }
 
 function headlineText({ making, completing, record }: EnsureShown): string {
@@ -32,7 +35,7 @@ function headlineText({ making, completing, record }: EnsureShown): string {
  * have changed since the prompt fails as `stale`.
  */
 export function describeEnsure(shown: EnsureShown): CallDescription {
-  const { path, audience, folders, record, shared, found } = shown
+  const { path, audience, folders, record, shared, found, linking } = shown
   const pinned = JSON.stringify([audience, folders, record?.file, record?.text, shared, found])
   return {
     headline: { text: headlineText(shown), values: { project: path } },
@@ -41,6 +44,7 @@ export function describeEnsure(shown: EnsureShown): CallDescription {
       ...(folders.length > 0 ? [{ label: "Folders", value: folders.join(", ") }] : []),
       ...(record ? [{ label: "Record", value: record.file }] : []),
       ...(shared.length > 0 ? [{ label: "Shared with", value: shared.join(", ") }] : []),
+      ...(linking ? [LINKS_AFTER_FACT] : []),
     ],
     ...(record && { text: { label: "Record", body: record.text } }),
     pins: { items: itemsPin([{ path, pin: pinned }]) },
