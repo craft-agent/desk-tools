@@ -1139,20 +1139,22 @@ and every entry point checks them the same way.
   | `desk_trash_restore`  | administrative    | `*`                                         |
   | `desk_project_ensure` | idempotent change | `*`                                         |
   | `desk_project_edit`   | overwrite         | `*`                                         |
+  | `desk_project_link`   | idempotent change | the folder for links of a project, or `*`   |
   | `desk_person_ensure`  | idempotent change | `*`                                         |
   | `desk_person_edit`    | overwrite         | `*`                                         |
   | `desk_person_discard` | administrative    | `*`                                         |
   | `desk_person_restore` | administrative    | `*`                                         |
 
-- **Only the opening of a draft can be answered once and for all.** It makes an
-  empty folder in the place that the answer names, and no later call can carry
-  anything else. A saved answer to a move would say where files go and nothing
-  of which files they are. So the moves give `*`, which a native plugin never
-  stores, and they are administrative, the class that Claude Code asks about
-  even under an allow rule, and OpenCode V2 where it answers the other prompts by
-  itself. For the same reason `claude -p`, where nobody can
-  answer, denies them, a grant or not. Another MCP client is told no target and
-  may store an answer for the whole tool, which no tool can keep it from.
+- **Only the opening of a draft and the links of one project can be answered once
+  and for all.** The one makes an empty folder in the place that the answer names.
+  The other puts the links there in order, as the record and the clones ask for, and
+  loses nothing. No later call of either can carry anything else. A saved answer to
+  a move would say where files go and nothing of which files they are. So the moves
+  give `*`, which a native plugin never stores, and they are administrative, the
+  class that Claude Code asks about even under an allow rule, and OpenCode V2 where
+  it answers the other prompts by itself. For the same reason `claude -p`, where
+  nobody can answer, denies them, a grant or not. Another MCP client is told no
+  target and may store an answer for the whole tool, which no tool can keep it from.
 - **What makes a project and what changes its record give `*` as well, and are not
   administrative.** A project is made once, and each change of a record says
   something else, so an answer for later calls would be for words that nobody has
@@ -1702,7 +1704,7 @@ took a little over a second on a laptop.
 | `work`     | `desk_layout_read`, `desk_draft_read`, `desk_draft_ensure`, `desk_inbox_read`                              | yes           |
 | `filing`   | `desk_draft_promote`, `desk_inbox_move`                                                                    | yes           |
 | `trash`    | `desk_trash_read`, `desk_trash_add`, `desk_trash_restore`                                                  | yes           |
-| `projects` | `desk_project_read`, `desk_project_ensure`, `desk_project_edit`                                            | no            |
+| `projects` | `desk_project_read`, `desk_project_ensure`, `desk_project_edit`, `desk_project_link`                       | no            |
 | `people`   | `desk_person_read`, `desk_person_ensure`, `desk_person_edit`, `desk_person_discard`, `desk_person_restore` | no            |
 | `grants`   | the grant tools of "Writes no one is there to approve"                                                     | no            |
 
