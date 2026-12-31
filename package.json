@@ -1,7 +1,7 @@
 {
   "name": "@craftsamo/desk-tools",
   "version": "0.1.1",
-  "description": "Desk tools for coding agents: drafts, an inbox, projects and a restorable trash.",
+  "description": "Desk tools for coding agents: drafts, an inbox, a restorable trash, projects and people.",
   "author": "craftsamo",
   "license": "LicenseRef-AGPL-3.0-Commons-Clause",
   "repository": {
