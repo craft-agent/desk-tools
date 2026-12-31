@@ -218,10 +218,11 @@ project have one name, both links have the owner in front: `acme--shop` and
 `beta--shop`.
 
 The links are derived from the [records](records.md#repositories) and from the clones
-that are there, so make none by hand. They are put in order when an agent changes the
-repositories of a record, and by a [command](tools.md#keeping-the-links-in-order) that
-a timer can run. What is no link to a clone stays as it is: your files, your folders
-and links of yours to other places.
+that are there, so make none by hand. An agent puts them in order after it has cloned a
+repository, and with a change of the repositories in a record; a
+[command](tools.md#keeping-the-links-in-order) that a timer can run does it for all else.
+What is no link to a clone stays as it is: your files, your folders and links of yours
+to other places.
 
 The name is free for that folder alone. It stands in no `form`, since every project
 can have it.
