@@ -133,9 +133,10 @@ export async function orderLinks(
   const unseen = found.incomplete || found.unread.length > 0
   for (const own of linked.filter((project) => !above.includes(project))) {
     throwIfAborted(signal)
-    const at = { disk, dir: join(own.folder!.dir, folder), clones: ids, places }
+    const wanted = wantedLinks(known.projects, own, clones)
+    const at = { disk, dir: join(own.folder!.dir, folder), clones: ids, places, own: wanted.own }
     const options = { check, incomplete: found.incomplete, unseen, signal }
-    const { outcome, right } = await orderFolder(at, wantedLinks(known.projects, own, clones), options)
+    const { outcome, right } = await orderFolder(at, wanted, options)
     const inOrder = right + (check ? 0 : outcome.made.length + outcome.replaced.length)
     result.in_order += inOrder
     result.in_order_projects += inOrder > 0 ? 1 : 0

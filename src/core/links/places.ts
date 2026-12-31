@@ -22,7 +22,7 @@ export function linkPlaces(
   )
 }
 
-const isAtOrBelow = (path: string, base: string) => path === base || path.startsWith(`${base}${sep}`)
+export const isAtOrBelow = (path: string, base: string) => path === base || path.startsWith(`${base}${sep}`)
 
 /** The places that a path is or lies below, told by its spelling alone. */
 export function placesAt(path: string, places: readonly LinkPlace[]): LinkPlace[] {

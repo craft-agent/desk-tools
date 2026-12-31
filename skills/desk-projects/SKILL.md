@@ -186,11 +186,12 @@ are, and two projects that name one alike both have it.
 ### The links
 
 They follow the record and the clones: there is one for each clone of the project's
-repositories, by the name of the repository. A change of the record puts them in order
-with it, also in a project that it takes a repository from or gives one to. After you
-have cloned a repository, or moved or removed a clone, call `desk_project_link`. The
-answer names each link that was made, replaced or removed, after a change of a record
-under `links`. Tell the person what went.
+repositories, by the name of the repository, and a second clone of one by the name of
+its folder. A change of the record puts them in order with it, also in a project that
+it takes a repository from or gives one to. After you have cloned a repository, or
+moved or removed a clone, call `desk_project_link`. The answer names each link that was
+made, replaced or removed, after a change of a record under `links`. Tell the person
+what went.
 
 - **Make, move or remove none there by hand.** One that you take away comes back, and
   one to a clone that is not the project's goes with the next run, whoever made it.
