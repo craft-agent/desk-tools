@@ -124,8 +124,8 @@ them in order in every project, from the records and the clones that are there.
 `desk_project_link` does the same for an agent. A tool that changes the
 repositories of a record does it with that change, in the project of the record
 and in those that the change takes a repository from or gives one to, and in no
-others; no failure there undoes what was recorded. A person or a timer runs the
-command:
+others; no failure there undoes what was recorded. A person runs the command, or a
+[service](#by-itself-every-ten-minutes) does:
 
 ```sh
 npx -y -p @craftsamo/desk-tools@<version> desk-tools-cli links
@@ -170,20 +170,62 @@ Above the clearance of this command, so their links are left alone:
 
 It takes these options:
 
-| Option                   | What it does                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------------------- |
-| `--check`                | say what would be done and change nothing                                                   |
-| `--quiet`                | only the projects in which something was made, replaced, taken away or failed; else nothing |
-| `--project <name>`       | one project alone, by any of its names                                                      |
-| `--layout-file <path>`   | the [layout](layout.md) of the desk, else as for the tools                                  |
-| `--clearance <audience>` | which projects get links, else as for the tools: a `restricted` project needs `restricted`  |
-| `--open-places <places>` | what is open beyond the clearance, as for the [tools](settings.md); no link changes there   |
+| Option                   | What it does                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `--check`                | say what would be done and change nothing                                                                                  |
+| `--quiet`                | only the projects in which something was made, replaced, taken away or failed, with the time on a line above; else nothing |
+| `--project <name>`       | one project alone, by any of its names                                                                                     |
+| `--layout-file <path>`   | the [layout](layout.md) of the desk, else as for the tools                                                                 |
+| `--clearance <audience>` | which projects get links, else as for the tools: a `restricted` project needs `restricted`                                 |
+| `--open-places <places>` | what is open beyond the clearance, as for the [tools](settings.md); no link changes there                                  |
 
 It ends with 0 when all is done and after `--check`, with 1 when something
 failed, and with 2 for a mistake in the command line or a layout that names no
-folder for links or none for records. A timer gives `--quiet`, so that it hears
-of changes and failures alone, and `--clearance restricted` where restricted
-projects are to have links.
+folder for links or none for records. The
+[service](#by-itself-every-ten-minutes) gives `--quiet`, so that its log hears of
+changes and failures alone; where restricted projects are to have links,
+`service install` takes `--clearance restricted`.
+
+#### By itself, every ten minutes
+
+For a service the package is installed for good, not run by `npx`:
+
+```sh
+npm install --global @craftsamo/desk-tools@<version>
+
+# Put the links in order at logon and every 10 minutes.
+desk-tools-cli service install
+desk-tools-cli service status
+desk-tools-cli service uninstall
+```
+
+| Command                                  | What it does                                                                                                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `service install \| uninstall \| status` | registers `links --quiet` as a launchd agent (macOS) or a systemd user unit with a timer (Linux), removes it and leaves the links as they are, or reports it |
+
+`service install` takes `--layout-file`, `--clearance` and `--open-places` as
+`links` does, and is refused where `links` would be. It records what they and
+their [environment variables](settings.md) say then, so run it again to change
+one. `uninstall` and `status` take no option.
+
+- **The service records this package's paths and Node's**, so run
+  `service install` again after updating either. Where Node's path holds its
+  version, as under a version manager, `service install` records a `node` on
+  `PATH` at a path without it that starts the same Node, and warns when there
+  is none. That `node` then runs whichever Node the manager makes current.
+  `service status` says when the recorded program or script is gone. It warns as
+  well where the script lies in npm's cache for `npx`, which npm can clear.
+- **On macOS its log is**
+  `~/Library/Logs/io.github.craft-agent.desk-tools/links.log`; on Linux,
+  `journalctl --user -u <unit>` as `service status` shows, and
+  `loginctl enable-linger` keeps it running while you are logged out. What a
+  run writes there has its local time on a line above, and a run in which
+  nothing changed or failed writes nothing.
+- **On macOS, Login Items lists the service as `desk-tools-links`**: the agent
+  starts through that launcher script, which `service install` writes to
+  `~/Library/Application Support/io.github.craft-agent.desk-tools/` and
+  `service uninstall` deletes. Switching the item off there stops the links
+  being put in order by themselves.
 
 ## People (`people`)
 
