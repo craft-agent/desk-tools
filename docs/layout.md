@@ -215,7 +215,7 @@ With `clone_links` each project has a folder with a link to each of its clones:
 `Projects/Acme/github/shop` then leads to the clone of `github.com/acme/shop`, and
 whoever works in the project finds the code there. Where two repositories of a
 project have one name, both links have the owner in front: `acme--shop` and
-`beta--shop`.
+`beta--shop`. A second clone of a repository is linked by the name of its folder.
 
 The links are derived from the [records](records.md#repositories) and from the clones
 that are there, so make none by hand. An agent puts them in order after it has cloned a
