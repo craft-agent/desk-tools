@@ -7,13 +7,15 @@ import { invalid, unholdableError } from "../records/refusals"
 import { recordsHome, type TrashHome } from "../trash/places"
 import { lookOnDesk, requireRecords } from "./on-desk"
 import type { ProjectPlace } from "./place"
-import { recordSchema, type ProjectRecord } from "./record"
+import { entryKey, recordSchema, writtenEntry, writtenText, type ProjectRecord } from "./record"
 import { brokenRecordError } from "./refusals"
 
-const FIELD_KEYS = ["names", "summary", "status", "organization", "links"] as const
+const FIELD_KEYS = ["names", "summary", "status", "organization", "links", "repositories"] as const
 
-/** What a call gives for a record. */
-export type RecordFields = Partial<Pick<ProjectRecord, (typeof FIELD_KEYS)[number]>>
+/** What a call gives for a record, its repositories by the texts that it gives. */
+export type RecordFields = Partial<
+  Omit<Pick<ProjectRecord, (typeof FIELD_KEYS)[number]>, "repositories"> & { repositories: readonly string[] }
+>
 
 /** A record that a call writes: where, what, and the home of the records. */
 export type NewProjectRecord = { home: TrashHome; file: string; text: string }
@@ -29,7 +31,7 @@ export function requireFields(fields: RecordFields): void {
 }
 
 /** The record's file as it is written, its keys in the order of the format's page. */
-function recordText({ names, summary, status, organization, links }: RecordFields): string {
+function recordText({ names, summary, status, organization, links, repositories }: RecordFields): string {
   const record = {
     version: RECORD_VERSION,
     names,
@@ -37,6 +39,7 @@ function recordText({ names, summary, status, organization, links }: RecordField
     status: status === "ended" ? status : undefined,
     organization,
     links: links?.map(({ url, title }) => ({ url, title })),
+    repositories: repositories?.map(writtenText),
   }
   return `${JSON.stringify(record, null, RECORD_INDENT)}\n`
 }
@@ -44,13 +47,19 @@ function recordText({ names, summary, status, organization, links }: RecordField
 const linkKey = ({ url, title }: ProjectRecord["links"][number]) => JSON.stringify([url, title ?? null])
 
 /** Whether a record says already what each field that is given says. */
-function saysAll({ names, summary, status, organization, links }: RecordFields, record: ProjectRecord): boolean {
+function saysAll(fields: RecordFields, record: ProjectRecord): boolean {
+  const { names, summary, status, organization, links, repositories } = fields
   return (
     (names === undefined || sameSet(names.map(spokenKey), record.names.map(spokenKey))) &&
     (summary === undefined || summary === record.summary) &&
     (status === undefined || status === record.status) &&
     (organization === undefined || organization === record.organization) &&
-    (links === undefined || sameSet(links.map(linkKey), record.links.map(linkKey)))
+    (links === undefined || sameSet(links.map(linkKey), record.links.map(linkKey))) &&
+    (repositories === undefined ||
+      sameSet(
+        repositories.map((text) => entryKey(writtenText(text))),
+        record.repositories.map((entry) => entryKey(writtenEntry(entry))),
+      ))
   )
 }
 

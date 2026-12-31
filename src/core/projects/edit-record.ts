@@ -2,9 +2,11 @@ import { isRecord } from "../describe"
 import { changeLines, valueLine, withKey, type Json } from "../records/changes"
 import { editedNames } from "../records/name-changes"
 import { CLEARABLE_FIELDS, type EditArgs, type GivenLink } from "./edit-checks"
+import { writtenText } from "./record"
+import { editedRepositories } from "./repository-changes"
 
 /** The fields that a call may change, in the order of the format's page. */
-export const EDIT_FIELDS = ["names", "summary", "status", "organization", "links"] as const
+export const EDIT_FIELDS = ["names", "summary", "status", "organization", "links", "repositories"] as const
 
 export type EditField = (typeof EDIT_FIELDS)[number]
 
@@ -30,6 +32,7 @@ function editedLinks(held: readonly Json[], { add_links = [], remove_links = [] 
 function editedValues(record: Json, args: EditArgs): Partial<Record<EditField, { value: unknown }>> {
   const names = (record.names ?? []) as string[]
   const links = (record.links ?? []) as Json[]
+  const repositories = (record.repositories ?? []) as string[]
   const newNames = editedNames(names, args)
   const newLinks = editedLinks(links, args)
   const { status } = args
@@ -45,6 +48,7 @@ function editedValues(record: Json, args: EditArgs): Partial<Record<EditField, {
     // A record that gives no status is that of a project which is going on.
     status: status === undefined || status === (record.status ?? "active") ? undefined : { value: status },
     links: unlessSame(links, newLinks),
+    repositories: unlessSame(repositories, editedRepositories(repositories, args)),
   }
 }
 
@@ -61,7 +65,8 @@ export function editedRecord(record: unknown, args: EditArgs): Json {
 
 /**
  * What goes and what comes in each field that changes, one line each, a value as
- * `write` gives it. Of the links only those that go and those that come.
+ * `write` gives it. Of the links and the repositories only those that go and
+ * those that come, a repository as `writtenEntry` gives it.
  */
 export function projectLines(
   before: unknown,
@@ -70,7 +75,8 @@ export function projectLines(
   write: (value: unknown) => string,
 ): string {
   const line = (value: unknown) => valueLine(value, write)
-  return changeLines(before, after, fields, (field, value) =>
-    field === "links" && Array.isArray(value) && value.every(isRecord) ? value.map(line) : [line(value)],
-  )
+  return changeLines(before, after, fields, (field, value) => {
+    if (field === "repositories") return (value as string[]).map((text) => line(writtenText(text)))
+    return field === "links" && Array.isArray(value) && value.every(isRecord) ? value.map(line) : [line(value)]
+  })
 }

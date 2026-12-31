@@ -12,7 +12,7 @@ export type EditShown = {
   changed: readonly string[]
   /** What goes and what comes, by field. */
   changes: string
-  /** The projects that have a name of this one already, where the call says that both are to have it. */
+  /** The projects that have a name of this one already, or name one of its repositories as it does. */
   shared: readonly string[]
   /** What tells the record that is replaced and the one that replaces it. */
   found: readonly string[]
@@ -53,7 +53,7 @@ export const PROJECT_EDIT_TRANSLATIONS: Translations = {
     Name: "名前",
     Fields: "変更する項目",
     Audience: "公開範囲",
-    "Shared with": "同じ名前のプロジェクト",
+    "Shared with": "同じ名前・リポジトリのプロジェクト",
     Changes: "変更内容",
   },
 }

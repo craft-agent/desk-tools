@@ -82,9 +82,6 @@ tells an agent how to use its tools.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 
-Still planned, off by default: recording the repositories of a project through
-the tools.
-
 Every write goes through your harness's approval and names each item it moves;
 [`docs/permissions.md`](docs/permissions.md) says where a harness needs a rule
 to ask. Nothing is overwritten, and no tool deletes: a trash is emptied by a

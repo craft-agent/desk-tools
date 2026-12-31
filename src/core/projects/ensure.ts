@@ -2,7 +2,7 @@ import { z } from "zod"
 import { ANY_TARGET } from "../targets"
 import { defineTool, type ToolSpec } from "../tool"
 import { requireApproved } from "../writes/prompt"
-import { givenLinkSchema, sharedNameArgument } from "./arguments"
+import { givenLinkSchema, REPOSITORY_FORMS, sharedNameArgument } from "./arguments"
 import { ensurePlan } from "./ensure-plan"
 import { makeProject } from "./make"
 import { PROJECT_STATUSES } from "./record"
@@ -43,6 +43,10 @@ const inputSchema = z.strictObject({
     .describe("For its record: ended for a project that is over; active unless given."),
   organization: z.string().optional().describe("For its record: the company, client or club that it belongs to."),
   links: z.array(givenLinkSchema).optional().describe("For its record: pages of the project."),
+  repositories: z
+    .array(z.string())
+    .optional()
+    .describe(`For its record: its repositories by address: ${REPOSITORY_FORMS}`),
   shared_name: sharedNameArgument,
 })
 

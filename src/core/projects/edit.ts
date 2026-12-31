@@ -6,7 +6,7 @@ import { replaceRecord } from "../records/write"
 import { ANY_TARGET } from "../targets"
 import { defineTool, type ToolSpec } from "../tool"
 import { requireApproved } from "../writes/prompt"
-import { givenLinkSchema, sharedNameArgument } from "./arguments"
+import { givenLinkSchema, REPOSITORY_FORMS, sharedNameArgument } from "./arguments"
 import { CLEARABLE_FIELDS } from "./edit-checks"
 import { editPlan } from "./edit-plan"
 import { EDIT_FIELDS } from "./edit-record"
@@ -14,7 +14,7 @@ import { PROJECT_STATUSES } from "./record"
 import { viewedProject, viewedSchema } from "./view"
 
 const DESCRIPTION = [
-  "Change what is recorded of a project: its names, what it is, its organization, its status and its links.",
+  "Change what is recorded of a project: its names, what it is, its organization, its status, its links and its repositories.",
   "A new name is a change here and never of the folder: both names lead to the project afterwards.",
   "A project that is over gets status ended and leaves the list of what is going on, with its folder as it is.",
   "A text that the call replaces or clears stands in old_summary or old_organization, word for word: view the project first.",
@@ -55,6 +55,14 @@ const inputSchema = z.strictObject({
   status: z.enum(PROJECT_STATUSES).optional().describe("ended for a project that is over; its folder stays."),
   add_links: z.array(givenLinkSchema).optional().describe("Pages of the project."),
   remove_links: z.array(z.string()).optional().describe("Addresses whose links go, as the record has them."),
+  add_repositories: z
+    .array(z.string())
+    .optional()
+    .describe(`Repositories that belong to it, by address: ${REPOSITORY_FORMS}`),
+  remove_repositories: z
+    .array(z.string())
+    .optional()
+    .describe("Entries that go, by address as a view gives them, the ! in front included."),
   clear: z
     .array(z.enum(CLEARABLE_FIELDS))
     .optional()

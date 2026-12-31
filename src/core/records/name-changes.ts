@@ -49,9 +49,14 @@ export function requireOnce(
 /** The key of a value that is told apart by how it is spelled. */
 export const asGiven = (value: string) => value
 
-/** Refuses a call that adds a value which it takes out too. */
-export function requireNotBoth(added: readonly string[], removed: readonly string[]): void {
-  const both = added.find((value) => removed.includes(value))
+/** Refuses a call that adds a value which it takes out too, as `keyOf` tells values apart. */
+export function requireNotBoth(
+  added: readonly string[],
+  removed: readonly string[],
+  keyOf: (value: string) => string = asGiven,
+): void {
+  const out = new Set(removed.map(keyOf))
+  const both = added.find((value) => out.has(keyOf(value)))
   if (both !== undefined) throw invalid(`"${both}" is both added and taken out. Leave it out of one of the two.`)
 }
 

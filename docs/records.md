@@ -106,7 +106,8 @@ An address is that of the host and the path, on any host:
 - Where the remote of a clone goes by an alias of ssh, such as
   `github-work:acme/shop.git`, the host is the alias: `github-work/acme/shop`.
 
-An agent that looks at the project is told these addresses. Once the layout says
+An agent that looks at the project is told these addresses, and what another
+project has of an owner that this one names. Once the layout says
 [where clones lie](layout.md#where-clones-lie), it is also told each clone that
 belongs to the project, with its path, and which of the addresses no clone was
 found of. Nothing is cloned, and no service is asked.

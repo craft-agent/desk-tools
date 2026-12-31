@@ -28,6 +28,9 @@ describe("an address", () => {
     ["github.com/acme/shop/", SHOP],
     ["github.com/acme/shop.git/", SHOP],
     ["github.com/acme/shop/.git", SHOP],
+    ["github.com/acme/shop.GIT", SHOP],
+    ["github.com/acme/shop.git.git", SHOP],
+    ["github.com/acme/shop.git/.git", SHOP],
     ["github-work:acme/shop", "github-work/acme/shop"],
     ["github-work/acme/shop", "github-work/acme/shop"],
     ["https://github.com/acme/shop/pull/12?w=1#top", `${SHOP}/pull/12`],
@@ -48,7 +51,12 @@ describe("an address", () => {
   })
 
   test("is read again from its own text as it was", () => {
-    for (const given of ["git@[2001:db8::1]:acme/shop", "https://git.sr.ht/~jane/shop", "github-work:acme/a:b"]) {
+    for (const given of [
+      "git@[2001:db8::1]:acme/shop",
+      "https://git.sr.ht/~jane/shop",
+      "github-work:acme/a:b",
+      "github.com/acme/shop.git.git",
+    ]) {
       expect(textOf(textOf(given)!)).toBe(textOf(given)!)
     }
   })
@@ -70,6 +78,8 @@ describe("an address", () => {
     "jane:s3cret@github.com/acme/shop",
     "https://jane:s3/cret@github.com/acme/shop",
     "https://s3/cret@github.com/acme/shop",
+    "https://s3/cr/et@github.com/acme/shop",
+    "https://jane:12/s3/cret@github.com/acme/shop",
     "https://jane:s3?cret@github.com/acme/shop",
     "https://jane:s3#cret@github.com/acme/shop",
   ])("is none of %s, whose password is badly written", (given) => {
@@ -113,6 +123,7 @@ describe("an address", () => {
     "github.com/acme/\u0007shop",
     "github.com/acme/\u3000shop",
     "https://git.example:port/acme/shop",
+    "https://github.com/acme/shop/tree/kit@1.0.0/src",
   ])("is none of %j", (given) => {
     expect(repositoryAddress(given)).toBeUndefined()
   })

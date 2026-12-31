@@ -1,6 +1,6 @@
 ---
 name: desk-projects
-description: 'Use when somebody calls one of the person''s projects by another name than its folder has, asks what a project is, whether it is still going on, whom it belongs to or where its pages are, wants a new project on the desk, or says that one has another name or is over ("what is AGS?", "which projects do we have for Acme Holdings?", "what is going on at the moment?", "what was Merger about?", "where is the website of the shop?", "set up a project for the shop", "it is called Boathouse now", "that project is over", その略称は何の案件, このプロジェクトは何, 進行中のプロジェクトは, 終わったプロジェクト, あの会社の案件の一覧, 案件のサイトの URL, 案件の別名, 新しいプロジェクトを作って, 案件の名前が変わった, この案件はもう終わった). Covers finding a project by any of its names, what to do when a name fits none or several, making a project, changing what is recorded of one, and what may be said of a project outside. Not for what lies in a project''s folder, for the instructions that hold there, for the people who work on it, or for its repositories.'
+description: 'Use when somebody calls one of the person''s projects by another name than its folder has, asks what a project is, whether it is still going on, whom it belongs to, where its pages or the clones of its repositories are or which project a repository belongs to, wants a new project on the desk, or says that one has another name or is over ("what is AGS?", "which projects do we have for Acme Holdings?", "where is the clone of the shop?", "put this into the shop''s repository", "set up a project for the shop", "it is called Boathouse now", "that project is over", その略称は何の案件, このプロジェクトは何, 進行中のプロジェクトは, あの会社の案件の一覧, 案件のサイトの URL, 案件のリポジトリ, クローンはどこ, このリポジトリはどの案件, 新しいプロジェクトを作って, 案件の名前が変わった, この案件はもう終わった). Covers finding a project by any of its names, making one, changing what is recorded of it, its repositories, and what may be said of a project outside. Not for what lies in a project''s folder, for the instructions that hold there, for the people who work on it, or for branches, pull requests and issues.'
 metadata:
   toolset: projects
 ---
@@ -9,14 +9,14 @@ metadata:
 
 A project's folder has one name, and people have others for it. A record gives
 these names, and with them what the project is, whether it is going on, which
-organization it belongs to, and links to its pages. That a project has none is no
-mistake.
+organization it belongs to, links to its pages, and its repositories. That a
+project has none is no mistake.
 
 | Tool                  | Does                                                                             | Writes |
 | --------------------- | -------------------------------------------------------------------------------- | ------ |
 | `desk_project_read`   | shows one project by any of its names, and lists the projects with what they are | no     |
 | `desk_project_ensure` | makes a project with its folders and its record, or adds what one lacks          | yes    |
-| `desk_project_edit`   | changes a record: names, what the project is, its status, organization and links | yes    |
+| `desk_project_edit`   | changes a record: names, summary, status, organization, links and repositories   | yes    |
 
 Where these tools are missing, the person has not turned on the toolset
 `projects`. The other tools of the desk take the recorded names all the same.
@@ -45,6 +45,10 @@ takes a project takes these names.
   `{"method":"list","organization":"Acme Holdings"}` gives its projects. One whose
   record names no organization or cannot be read is not among them: list all, and
   say which could belong there too.
+- **When you have a repository**,
+  `{"method":"list","status":"all","repository":"github.com/acme/shop"}` gives the
+  project that it belongs to. Any URL of it will do as well, such as that of its
+  remote or of a pull request.
 
 ## What the answer says
 
@@ -56,7 +60,8 @@ takes a project takes these names.
 - `status` is there only where a record is. A project without one counts as going
   on. A list gives what is going on and only counts the rest in `ended_total`.
   Where somebody asks for all projects, ask for all: `"status":"all"`.
-- `links` come with a `view`, not with a list.
+- `links` come with a `view`, not with a list, and so does what is known of the
+  clones (see "Its repositories").
 - `record` is `broken` where the file has to be put right, and `problems` says
   where. Tell the person once: until then nobody finds the project by its other
   names, and no tool changes the record.
@@ -72,16 +77,20 @@ takes a project takes these names.
 `{"area":"Projects","name":"Acme","names":["Acme Garden Shop"],"summary":"The website and the shop of a maker of garden tools."}`
 
 - **The person says that there is to be a project.** Look first whether it is
-  there under another name. A job alone needs none: it has its draft.
+  there under another name, with `{"method":"list","status":"all"}`. A job alone
+  needs none: it has its draft.
 - **The folder keeps its name for good**, so ask where it is not plain: short, as
   people will type it, without the year or the state of things.
 - **`names` holds what people call it**, first the name to use in a text. Where
-  there is only a nickname, put the folder's name in front of it.
+  there is only a nickname, put the folder's name in front of it. Where people say
+  the client's name and mean the project, that is one of its names too.
 - **The area decides who may see the project**, its name included. Where the person
   has not said which, `desk_layout_read {"method":"view"}` shows those that are
-  open to you with the audience of each: propose the one that holds projects of its
-  kind, and ask. Where not even the name is for everybody who sees that area, the
-  person marks the name in the layout and makes the folder themselves.
+  open to you with the audience of each. Take the one that holds projects of its
+  kind, since the question that the call draws names it, and say which it was. Ask
+  before only where several would do. Where not even the name is for everybody who
+  sees that area, the person marks the name in the layout and makes the folder
+  themselves.
 - **Give what the person told you and nothing else.** An empty field misleads
   nobody, and can be filled in later. Write a date with its year, since the record
   is read years later, and say which year you took.
@@ -96,21 +105,23 @@ takes a project takes these names.
 ## Changing a record
 
 `desk_project_edit` names what goes, so look at the record first: with a `view`,
-or in the answer that has just shown it. Put all that belongs together into one
-call, so that the person is asked once. A project without a record gets one with
-`desk_project_ensure` instead, which takes the same fields. Folders that the
-layout asks for and that are missing come with it.
+or in the answer that has just shown it. A call that only adds needs no look. Put
+all that belongs together into one call, so that the person is asked once. A
+project without a record gets one with `desk_project_ensure` instead, which takes
+the same fields. Folders that the layout asks for and that are missing come with
+it.
 
 | The person says           | The call has                                                                             |
 | ------------------------- | ---------------------------------------------------------------------------------------- |
 | "It is called … now"      | `main_name` with the new name; the old ones stay and still lead there                    |
 | "People also say …"       | `add_names`                                                                              |
 | "Nobody says … any more"  | `remove_names`; tell them where the name leads then: nowhere, or to another project      |
-| "It is over"              | `"status":"ended"`; what became of it goes into the summary                              |
+| "It is over"              | `"status":"ended"`; what became of it goes into `summary`, with the old one beside it    |
 | "It belongs to … now"     | `organization`, and in `old_organization` the one that is there                          |
 | "That is no longer right" | `summary` with the whole new text, and in `old_summary` the whole old one                |
 | "That has to go"          | `"clear":["summary"]` with `old_summary`, or `remove_links` with the address of the page |
 | "Its page is …"           | `add_links`                                                                              |
+| "Its code is in …"        | `add_repositories` (see "Its repositories")                                              |
 | "Undo that"               | nothing: this is for `desk_trash_restore`, as below                                      |
 
 - **The folder never changes with it.** Do not rename it by hand either: settings
@@ -120,10 +131,47 @@ layout asks for and that are missing come with it.
 - **To take a change back**:
   `desk_trash_restore {"items":[{"entry":"<replaced>","to":"<restore_to>","replace":true}]}`,
   with both from the answer to the change. Later, `desk_trash_read` with the
-  project lists the versions of its record. The whole version comes back, so tell
-  the person before what else goes with it.
+  project lists the versions of its record. The whole version comes back, and every
+  change since goes: say so before. Where you have no tools for the trash, change it
+  back with another `desk_project_edit`.
 - **To let a whole record go**, give its `record_file` to `desk_trash_add`. The
   project stays. Say by which name it is found from then on.
+
+## Its repositories
+
+A record names them by address: `github.com/acme/shop` for one, and
+`github.com/acme` for every one that the owner has or will have. `!` in front leaves
+one out. The more exact address wins: what another project names by itself is not of
+the one that names the owner. `repositories_elsewhere` in a `view` says which those
+are, and two projects that name one alike both have it.
+
+- **Where to work**: `clones` in a `view` gives the path of each clone on this machine.
+  That one is there says nothing of its state. Look with git before you work in it or
+  say that the code is there. Where somebody asks for the place alone, the path will
+  do.
+- **What can be missing**: `without_clone` names what no clone was found of. Of an
+  owner you see only what is cloned, and the rest the service knows. A clone can also
+  be on another machine: make none unasked. `clones_unread` names folders that could
+  not be searched, and with `clones_incomplete` the search stopped early. Without
+  `clones` nothing was looked for, since the record names no repository or the layout
+  no folder for clones.
+- **To put a file into one**, such as one from a draft, copy it into the clone with
+  your own means, never with the tools of the desk, and commit it as that repository
+  asks for. Push only where the person says so. The draft stays until they let go of
+  it.
+- **To record one**, take `repositories` in `desk_project_ensure`, or
+  `add_repositories` in `desk_project_edit`. The URL of a remote will do. Leave out a
+  user and a password, since the question can show what you give, and tell the person
+  that one stood there. Record what they said: one repository is not its owner's whole
+  account. Where they mean all of them, name the owner, and nobody has to add the
+  next one. Take out its single ones in the same call, since the owner takes them in.
+- **To take one out**, give the entry as a `view` has it in `remove_repositories`. One
+  of an owner's goes with `!`:
+  `{"project":"Acme","add_repositories":["!github.com/acme/old-site"]}`.
+- **To give one to another project**, add it there by itself. The one that names its
+  owner has it no more then. One that names it by itself keeps it until you take it
+  out there. To give it back to the one that names the owner, only take it out of the
+  other.
 
 ## When a name is refused
 

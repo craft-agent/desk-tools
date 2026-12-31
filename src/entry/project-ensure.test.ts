@@ -104,11 +104,24 @@ describe("the question before a project is made", () => {
 
   test.each([
     ["en", "Shared with: Projects/Quay"],
-    ["ja", "同じ名前のプロジェクト: Projects/Quay"],
+    ["ja", "同じ名前・リポジトリのプロジェクト: Projects/Quay"],
   ])("names in %s the projects that have a name of it, where the call says so", async (language, fact) => {
     const records = { "Projects/Quay": { names: ["AGS"] } }
     const { file } = await cardDesk([{ name: "Projects" }], ["Projects/Quay"], records)
     expect(await asked(file, { ...ARGS, shared_name: true }, { language })).toContain(fact)
+  })
+
+  test.each([
+    ["en", "Shared with: Projects/Quay"],
+    ["ja", "同じ名前・リポジトリのプロジェクト: Projects/Quay"],
+  ])("shows in %s the addresses alone, and who names one of them", async (language, fact) => {
+    const records = { "Projects/Quay": { repositories: ["github.com/acme/shop"] } }
+    const { file } = await cardDesk([{ name: "Projects" }], ["Projects/Quay"], records)
+    const repositories = ["https://jane:hunter2@GitHub.com/acme/shop.git", "!git@github.com:acme/old.git"]
+    const message = await asked(file, { area: "Projects", name: "Acme", repositories }, { language })
+    expect(message).toContain(fact)
+    expect(message).toContain('"github.com/acme/shop",\n    "!github.com/acme/old"\n')
+    expect(message).not.toMatch(/jane|hunter2/)
   })
 
   test("is not asked where the call cannot run", async () => {
