@@ -1,6 +1,6 @@
 # desk-tools
 
-Desk tools for coding agents: drafts, an inbox, projects and a restorable trash.
+Desk tools for coding agents: drafts, an inbox, a restorable trash, projects and people.
 
 It runs in OpenCode, Claude Code, Codex, Grok Build, Antigravity, Hermes Agent
 and any other MCP host, and needs [Node.js](https://nodejs.org/) 24 or later.

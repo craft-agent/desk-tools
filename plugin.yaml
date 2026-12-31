@@ -1,6 +1,6 @@
 name: desk-tools
 version: 0.1.1
-description: "Desk tools for coding agents: drafts, an inbox, projects and a restorable trash."
+description: "Desk tools for coding agents: drafts, an inbox, a restorable trash, projects and people."
 manifest_version: 1
 requires_hermes: ">=0.22"
 provides_tools:
