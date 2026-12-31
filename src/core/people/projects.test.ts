@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { refusal } from "../layout/desk.testing"
 import { removeTemporaryFolders, withMode } from "../layout/load.testing"
 import type { AreaProjects } from "../layout/desk"
+import { nameKey } from "../layout/names"
 import type { KnownProject } from "../projects/known"
 import { putCard } from "../projects/known.testing"
 import { personProjects } from "./projects"
@@ -38,6 +39,8 @@ const given = (project: string, note: string, extra: Record<string, unknown> = {
   ...extra,
 })
 
+const acme = (note: string) => given("Projects/Acme", note, { name: "Acme Garden Shop" })
+
 async function desk(people: Record<string, object>, areas: unknown[] = AREAS, folders = FOLDERS) {
   const made = await peopleDesk(people, areas, folders, RECORDS)
   await putCard(made.root, "Projects/Acme.json", { names: ["Acme Garden Shop"] })
@@ -52,8 +55,8 @@ describe("a project of a record", () => {
     const paths = ["projects/ACME", "Projects/Acme Garden Shop", "Projects/oldshop", "work/beta"]
     const { file } = await desk({ jane: jane(...paths) })
     expect(await projectsOf(file)).toEqual([
-      given("Projects/Acme", "ACME"),
-      given("Projects/Acme", "Acme Garden Shop"),
+      acme("ACME"),
+      acme("Acme Garden Shop"),
       given("Projects/OldShop", "oldshop"),
       given("Work/Beta", "beta"),
     ])
@@ -107,7 +110,7 @@ describe("a project of a record", () => {
     const marked = [{ name: "Projects" }, { name: "Work", projects: [{ name: "Merger", audience: "restricted" }] }]
     const there = await desk(people, marked, ["Projects/Acme", "Work/Merger"])
     const hidden = JSON.parse(await answer(there.file, there.root))
-    expect(hidden.people[0].projects).toEqual([given("Projects/Acme", "Acme")])
+    expect(hidden.people[0].projects).toEqual([acme("Acme")])
     const elsewhere = [{ name: "Projects" }, { name: "Work", projects: [{ name: "Other", audience: "restricted" }] }]
     const gone = await desk(people, elsewhere, ["Projects/Acme", "Work/Other"])
     expect(JSON.parse(await answer(gone.file, gone.root))).toEqual(hidden)
@@ -126,7 +129,7 @@ describe("a project of a record", () => {
     async () => {
       const { file, root } = await desk({ jane: jane("Work/Merger", "Projects/Acme") })
       await withMode(join(root, "Work"), 0o300, async () => {
-        expect(await projectsOf(file)).toEqual([given("Projects/Acme", "Acme")])
+        expect(await projectsOf(file)).toEqual([acme("Acme")])
         expect((await find(file, "Jane")).left_out).toEqual(["Work", "Vault"])
       })
       const open = await desk({ jane: jane("Work/Beta") }, [{ name: "Work" }], ["Work/Beta"])
@@ -138,13 +141,14 @@ describe("a project of a record", () => {
 })
 
 describe("a record's path that a visible folder matches by another spelling", () => {
-  const area = { area: { name: "Projects" } } as AreaProjects
+  const area = { area: { name: "Projects", marks: new Map(), withoutFolder: new Map() } } as unknown as AreaProjects
   const visible = { name: "acme", area: "Projects", path: "Projects/acme" } as KnownProject
   const known = (hidden: string[]) => {
-    const entry = { ...area, hidden: new Set(hidden), unlisted: false }
-    return { areas: [entry], projects: [visible], unread: [], strayIn: [] }
+    const entry = { ...area, projects: [], hidden: new Set(hidden), unlisted: false }
+    const isWithheld = (_: unknown, name: string) => hidden.some((other) => nameKey(other) === nameKey(name))
+    return { areas: [entry], projects: [visible], isWithheld }
   }
-  const recorded = [{ project: "Projects/Acme", roles: [] }]
+  const recorded = [{ project: "Projects/Acme", roles: [], otherKeys: [] }]
 
   // Only a volume that keeps the two spellings apart can hold both folders.
   test("is left out where a hidden folder can be meant", () => {
@@ -153,7 +157,8 @@ describe("a record's path that a visible folder matches by another spelling", ()
   })
 
   test("is the visible one where none is hidden", () => {
-    expect(personProjects(known(["Other"]), new Set(), recorded)).toEqual([{ project: "Projects/acme" }])
+    const told = personProjects(known(["Other"]), new Set(), recorded)
+    expect(told.map(({ shown }) => shown)).toEqual([{ project: "Projects/acme" }])
   })
 })
 

@@ -1,17 +1,17 @@
 import { z } from "zod"
-import { isRefusal, ToolError } from "../errors"
 import { readShape } from "../items/fields"
 import { realDisk } from "../moves/disk"
+import { approvedPlan } from "../records/refusals"
+import { replaceRecord } from "../records/write"
 import { ANY_TARGET } from "../targets"
-import { defineTool, type ToolContext, type ToolSpec } from "../tool"
+import { defineTool, type ToolSpec } from "../tool"
 import { requireApproved } from "../writes/prompt"
 import { givenLinkSchema, sharedNameArgument } from "./arguments"
-import { CLEARABLE_FIELDS, type EditArgs } from "./edit-checks"
+import { CLEARABLE_FIELDS } from "./edit-checks"
 import { editPlan } from "./edit-plan"
 import { EDIT_FIELDS } from "./edit-record"
 import { PROJECT_STATUSES } from "./record"
 import { viewedProject, viewedSchema } from "./view"
-import { replaceRecord } from "./write"
 
 const DESCRIPTION = [
   "Change what is recorded of a project: its names, what it is, its organization, its status and its links.",
@@ -73,20 +73,6 @@ const outputSchema = z.object({
 })
 
 /**
- * The plan of a run. An approved call could run a moment before, so a refusal
- * then says that something has changed since, whatever it says.
- */
-async function approvedPlan(args: EditArgs, ctx: ToolContext, initCommand: string) {
-  try {
-    return await editPlan(args, ctx, initCommand)
-  } catch (error) {
-    if (ctx.described === undefined || !isRefusal(error)) throw error
-    const message = "What the approval showed has changed. Look at the project again, then repeat the call."
-    throw new ToolError("stale", message, { cause: error })
-  }
-}
-
-/**
  * The tool that changes what is recorded of a project. `initCommand` is the
  * command that makes a layout, as a person types it, which a refusal for the
  * layout names.
@@ -123,7 +109,7 @@ export function projectEditTool(initCommand: string): ToolSpec {
       return (await editPlan(args, ctx, initCommand)).description
     },
     async execute(args, ctx) {
-      const plan = await approvedPlan(args, ctx, initCommand)
+      const plan = await approvedPlan(ctx, "project", () => editPlan(args, ctx, initCommand))
       requireApproved(ctx.described, plan.description)
       const { root, project, changed, home, file, over, text } = plan
       const replaced = await replaceRecord(realDisk, home, file, over, text)

@@ -2,7 +2,15 @@ import { z } from "zod"
 import { isRecord } from "../describe"
 import { isDotName, isPlainName } from "../layout/names"
 import type { RecordProblem } from "../records/problems"
-import { readRecord, RECORD_VERSION, unknownKeys, type Reading, type RecordFormat } from "../records/read"
+import {
+  judgeRecord,
+  readRecordSource,
+  RECORD_VERSION,
+  unknownKeys,
+  type Reading,
+  type RecordFormat,
+  type Source,
+} from "../records/read"
 import { checkedText, nameSchema, textFault } from "../records/text"
 import { withoutSecondFaults } from "../schema-issues"
 
@@ -107,7 +115,21 @@ export const personSchema = z.object({
   projects: z.array(personProjectSchema).max(MAX_PROJECTS, `It holds more than ${MAX_PROJECTS} projects`).optional(),
 })
 
-export type PersonProject = { project: string; roles: readonly string[]; note?: string }
+/** What a call gives for a record, held against its shape before a project of it is looked up by the name given. */
+export const givenPersonSchema = personSchema.extend({
+  projects: z
+    .array(personProjectSchema.extend({ project: z.string() }))
+    .max(MAX_PROJECTS, `It holds more than ${MAX_PROJECTS} projects`)
+    .optional(),
+})
+
+export type PersonProject = {
+  project: string
+  roles: readonly string[]
+  note?: string
+  /** The keys of the entry that the format does not know. */
+  otherKeys: readonly string[]
+}
 
 export type PersonRecord = {
   /** At least one; the first is the one to use in a text. */
@@ -119,22 +141,18 @@ export type PersonRecord = {
   timeZone?: string
   notes: readonly string[]
   projects: readonly PersonProject[]
-  /** The keys that the format does not know, as places in the file. */
+  /** The keys at the top of the file that the format does not know; those of a project are the project's own. */
   otherKeys: readonly string[]
 }
 
 type PersonReading = Reading<PersonRecord>
 
-function otherKeys(value: unknown): string[] {
-  const projects = isRecord(value) && Array.isArray(value.projects) ? value.projects : []
-  return [
-    ...unknownKeys(value, personSchema.shape, []),
-    ...projects.flatMap((entry, at) => unknownKeys(entry, personProjectSchema.shape, ["projects", at])),
-  ]
-}
+type Broken = Extract<PersonReading, { state: "broken" }>
 
 function recordOf(data: z.output<typeof personSchema>, value: unknown): PersonRecord {
   const { names, self = false, handles = {}, languages = [], time_zone, notes = [], projects = [] } = data
+  // The entries as the file gives them, which hold the keys that the schema leaves out.
+  const entries = isRecord(value) && Array.isArray(value.projects) ? value.projects : []
   return {
     names,
     self,
@@ -142,12 +160,13 @@ function recordOf(data: z.output<typeof personSchema>, value: unknown): PersonRe
     languages,
     ...(time_zone !== undefined && { timeZone: time_zone }),
     notes,
-    projects: projects.map(({ project, roles = [], note }) => ({
+    projects: projects.map(({ project, roles = [], note }, at) => ({
       project,
       roles,
       ...(note !== undefined && { note }),
+      otherKeys: unknownKeys(entries[at], personProjectSchema.shape, []),
     })),
-    otherKeys: otherKeys(value),
+    otherKeys: unknownKeys(value, personSchema.shape, []),
   }
 }
 
@@ -165,6 +184,25 @@ function withoutHandles(problem: RecordProblem): RecordProblem {
   return { kind, where: "handles", detail: "A key is given twice in one object; only the last would count." }
 }
 
+/** A reading whose problems quote nothing that can hold a handle. */
+function withoutQuotedHandles<R extends { state: string }>(reading: R | Broken): R | Broken {
+  if (reading.state !== "broken") return reading
+  return { state: "broken", problems: (reading as Broken).problems.map(withoutHandles) }
+}
+
+/** What a reader takes a record's text for. */
+export function judgePerson(text: string): PersonReading {
+  return withoutQuotedHandles(judgeRecord(text, JSON.parse(text), FORMAT))
+}
+
+/** Reads the record of a person as `readPersonFile` does, with its text where it is valid. */
+export async function readPersonSource(
+  file: string,
+  signal?: AbortSignal,
+): Promise<Source<PersonRecord> | { state: "missing" }> {
+  return withoutQuotedHandles(await readRecordSource(file, FORMAT, signal))
+}
+
 /**
  * Reads the record of a person; a link is not followed. It throws for a
  * cancellation alone, since nothing in a file may stop a call.
@@ -173,7 +211,6 @@ export async function readPersonFile(
   file: string,
   signal?: AbortSignal,
 ): Promise<PersonReading | { state: "missing" }> {
-  const reading = await readRecord(file, FORMAT, signal)
-  if (reading.state !== "broken") return reading
-  return { state: "broken", problems: reading.problems.map(withoutHandles) }
+  const source = await readPersonSource(file, signal)
+  return source.state === "there" ? { state: source.state, record: source.record } : source
 }

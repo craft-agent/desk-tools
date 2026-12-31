@@ -3,28 +3,16 @@ import { countSchema, itemKindSchema, readShape } from "../items/fields"
 import { sumOf } from "../items/rows"
 import { walkBudget, type WalkBudget } from "../items/walk"
 import { openDesk } from "../layout/desk"
-import { OWNER_FOLDER_MODE } from "../layout/folders"
 import { fromDesk } from "../moves/box"
-import { realDisk } from "../moves/disk"
-import { restore, restoreOver, type Replaced } from "../moves/move"
 import { ANY_TARGET } from "../targets"
 import { confirmWrite, defineTool, type ToolContext, type ToolSpec } from "../tool"
-import {
-  destinationOverlaps,
-  instructionsAt,
-  instructionsError,
-  landingAt,
-  moveIntoWay,
-  overFacts,
-  requireRoom,
-  type Landing,
-  type Made,
-} from "../writes/destination"
-import { lookThrough, MAX_ITEMS, requireSafeSize, requireSafeTotal, WRITE_LIMITS, type Looked } from "../writes/look"
+import { destinationOverlaps, instructionsAt, instructionsError } from "../writes/destination"
+import { lookThrough, MAX_ITEMS, requireSafeTotal, WRITE_LIMITS, type Looked } from "../writes/look"
 import { asMessage, requireApproved, requireReadable } from "../writes/prompt"
 import { judgeAll } from "../writes/refusals"
 import { runItems } from "../writes/run"
 import { namedEntry, openEntry, type Asked, type OpenedEntry } from "./entry"
+import { bringBack, landed, type Landed } from "./landing"
 import { describeRestore, type Returning } from "./restore-prompt"
 
 export { TRASH_RESTORE_TRANSLATIONS } from "./restore-prompt"
@@ -86,51 +74,33 @@ const outputSchema = z.object({
   errors: z.record(z.string(), z.string()).optional().describe("What was not brought back and why, by path."),
 })
 
-type Landed = OpenedEntry & { landing: Landing }
-
 /**
  * The third stage: by a few looks, that no two items touch, that each way is
  * the desk's own and its name can be had, and that the volume and the folders
  * allow the move.
  */
-async function landAll(items: readonly OpenedEntry[], paths: readonly string[]): Promise<Landed[]> {
+async function landAll(items: readonly OpenedEntry[], paths: readonly string[]): Promise<Landed<OpenedEntry>[]> {
   const moving = items.map((item) => ({ ...item, source: item.entry }))
   const overlapping = destinationOverlaps(moving)
   return judgeAll(moving, paths, async (item) => {
     const overlap = overlapping.get(item)
     if (overlap) throw overlap
-    const { at, path, box, home, destination } = item
-    const landing = await landingAt(destination, item)
-    if (landing.over) requireSafeSize(Number(landing.over.found.size ?? 0), path)
-    const also = landing.over ? [box.at, home.trash.at] : [box.at]
-    await requireRoom({ at, path, into: landing.folder, also })
-    return { ...item, landing }
+    return landed(item)
   })
 }
 
 /** The last stage: the walk through an item where it lies in its box. */
-async function walked(item: Landed, budget: WalkBudget, signal?: AbortSignal): Promise<Landed & Looked & Returning> {
+async function walked(
+  item: Landed<OpenedEntry>,
+  budget: WalkBudget,
+  signal?: AbortSignal,
+): Promise<Landed<OpenedEntry> & Looked & Returning> {
   const { at, way, home, given, destination } = item
   const looked = await lookThrough({ at, way, path: fromDesk(home.trash, at) }, budget, signal)
   // What lies in the inbox is data, wherever it came from.
   const instructions = item.inbox ? [] : instructionsAt(destination, looked.measured)
   if (instructions.length > 0 && !item.instructionFiles) throw instructionsError(given, instructions)
   return { ...item, ...looked, instructions }
-}
-
-/**
- * Moves one item back. The folders that are made for it go again where it does
- * not arrive.
- */
-async function bringBack(item: Landed & Looked): Promise<{ made: Made[]; moved: Replaced }> {
-  const { at, found, box, home, destination, landing } = item
-  const mode = home.trash.closed ? OWNER_FOLDER_MODE : undefined
-  return moveIntoWay(destination, mode, async () => {
-    const entry = { box, item: { at, found } }
-    const { over } = landing
-    if (over === undefined) return restore(realDisk, entry, landing.at)
-    return restoreOver(realDisk, entry, over, home.trash, await overFacts(landing, over))
-  })
 }
 
 /**
@@ -206,7 +176,10 @@ export function trashRestoreTool(initCommand: string): ToolSpec {
       requireApproved(ctx.described, description)
       await confirmWrite(WRITE, ctx, asMessage(description))
       // A file that gives way goes into the trash of the place where it lies.
-      const trashesOf = ({ box, home, landing }: Landed) => [box.trash, ...(landing.over ? [home.trash] : [])]
+      const trashesOf = ({ box, home, landing }: Landed<OpenedEntry>) => [
+        box.trash,
+        ...(landing.over ? [home.trash] : []),
+      ]
       const { done, errors } = await runItems(items, ctx.signal, trashesOf, async (item) => {
         const { kind, bytes, files } = item.measured
         const { made, moved } = await bringBack(item)

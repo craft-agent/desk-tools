@@ -52,6 +52,28 @@ that came or changed while the question was open stays, also where the change
 lies deep in a folder. No option answers the question, and an agent can be
 [kept from the command](permissions.md#the-command-that-deletes) as well.
 
+The trash of the [records of people](people.md) is taken along where neither
+`--project` nor `--no-project` is given and the command may see what is
+`restricted`; without that clearance its folder is named as closed, like an area.
+It has one line, with no name, file or entry, and the question counts what lies
+there. One person can have several versions there, one for each change:
+
+```text
+.people: 3 versions of people's records, 4.0 kB, the oldest from 2026-05-12
+```
+
+Where something was written into one of them after it was let go, the line ends
+in how many are `changed since`. What stays is told as `a record of a person`
+with the reason, and what is not taken there by its number alone.
+
+Somebody who asks to be forgotten can be deleted alone. `--person jane-doe`, the
+name of the record's file without `.json`, takes the versions of that one record,
+whatever state their entries are in, and looks at no other trash. A name that is
+spelled as no record there is counts for those that a volume takes it for. What
+nobody can make out or read is still counted, since it can be the same person's.
+`desk_person_discard`, and `desk_person_read` `discarded` with a `person`, give the
+whole command.
+
 What stands behind an item says more of it:
 
 | Mark            | Means                                                                                                     |
@@ -64,15 +86,16 @@ What stands behind an item says more of it:
 
 It takes these options:
 
-| Option                   | What it does                                                                                       |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| `--check`                | show the same and delete nothing; the one way to run it without a terminal                         |
-| `--project <name>`       | the trash of one project alone                                                                     |
-| `--no-project`           | the trashes of the inbox and of the drafts at the root alone                                       |
-| `--older-than <days>`    | only what was let go at least so many whole days ago, 1 to 3650                                    |
-| `--layout-file <path>`   | the [layout](layout.md) of the desk, else as for the tools                                         |
-| `--clearance <audience>` | what the command shows and deletes, else as for the tools: what is `restricted` needs `restricted` |
-| `--open-places <places>` | what is open beyond the clearance, as for the [tools](settings.md)                                 |
+| Option                   | What it does                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `--check`                | show the same and delete nothing; the one way to run it without a terminal                            |
+| `--project <name>`       | the trash of one project alone                                                                        |
+| `--no-project`           | the trashes of the inbox and of the drafts at the root alone                                          |
+| `--person <record>`      | only the versions of this record of a person, by the name of its file; needs `--clearance restricted` |
+| `--older-than <days>`    | only what was let go at least so many whole days ago, 1 to 3650                                       |
+| `--layout-file <path>`   | the [layout](layout.md) of the desk, else as for the tools                                            |
+| `--clearance <audience>` | what the command shows and deletes, else as for the tools: what is `restricted` needs `restricted`    |
+| `--open-places <places>` | what is open beyond the clearance, as for the [tools](settings.md)                                    |
 
 It ends with 0 when all went, when there was nothing and after `--check`, with 1
 when nothing was agreed to or something of it stayed, and with 2 for a mistake
@@ -94,12 +117,18 @@ Off by default. Says what is [recorded](records.md) of the projects, makes a pro
 
 ## People (`people`)
 
-Off by default. Says who somebody is, by what is [recorded](people.md) of them.
+Off by default. Says who somebody is, by what is [recorded](people.md) of them,
+records a person, changes what is recorded of one, and lets a record go and
+brings it back.
 It is personal data, and no tool of another toolset says a word of it.
 
-| Tool               | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Class |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `desk_person_read` | find everybody that a name or a handle from a message can mean, by a handle or a whole name, with the names of others that hold it, and where nothing matches whole by the hints of a handle on another service or a part of a name (`find`), and list the people there are records of, or those who work on one project, in pages (`list`); with the languages to write in, the time zone, projects and the services each has a handle on, with notes only of somebody who is looked up, and with handles only for the services that the call names | read  |
+| Tool                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Class             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `desk_person_read`    | find everybody that a name or a handle from a message can mean, by a handle or a whole name, with the names of others that hold it, and where nothing matches whole by the hints of a handle on another service or a part of a name (`find`), and list the people there are records of, those who work on one project or your own record alone, in pages (`list`); with the languages to write in, the time zone, projects and the services each has a handle on, with notes only of somebody who is looked up, and with handles only for the services that the call names; a project has the name that its record gives it, and one whose record says it has ended is marked; and list the versions of records in the trash of the records of people, the last one first and in pages (`discarded`), with the command that deletes them, or those of one record alone | read              |
+| `desk_person_ensure`  | record a person: the names, handles, languages, time zone, notes and projects that the call gives, and whether the record is your own; a record that is there and says it all stays as it is, and another one is refused; so is a name or a handle that somebody else has, unless the call says that the two are two people; what it writes is a new record, never one that is there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | idempotent change |
+| `desk_person_edit`    | change what is recorded of a person, whom the record's file or a whole name that nobody else has names: the main name, and names, handles, languages, time zone, notes and projects that come or go; what it replaces or takes out is named in the call as the record has it; it keeps the keys that it does not know and the entry of a project that is closed to the harness, and the version before goes into the trash of the records of people                                                                                                                                                                                                                                                                                                                                                                                                                    | overwrite         |
+| `desk_person_discard` | move the record of a person, one that was a mistake or is not wanted any more, into the trash of the records of people, asking the person every time; a broken one goes by the name of its file; no project changes; the answer names the other records in which the person still stands, with the services on which each has a handle of theirs and whether a note there names them, the records that are broken, and the command that deletes the versions of this record alone                                                                                                                                                                                                                                                                                                                                                                                      | administrative    |
+| `desk_person_restore` | bring a version of a record back from that trash to where it lay, whole, asking the person every time; a record that lies there by now is refused unless the call says to replace it, and then goes into the trash first                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | administrative    |
 
 ## Grants (`grants`)
 

@@ -4,18 +4,6 @@ import { problemOf, type RecordProblem } from "../records/problems"
 import { projectsNamed } from "./find"
 import type { KnownProject } from "./known"
 
-export function invalid(message: string, reason?: string): ToolError {
-  return new ToolError("invalid_argument", message, reason === undefined ? {} : { details: { reason } })
-}
-
-/** The refusal of what a record cannot hold, naming each problem as a broken record names its own. */
-export function unholdableError(problems: readonly RecordProblem[]): ToolError {
-  const told = problems.map(({ where, detail }) => (where === "" ? detail : `${where}: ${detail}`)).join(" ")
-  return new ToolError("invalid_argument", `A record cannot hold what the call gives. ${told}`, {
-    details: { problems: problems.map(problemOf) },
-  })
-}
-
 export function brokenRecordError(path: string, file: string, problems: readonly RecordProblem[]): ToolError {
   const message = `The record of "${path}" is broken. A person puts it right first: ${file}.`
   const details = { reason: "broken_record", problems: problems.map(problemOf) }

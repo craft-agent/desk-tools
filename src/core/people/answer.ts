@@ -1,16 +1,14 @@
 import { z } from "zod"
-import { ToolError } from "../errors"
 import { countSchema, nextCursorField } from "../items/fields"
 import { byName } from "../items/rows"
-import { openDesk, type Desk } from "../layout/desk"
+import { openDesk } from "../layout/desk"
 import { compareNames } from "../layout/names"
-import { layoutCommand } from "../layout/refusal"
 import { pageRequest, type Order } from "../page"
 import { findKnownProject } from "../projects/find"
 import { knownProjects } from "../projects/known"
 import { problemOf, problemSchema } from "../records/problems"
 import type { ToolContext } from "../tool"
-import { readPeople, type People, type Person } from "./folder"
+import { peopleFolder, readPeople, type People, type Person } from "./folder"
 import { serviceKey } from "./handles"
 import { personsMeant, type Match } from "./match"
 import { closedAreas, personProjects } from "./projects"
@@ -25,6 +23,7 @@ type PeopleArgs = {
   query?: string
   service?: string
   project?: string
+  self?: true
   contacts?: string[]
   limit?: number
   cursor?: string
@@ -62,25 +61,21 @@ const BY_FIRST_NAME: Order<ShownPerson> = {
   compare: (a, b) => byName(a.value, b.value) || compareNames(a.path, b.path),
 }
 
-function peopleFolder({ layout }: Desk, initCommand: string): string {
-  const folder = layout.folders.people
-  if (folder !== undefined) return folder
-  throw new ToolError(
-    "invalid_argument",
-    `The layout names no folder for the records of people. A person adds one, such as "people": { "folder": "<name>" }, and runs \`${layoutCommand(initCommand, layout.file)}\`.`,
-    { details: { reason: "no_people" } },
-  )
+/** The records that cannot be read, as an answer names them. */
+export function brokenBeside(broken: People["broken"]) {
+  if (broken.length === 0) return {}
+  return {
+    broken_records: broken.slice(0, MAX_BROKEN).map(({ file, problems }) => ({
+      file,
+      problems: problems.map(problemOf),
+    })),
+    broken_records_total: broken.length,
+  }
 }
 
 function beside({ broken, notRecords, unread }: People) {
   return {
-    ...(broken.length > 0 && {
-      broken_records: broken.slice(0, MAX_BROKEN).map(({ file, problems }) => ({
-        file,
-        problems: problems.map(problemOf),
-      })),
-      broken_records_total: broken.length,
-    }),
+    ...brokenBeside(broken),
     ...(notRecords.length > 0 && { not_records: [...notRecords] }),
     ...(unread.length > 0 && { unread: [...unread] }),
   }
@@ -88,10 +83,11 @@ function beside({ broken, notRecords, unread }: People) {
 
 /** The answer of both methods; which project is asked for is settled before a record is read. */
 export async function answerPeople(args: PeopleArgs, ctx: ToolContext, initCommand: string) {
-  const { method, query, service, project, contacts, limit, cursor } = args
+  const { method, query, service, project, self, contacts, limit, cursor } = args
   const isList = method === "list"
   // `find` has no further pages: it takes the order and the most rows from here, and gives no cursor.
-  const pageOf = pageRequest({ read: "people", method, project }, isList ? { limit, cursor } : { limit: MAX_FOUND })
+  const listed = { read: "people", method, project, self }
+  const pageOf = pageRequest(listed, isList ? { limit, cursor } : { limit: MAX_FOUND })
   const desk = await openDesk(ctx, initCommand)
   const folder = peopleFolder(desk, initCommand)
   const known = await knownProjects(desk, ctx.signal)
@@ -108,9 +104,13 @@ export async function answerPeople(args: PeopleArgs, ctx: ToolContext, initComma
   const worksOnAsked = ({ projects = [] }: ShownPerson) =>
     asked === undefined || projects.some((entry) => entry.project === asked)
   const meant = isList ? undefined : personsMeant(recorded.people, query!, service)
+  const isAsked = ({ record }: Person) => self === undefined || record.self
   const rows = meant
     ? meant.matches.map((match) => show(match.person, match))
-    : recorded.people.map((person) => show(person)).filter(worksOnAsked)
+    : recorded.people
+        .filter(isAsked)
+        .map((person) => show(person))
+        .filter(worksOnAsked)
   const page = pageOf(rows, BY_FIRST_NAME)
   return {
     root: desk.layout.root,

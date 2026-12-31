@@ -10,6 +10,7 @@ import { codeOf, type Lie } from "../moves/failures"
 import { lookAt } from "../moves/identity"
 import { relocate, replace, type Item } from "../moves/move"
 import type { TrashHome } from "../trash/places"
+import { changedSince, type RecordNoun } from "./refusals"
 
 /** A record is its owner's alone to read and to change. */
 const RECORD_MODE = 0o600
@@ -40,11 +41,8 @@ export function cannotMake(path: string, cause?: unknown): ToolError {
 }
 
 /** The failure of a call that finds something where it was about to make it. */
-export function appearedError(path: string): ToolError {
-  return new ToolError(
-    "stale",
-    `"${path}" appeared while the call ran. Look at the project again, then repeat the call.`,
-  )
+export function appearedError(path: string, noun: RecordNoun = "project"): ToolError {
+  return changedSince(`"${path}" appeared while the call ran.`, noun)
 }
 
 export function notARecordsFolder(path: string): ToolError {
@@ -85,9 +83,9 @@ export async function makeFolder(at: string, mode: number | undefined, path: str
 }
 
 /** A failure of the move that puts a written record in its place, of which `file` is from the desk's root. */
-function moveFailure(error: unknown, file: string): unknown {
+function moveFailure(error: unknown, file: string, noun: RecordNoun): unknown {
   if (!isToolError(error) || error.details?.reason !== "taken") return writeFailure(error, file)
-  const appeared = appearedError(file)
+  const appeared = appearedError(file, noun)
   // Where the record that was to be replaced could not go back, the caller has to learn where it is.
   const lies = error.details.lies as Lie[] | undefined
   if (lies === undefined) return appeared
@@ -131,8 +129,8 @@ async function withStaged<T>(
 }
 
 /**
- * Writes the record of a project that has none, whole or not at all and over
- * nothing. `home` is that of the records and `file` the record's place, from
+ * Writes a record where there is none, whole or not at all and over nothing.
+ * `home` is that of the records of its kind and `file` the record's place, from
  * the desk's root. The folders of records that are missing are made for their
  * owner alone and added to `made`, which holds them also where a later step
  * fails.
@@ -143,6 +141,7 @@ export async function writeNewRecord(
   file: string,
   text: string,
   made: string[],
+  noun: RecordNoun = "project",
 ): Promise<void> {
   const from = posix.relative(home.path, file)
   const [areaFolder, entry] = [posix.dirname(from), posix.basename(from)]
@@ -161,7 +160,7 @@ export async function writeNewRecord(
       relocate(disk, staged, join(beside, entry), home.trash, facts, home.trash),
     )
   } catch (error) {
-    throw moveFailure(error, file)
+    throw moveFailure(error, file, noun)
   }
 }
 
@@ -177,6 +176,7 @@ export async function replaceRecord(
   file: string,
   over: Item,
   text: string,
+  noun: RecordNoun = "project",
 ): Promise<string> {
   const from = posix.relative(home.path, file)
   const beside = dirname(over.at)
@@ -197,6 +197,6 @@ export async function replaceRecord(
     const { replaced } = await withStaged(beside, basename(over.at), text, place, mode & PERMISSION_BITS)
     return replaced!
   } catch (error) {
-    throw moveFailure(error, file)
+    throw moveFailure(error, file, noun)
   }
 }

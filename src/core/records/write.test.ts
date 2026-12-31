@@ -7,8 +7,8 @@ import { realDisk, type Disk } from "../moves/disk"
 import { faulty } from "../moves/moves.testing"
 import { recordsHome } from "../trash/places"
 import { namesIn } from "../writes/writes.testing"
-import { cardDesk, known, pathsOf, putCard } from "./known.testing"
-import { snapshot } from "./tree.testing"
+import { cardDesk, known, pathsOf, putCard } from "../projects/known.testing"
+import { snapshot } from "../projects/tree.testing"
 import { writeNewRecord } from "./write"
 
 afterEach(removeTemporaryFolders)

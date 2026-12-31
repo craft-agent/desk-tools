@@ -36,6 +36,9 @@ export type NamedEntry = {
   box: Box
 }
 
+/** A box that a call names, as far as looking into it needs. */
+export type HeldBox = Pick<NamedEntry, "given" | "home" | "project" | "box">
+
 /**
  * An entry that was found to hold an item which may go back. `at` is where the
  * item lies in the box, `path` and `from` where it lay.
@@ -60,7 +63,7 @@ function outOfReach(entry: string): ToolError {
   return new ToolError("forbidden", message, { details: { reason: "out_of_reach" } })
 }
 
-function unknownEntry(entry: string): ToolError {
+export function unknownEntry(entry: string): ToolError {
   return new ToolError("not_found", `There is no entry "${entry}" in a trash.`, {
     details: { reason: "unknown_item" },
   })
@@ -160,7 +163,7 @@ async function isFolderOfEntry(at: string, given: string): Promise<boolean> {
   return look !== undefined
 }
 
-async function readHeld({ box, given }: NamedEntry, signal?: AbortSignal) {
+async function readHeld({ box, given }: HeldBox, signal?: AbortSignal) {
   const record = await readRecord(realDisk, box, signal)
   if (record === undefined) throw notRestorable(given, "record")
   try {
@@ -173,7 +176,7 @@ async function readHeld({ box, given }: NamedEntry, signal?: AbortSignal) {
 }
 
 /** What a box holds, with its record and the way to the box. */
-async function heldItem(desk: Desk, named: NamedEntry, signal?: AbortSignal) {
+async function heldItem(desk: Desk, named: HeldBox, signal?: AbortSignal) {
   const { box, home, project, given } = named
   if (!(await isFolderOfEntry(home.at, given))) throw unknownEntry(given)
   // Said of the trash itself, since it takes something away from there to mend it.
@@ -202,20 +205,36 @@ async function changesInbox(names: readonly string[], at: string, kind: BoxRecor
 }
 
 /**
+ * A box and the item in it, where that may go back. `wayBack` gives the way
+ * that the `from` of its record stands for, `undefined` where nothing is put
+ * there.
+ */
+export async function openBox(
+  desk: Desk,
+  held: HeldBox,
+  wayBack: (from: string, look: Look) => WayBelow | undefined,
+  signal?: AbortSignal,
+) {
+  const { given, box } = held
+  const { record, content, way } = await heldItem(desk, held, signal)
+  if (content.state === "empty" || content.state === "leftover") throw notRestorable(given, content.state)
+  if (content.state === "unclear" || content.look.kind !== record.kind) throw notRestorable(given, "unclear")
+  const back = wayBack(record.from, content.look)
+  if (back === undefined) throw notRestorable(given, "place")
+  const { at, look } = content
+  // The walk judges what lies in the item by its name in the box, which every move leaves as it was.
+  if (!isRecorded(box, at, record)) throw notRestorable(given, "unclear")
+  return { record, back, at, look, way }
+}
+
+/**
  * The second stage: the box and what it holds, and the way back that its record
  * gives, which `to` has to name.
  */
 export async function openEntry(desk: Desk, named: NamedEntry, signal?: AbortSignal): Promise<OpenedEntry> {
-  const { given, to, home, inbox, box } = named
-  const { record, content, way } = await heldItem(desk, named, signal)
-  if (content.state === "empty" || content.state === "leftover") throw notRestorable(given, content.state)
-  if (content.state === "unclear" || content.look.kind !== record.kind) throw notRestorable(given, "unclear")
-  const back = wayBack(desk, named, record.from)
-  if (back === undefined) throw notRestorable(given, "place")
-  const { at, look } = content
+  const { given, to, home, inbox } = named
+  const { record, back, at, look, way } = await openBox(desk, named, (from) => wayBack(desk, named, from), signal)
   const name = back.names.at(-1)!
-  // The walk judges what lies in the item by its name in the box, which every move leaves as it was.
-  if (!isRecorded(box, at, record)) throw notRestorable(given, "unclear")
   if (inbox && (await changesInbox(back.names, at, look.kind))) throw notRestorable(given, "place")
   const path = posix.join(home.path, ...back.names)
   if (to !== path) throw otherPlace(given, path)

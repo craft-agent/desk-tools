@@ -36,11 +36,15 @@ describe("a value that a key takes", () => {
     ],
     ["language tags", { languages: ["ja", "pt-BR", "zh-Hant-TW", "es-419", "pt-br"] }, {}],
     ["notes", { notes: ["Short messages."] }, {}],
-    ["projects", { projects: [{ project: "Projects/Acme" }] }, { projects: [{ project: "Projects/Acme", roles: [] }] }],
+    [
+      "projects",
+      { projects: [{ project: "Projects/Acme" }] },
+      { projects: [{ project: "Projects/Acme", roles: [], otherKeys: [] }] },
+    ],
     [
       "a project with roles and a note",
       { projects: [{ project: "Projects/Acme Shop", roles: ["design"], note: "Decides." }] },
-      {},
+      { projects: [{ project: "Projects/Acme Shop", roles: ["design"], note: "Decides.", otherKeys: [] }] },
     ],
   ])("is %s", async (_, given, changes) => {
     const { $schema, ...shown } = given
@@ -145,7 +149,9 @@ describe("a limit", () => {
 
 test("a key that the format does not know breaks nothing and is named by its place", async () => {
   const content = withNames({ nationality: "x", projects: [{ project: "a/b", since: 1 }] })
-  expect(await reading(content)).toMatchObject({ record: { otherKeys: ["nationality", "projects[0].since"] } })
+  expect(await reading(content)).toMatchObject({
+    record: { otherKeys: ["nationality"], projects: [{ otherKeys: ["since"] }] },
+  })
 })
 
 describe("a problem holds no handle", () => {

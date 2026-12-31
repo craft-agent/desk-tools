@@ -1,14 +1,18 @@
 import { mkdir, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { readCalls } from "../items/read.testing"
-import { deskOf, INIT_COMMAND } from "../layout/load.testing"
+import { deskOf, emptyCommand, INIT_COMMAND } from "../layout/load.testing"
 import type { ToolOptions } from "../tool"
 import { personReadTool } from "./read"
 
 /** The folder of the records on the desks of these tests. */
 export const ROLODEX = "rolodex"
 
-export const tool = personReadTool(INIT_COMMAND)
+/** The command that empties the trash of the records of people, as the tools of these tests name it. */
+export const emptyPeople = (layoutFile: string, person?: string) =>
+  `${emptyCommand(layoutFile)}${person === undefined ? "" : ` --person ${person}`}`
+
+export const tool = personReadTool(INIT_COMMAND, emptyPeople)
 
 export const { call, list } = readCalls(tool)
 

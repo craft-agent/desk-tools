@@ -26,6 +26,8 @@ export type TrashHome = {
   veiled?: boolean
   /** The one project whose entries are told. */
   only?: string
+  /** The home of the records of people, whose names a run of the command tells nobody. */
+  people?: true
 }
 
 /**
@@ -85,6 +87,16 @@ export async function recordsHome(desk: Desk, signal?: AbortSignal, only?: strin
     veiled: known.areas.some((entry) => entry.unlisted || isPartlyClosed(desk, entry)),
     ...(only !== undefined && { only }),
   }
+}
+
+/**
+ * The folder of the records of people as a home, where the layout names one.
+ * Its trash is its owner's alone, and no tool of the trash is given it.
+ */
+export function peopleHome(desk: Desk): TrashHome | undefined {
+  const { root, folders } = desk.layout
+  if (folders.people === undefined) return undefined
+  return { ...homeAt(desk, folders.people, join(root, folders.people), "restricted"), people: true }
 }
 
 /** Whether a home tells the caller which project an entry with this `from` is of. */

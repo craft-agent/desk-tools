@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { writeFile } from "node:fs/promises"
+import { readdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { deskOf, removeTemporaryFolders } from "../core/layout/load.testing"
+import { isBoxName } from "../core/moves/box"
 import { putPerson, ROLODEX } from "../core/people/read.testing"
 import { putCard } from "../core/projects/known.testing"
 import { invoke, type ToolContext, type ToolSpec } from "../core/tool"
@@ -14,6 +15,8 @@ const RECORD_PATH = `${ROLODEX}/${RECORD}.json`
 const NAME = "Jane Quillfeather"
 const HANDLE = "quillcode77"
 const NUMBER = "+1 555 0142"
+
+const BOX_NAMES = /\d{8}T\d{6}[0-9A-Za-z-]*/g
 
 /** Words that stand in the records of people and nowhere else on the desk. */
 const RECORDED = ["quill", "0142", "zanzibar", "gondolier", "wartsby", "brokenwort", "pellucid", ROLODEX]
@@ -79,6 +82,7 @@ const CALLS: Call[] = [
     tool: "desk_trash_restore",
     args: ({ trash }) => ({ items: [{ entry: trash.entries[0].entry, to: RECORD_PATH }] }),
   },
+  { tool: "desk_trash_restore", args: ({ version }) => ({ items: [{ entry: version, to: RECORD_PATH }] }) },
   {
     tool: "desk_trash_restore",
     args: ({ trash }) => ({ items: [{ entry: trash.entries[0].entry, to: trash.entries[0].from }] }),
@@ -119,6 +123,9 @@ async function desk(withPeople: boolean) {
   })
   await putPerson(made.root, "wartsby.json", '{"version": 1, "names": "brokenwort"')
   await putPerson(made.root, "pellucid.txt", "pellucid")
+  // Leaves the version before in the trash of these records.
+  const change = { person: RECORD, add_notes: ["Writes from zanzibar."] }
+  await invoke(specs.get("desk_person_edit")!, change, { cwd: "/", options: { layout_file: made.file } })
   return made
 }
 
@@ -151,15 +158,22 @@ async function said(call: Call, { root, file }: { root: string; file: string }, 
     .replaceAll(root, "<desk>")
     .replaceAll(file, "<layout>")
     .replace(/\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)/g, "<time>")
-    .replace(/\d{8}T\d{6}[0-9A-Za-z-]*/g, "<box>")
+    .replace(BOX_NAMES, "<box>")
     // A pin holds the numbers and times of files, which no two desks share.
     .replace(/[0-9a-f]{64}/g, "<pin>")
   return { args, result, text }
 }
 
+/** The entry of the version in the trash of the records of people, or one of that form where there are none. */
+async function versionIn(root: string, withPeople: boolean): Promise<string> {
+  const trash = `${ROLODEX}/.trash`
+  const names = withPeople ? await readdir(join(root, trash)) : ["20260101T000000-abcdef"]
+  return `${trash}/${names.find(isBoxName)!}`
+}
+
 async function session(withPeople: boolean) {
   const made = await desk(withPeople)
-  const results: Results = {}
+  const results: Results = { version: await versionIn(made.root, withPeople) }
   const answers = []
   for (const call of CALLS) answers.push({ call, ...(await said(call, made, results)) })
   return answers
@@ -168,7 +182,7 @@ async function session(withPeople: boolean) {
 /** The words of a call as an answer can quote them back: in lower case, also as the name a refusal suggests. */
 function quoted(value: unknown): string[] {
   if (typeof value !== "string") return Object.values(value ?? {}).flatMap(quoted)
-  const word = value.toLowerCase()
+  const word = value.replace(BOX_NAMES, "<box>").toLowerCase()
   return [word, word.replaceAll(" ", "-")]
 }
 

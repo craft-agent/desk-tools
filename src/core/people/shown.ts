@@ -1,7 +1,8 @@
 import { z } from "zod"
+import { wherePath } from "../layout/problems"
 import type { Person } from "./folder"
 import { MATCH_KINDS, type Match } from "./match"
-import { shownProjectSchema } from "./projects"
+import { shownProjectSchema, type ToldProject } from "./projects"
 
 export const shownPersonSchema = z.object({
   person: z.string().describe("The name of the record's file without .json, which a call can give as a query."),
@@ -37,13 +38,25 @@ type Shown = {
   contacts: ReadonlySet<string>
   /** How a lookup found the person. A list has none, and leaves out what is noted of each. */
   match?: Match
-  projects: NonNullable<ShownPerson["projects"]>
+  /** The person was looked up or written, and comes with what is noted of them. */
+  noted?: boolean
+  projects: readonly ToldProject[]
 }
 
-export function showPerson({ person, record }: Person, { contacts, match, projects }: Shown): ShownPerson {
+/**
+ * The unknown keys that an answer names: those at the top of the record, and of
+ * the projects only those of entries that it shows, by their place among them.
+ */
+function toldKeys(top: readonly string[], projects: readonly ToldProject[]): string[] {
+  const ofProjects = projects.flatMap(({ otherKeys }, at) => otherKeys.map((key) => wherePath(["projects", at, key])))
+  return [...top, ...ofProjects]
+}
+
+export function showPerson({ person, record }: Person, { contacts, match, noted, projects }: Shown): ShownPerson {
   const { names, self, languages, timeZone, notes, otherKeys } = record
   const held = Object.entries(record.handles).filter(([, handles]) => handles.length > 0)
   const asked = held.filter(([service]) => contacts.has(service))
+  const unknown = toldKeys(otherKeys, projects)
   return {
     person,
     ...(match && { matched_by: match.matchedBy }),
@@ -52,12 +65,12 @@ export function showPerson({ person, record }: Person, { contacts, match, projec
     ...(self && { self: true as const }),
     ...(languages.length > 0 && { languages: [...languages] }),
     ...(timeZone !== undefined && { time_zone: timeZone }),
-    ...(match && notes.length > 0 && { notes: [...notes] }),
-    ...(projects.length > 0 && { projects }),
+    ...((match || noted) && notes.length > 0 && { notes: [...notes] }),
+    ...(projects.length > 0 && { projects: projects.map(({ shown }) => shown) }),
     ...(held.length > 0 && { services: held.map(([service]) => service) }),
     ...(asked.length > 0 && {
       handles: Object.fromEntries(asked.map(([service, handles]) => [service, [...handles]])),
     }),
-    ...(otherKeys.length > 0 && { other_keys: [...otherKeys] }),
+    ...(unknown.length > 0 && { other_keys: unknown }),
   }
 }

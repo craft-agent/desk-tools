@@ -1,12 +1,14 @@
 import { join, posix } from "node:path"
 import { MAX_NAME_BYTES } from "../layout/names"
+import { RECORD_INDENT, sameSet } from "../records/changes"
 import { spokenKey } from "../records/names"
 import { RECORD_VERSION, valueProblems } from "../records/read"
+import { invalid, unholdableError } from "../records/refusals"
 import { recordsHome, type TrashHome } from "../trash/places"
 import { lookOnDesk, requireRecords } from "./on-desk"
 import type { ProjectPlace } from "./place"
 import { recordSchema, type ProjectRecord } from "./record"
-import { brokenRecordError, invalid, unholdableError } from "./refusals"
+import { brokenRecordError } from "./refusals"
 
 const FIELD_KEYS = ["names", "summary", "status", "organization", "links"] as const
 
@@ -36,12 +38,7 @@ function recordText({ names, summary, status, organization, links }: RecordField
     organization,
     links: links?.map(({ url, title }) => ({ url, title })),
   }
-  return `${JSON.stringify(record, null, 2)}\n`
-}
-
-function sameSet(given: readonly string[], held: readonly string[]): boolean {
-  const [one, other] = [new Set(given), new Set(held)]
-  return one.size === other.size && [...one].every((value) => other.has(value))
+  return `${JSON.stringify(record, null, RECORD_INDENT)}\n`
 }
 
 const linkKey = ({ url, title }: ProjectRecord["links"][number]) => JSON.stringify([url, title ?? null])
