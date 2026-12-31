@@ -1485,10 +1485,17 @@ What holds for the repositories of a project:
 - **No tool makes a clone.** The answer says where one lies, and what none was found
   of. Which of them are needed on a machine is for the person.
 - **Links to the clones are kept only where the layout names a folder for them**
-  (`clone_links`). Each project then has one link there for each of its repositories
-  that has a clone, by the name of the repository. Whoever stands in the project's
-  folder finds the code, and nobody makes a link by hand: a folder of those is soon
-  wrong, with links to clones that have gone and none to new ones.
+  (`clone_links`). Each project then has one link there for each clone of its
+  repositories, by the name of the repository. Whoever stands in the project's folder
+  finds the code, and nobody makes a link by hand: a folder of those is soon wrong,
+  with links to clones that have gone and none to new ones.
+- **A second clone of one repository has a link too, by the name of its own folder.** A
+  copy of a template that still has the template's remote is such a clone, and people
+  call it by its folder. The clone whose folder has the repository's name gets the
+  link by it, whichever was found first.
+- **No run takes away the last link to a clone of the project's.** Where there is no
+  name for one, since two lie in folders of one name, the link that somebody gave it
+  stays under whatever name it has.
 - **The links are derived, and nothing else is recorded of them.** What leads to a
   clone, or led to one that is gone, is made, taken away and replaced as the record
   and the clones ask for, whoever made it. A link holds nothing and is given again by
