@@ -4,9 +4,15 @@ import { orderLinks } from "../core/links/order"
 import { INIT_COMMAND } from "../entry/person-command"
 import { handleCommandError, shownError } from "./command-args"
 import { EXIT_FAILED, EXIT_OK, type CommandIo } from "./command-io"
-import { asText } from "./lines"
-import { parseLinksCommand, type LinksCommand } from "./links-args"
+import { asText, datedText } from "./lines"
+import { parseLinksCommand, QUIET_FLAG, type LinksCommand } from "./links-args"
 import { linkLines } from "./links-lines"
+
+/** What `--quiet` writes is for a log, which has no times, so each text says when. */
+function forLog(io: CommandIo): CommandIo {
+  const dated = (text: string) => datedText(text, io.now?.() ?? new Date())
+  return { ...io, stdout: (text) => io.stdout(dated(text)), stderr: (text) => io.stderr(dated(text)) }
+}
 
 async function orderDesk({ args, quiet, options }: LinksCommand, io: CommandIo): Promise<number> {
   const { signal } = io
@@ -23,7 +29,9 @@ async function orderDesk({ args, quiet, options }: LinksCommand, io: CommandIo):
  * is derived. Resolves to the exit code: 0 when all was done and after
  * `--check`; 1 when something failed; 2 for a mistake in the command line.
  */
-export async function runLinksCommand(argv: string[], io: CommandIo): Promise<number> {
+export async function runLinksCommand(argv: string[], given: CommandIo): Promise<number> {
+  // Told by the words as given, so that a command line that cannot be read says when as well.
+  const io = argv.includes(QUIET_FLAG) ? forLog(given) : given
   let command: LinksCommand
   try {
     command = parseLinksCommand(argv, io)

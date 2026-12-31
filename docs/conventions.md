@@ -1522,8 +1522,14 @@ What holds for the repositories of a project:
 - **The tools that change a record put the links in order with it**, in that project and
   in those that the change takes a repository from or gives one to, and in no other: an
   answer that spoke of all the rest would hide what the change has done. A tool of its
-  own does it when a clone has come or gone, and a command does it for a timer. The
+  own does it when a clone has come or gone, and a command does it for all else. The
   command asks nobody: it can lose no file, and it says nothing that the desk does not.
+- **A person can have that command run by itself**, at logon and every ten minutes, by
+  a service that the package registers with the platform's own scheduler. Each run ends
+  at once, so nothing stays in memory and nothing has to be kept alive. What the person
+  gives when they install it is what every run gets, since a scheduler hands over no
+  settings of theirs. No tool installs it: an agent does not decide what runs on a
+  machine from then on.
 - **That a closed project names a repository too is told by nothing.** A visible
   one that names its owner has it then, as though the other were not there. A
   person who minds leaves it out of the visible one.

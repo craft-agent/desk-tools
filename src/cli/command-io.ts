@@ -1,5 +1,6 @@
 import { createInterface } from "node:readline/promises"
 import { isAbortError } from "../core"
+import type { ServiceHost } from "../core/service/service"
 import type { EntryProfile } from "../entry/profile"
 
 /** The exit codes of a command: it did its work, the work failed, or the command line was wrong. */
@@ -21,10 +22,19 @@ export type CommandIo = {
   ownDir?: string
   /** Stops a running command when it aborts. */
   signal?: AbortSignal
+  /** The time it is; defaults to the system's clock. */
+  now?(): Date
   /** Whether a person sits at a terminal: standard input, output and error all are one. Defaults to the process's own. */
   isTerminal?: boolean
   /** Asks the person one question and reads the answer; `undefined` when there is none. Defaults to `defaultReadLine`. */
   readLine?(prompt: string): Promise<string | undefined>
+  /**
+   * The node binary and the CLI script to put in the service, and the version of that binary;
+   * default `process.execPath`, the realpath of `process.argv[1]` and `process.versions.node`.
+   */
+  self?: { program: string; script: string; version?: string }
+  /** Injectable service host for managing system services; defaults to the operating system host. */
+  serviceHost?: ServiceHost
 }
 
 /** Whether a person sits at a terminal, as `io` says, else as the process's standard streams do. */
