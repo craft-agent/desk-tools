@@ -72,9 +72,11 @@ line break or another control character, or has a space at either end.
 Any other key stays as you wrote it. No tool reads anything into it, and the tool
 that shows a record names it, so that a misspelt one is seen.
 
-Write what helps to answer the person, and nothing that you would not want an
-agent to know. A note is handed over as it stands: name no project in it that is
-closed to some of your agents, and keep no password there.
+Write what helps to answer the person, such as who they are to you or the tone they
+like, and nothing that you would not want an agent to know. A note is handed over as
+it stands: name no project in it that is closed to some of your agents, and keep no
+password there. Name nobody else in it either, who would still stand there once their
+own record has gone.
 
 ## Finding a person
 
@@ -135,9 +137,21 @@ the trash do not know of them. You empty it with
 [the command](tools.md#emptying-the-trash) for all the others, which says how many
 records there are and of nobody whose they are.
 
-When you clear a project away, or give its folder another name, the records of the
-people who worked on it stay as they are. Whoever looks one of them up is told that
-the project is gone. Put the old name among the names of
+Where somebody has asked you to forget them, let the record go and run that command
+for it alone:
+
+```sh
+npx -y -p @craftsamo/desk-tools@<version> desk-tools-cli trash empty --person jane-doe --clearance restricted
+```
+
+It deletes the versions of this record and nothing else. An agent that lets the
+record go gives you the command, and tells you which other records have a handle of
+the person or name them in a note. Once that is taken out there, the version before
+the change still has it, and goes by the same command with the name of that record.
+
+When a project is over, when you clear it away or give its folder another name, the
+records of the people who worked on it stay as they are. Whoever looks one of them up
+is told that the project is over or gone. Put the old name among the names of
 [the project's record](records.md#names), and it is found again.
 
 What a project that is closed to an agent has to do with a person is told to that

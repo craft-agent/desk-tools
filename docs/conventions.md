@@ -1533,7 +1533,10 @@ What holds for the records of people:
 - **A record holds what it takes to answer a person well**: names, handles, the
   languages to write in, a time zone, notes, and the projects with the part the
   person has in each. There is no field for a nationality, a residence or an age.
-  No message needs them, and a field asks to be filled in.
+  No message needs them, and a field asks to be filled in. Nor is there one for a
+  permission, such as to merge: the service that grants it knows, and a second place
+  would come to disagree. What nobody has confirmed stays out, as in the record of a
+  project.
 - **An answer is short.** It says on which services a person has a handle. The
   handles, numbers and addresses themselves come only for the services that the
   call names, and notes only of somebody who is looked up. What an agent is not
@@ -1551,7 +1554,9 @@ What holds for the records of people:
 - **A project that the caller may not see is left out of a person's answer**, and
   its area is named as in any other. That a project is gone is said only where
   nothing in its area is closed to the caller, who could not tell it from a hidden
-  one otherwise.
+  one otherwise. The others come with the name that people use for them, as their
+  records give it, and one that is over is marked: whoever asks what somebody works on
+  means what is going on.
 - **The owner of the desk can have a record** that says so with `self`. An agent
   then tells their messages from those of others.
 - **No other tool says a word of these records**, not even that the layout names a
@@ -1568,6 +1573,11 @@ What holds for the records of people:
   it.** A list there would name people to a caller that has no `people`. The
   tools for people discard, list and bring back. The command that empties the
   trashes takes this one along and tells how many records it holds, and of nobody.
+- **One person can be forgotten without the rest of the trash.** Whoever asks for it
+  has a right to it, and nobody should have to give up every other way back for that.
+  The command takes the versions of one record alone. The tool that lets a record go
+  names that command, and the other records in which the person still stands: by a
+  handle, or by a name in a note.
 - **No change of a project changes the record of a person.** One that is gone
   stays there, and a lookup says so. A folder that a person has renamed is found by
   the old name as soon as the project's record has it, and the people who work on it
