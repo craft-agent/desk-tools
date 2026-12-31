@@ -19,6 +19,7 @@ import { handleCommandError, printCommandError, shownError, usageError } from ".
 import { EXIT_FAILED, EXIT_OK, askLine, atTerminal, type CommandIo } from "./command-io"
 import { gatherAnswers } from "./init-answers"
 import { AREA_FLAG, ROOT_FLAG, YES_FLAG, parseInitCommand, type InitCommand } from "./init-args"
+import { asText, counted, listed, pathLines } from "./lines"
 
 const AGREEING_ANSWERS: readonly string[] = ["y", "yes"]
 
@@ -29,19 +30,6 @@ const MADE_BEFORE = "Made before that:"
 
 /** A layout whose folders may be made, with what there is to make. */
 type ExistingDesk = { ready: boolean; plan: FolderPlan }
-
-function asText(lines: readonly string[]): string {
-  return lines.map((line) => `${line}\n`).join("")
-}
-
-function pathLines(paths: readonly string[]): string[] {
-  return paths.map((path) => `  ${visible(path)}`)
-}
-
-/** A heading with its paths, or nothing when there is no path. */
-function listed(heading: string, paths: readonly string[]): string[] {
-  return paths.length === 0 ? [] : [heading, ...pathLines(paths)]
-}
 
 function blockedLines(plan: FolderPlan): string[] {
   return listed("Taken by something that is no folder of its own:", plan.blocked)
@@ -207,7 +195,7 @@ async function completeDesk(command: InitCommand, { ready, plan }: ExistingDesk,
 
   const made: string[] = []
   await listingMade(io, made, () => makeFolders(plan, (path) => made.push(path), io.signal))
-  io.stdout(asText([`Made ${made.length} ${made.length === 1 ? "folder" : "folders"}.`, ...pathLines(made)]))
+  io.stdout(asText([`Made ${counted(made.length, "folder")}.`, ...pathLines(made)]))
   if (ready) return EXIT_OK
   return (await reloaded(command.file, io)) ? EXIT_OK : EXIT_FAILED
 }
