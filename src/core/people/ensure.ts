@@ -5,7 +5,7 @@ import { ANY_TARGET } from "../targets"
 import { defineTool, type ToolSpec } from "../tool"
 import { requireApproved } from "../writes/prompt"
 import { brokenBeside, peopleSchema } from "./answer"
-import { anotherPersonArgument, givenHandlesSchema, givenProjectSchema } from "./arguments"
+import { anotherPersonArgument, givenHandlesSchema, givenProjectSchema, NOTES_DESCRIPTION } from "./arguments"
 import { ensurePlan } from "./ensure-plan"
 import { shownPersonSchema } from "./shown"
 
@@ -26,7 +26,9 @@ const inputSchema = z.strictObject({
     ),
   names: z
     .array(z.string())
-    .describe("What the person is called, first the name to use in a text, then short ones and other spellings."),
+    .describe(
+      "What the person is called, first the name to use in a text, then short ones that your person uses and other spellings.",
+    ),
   handles: givenHandlesSchema
     .optional()
     .describe(
@@ -37,12 +39,7 @@ const inputSchema = z.strictObject({
     .optional()
     .describe("The languages to write to the person in, the preferred one first, such as ja or pt-BR."),
   time_zone: z.string().optional().describe("Such as Asia/Tokyo."),
-  notes: z
-    .array(z.string())
-    .optional()
-    .describe(
-      "What helps to answer the person, each a sentence. No password, and no project that some of your agents may not know of.",
-    ),
+  notes: z.array(z.string()).optional().describe(NOTES_DESCRIPTION),
   projects: z
     .array(givenProjectSchema)
     .optional()

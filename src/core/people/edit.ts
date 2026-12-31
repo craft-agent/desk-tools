@@ -6,7 +6,7 @@ import { ANY_TARGET } from "../targets"
 import { defineTool, type ToolSpec } from "../tool"
 import { requireApproved } from "../writes/prompt"
 import { brokenBeside, peopleSchema } from "./answer"
-import { anotherPersonArgument, givenHandlesSchema, givenProjectSchema } from "./arguments"
+import { anotherPersonArgument, givenHandlesSchema, givenProjectSchema, NOTES_DESCRIPTION } from "./arguments"
 import { CLEARABLE_FIELDS } from "./edit-checks"
 import { editPlan } from "./edit-plan"
 import { PERSON_FIELDS } from "./edit-record"
@@ -55,12 +55,7 @@ const inputSchema = z.strictObject({
     .string()
     .optional()
     .describe("The time zone that the record has now, where it is replaced or cleared."),
-  add_notes: z
-    .array(z.string())
-    .optional()
-    .describe(
-      "What helps to answer the person, each a sentence. No password, and no project that some of your agents may not know of.",
-    ),
+  add_notes: z.array(z.string()).optional().describe(NOTES_DESCRIPTION),
   remove_notes: z.array(z.string()).optional().describe("Notes that go, word for word, as the record has them."),
   add_projects: z
     .array(givenProjectSchema)
