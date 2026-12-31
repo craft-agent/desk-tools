@@ -34,7 +34,9 @@ tagged `v<version>`; consumers pin a tag or the same npm version.
 
 - **No tool loses a file.** Nothing is overwritten, copied across volumes or
   deleted: a discard is a move into a trash, a replaced file goes there first,
-  and only the command `trash empty`, which a person runs, deletes. Every move
+  and only the command `trash empty`, which a person runs, deletes. The links to
+  clones, which are derived, are the one thing that a tool takes away, and never
+  by a bare `unlink`. Every move
   goes through the one implementation of "Moves" in the conventions, since a
   bare `rename` replaces a file without a word and a bare `unlink` can take a
   newer one.
