@@ -13,7 +13,8 @@ export type Layout = {
   root: string
   /** The absolute path the file's root stands for, which can reach the desk through a link. */
   givenRoot: string
-  folders: { drafts: string; inbox: string; trash: string; records?: string; people?: string }
+  /** `cloneLinks` is a folder in each project; the others are the desk's. */
+  folders: { drafts: string; inbox: string; trash: string; records?: string; people?: string; cloneLinks?: string }
   guide: string
   audiences: CheckedLayout["audiences"]
   areas: readonly LayoutArea[]
@@ -46,7 +47,7 @@ async function judgeContent(
   if (!shaped.success) return { state: "invalid", problems: [...repeated, ...schemaProblems(shaped.error, value)] }
 
   const shape = shaped.data
-  const { drafts, inbox, trash, records, people } = shape
+  const { drafts, inbox, trash, records, people, clone_links } = shape
   const named = {
     drafts: drafts.folder,
     inbox: inbox.folder,
@@ -74,7 +75,7 @@ async function judgeContent(
       file,
       root,
       givenRoot,
-      folders: { ...named, trash: trash.folder },
+      folders: { ...named, trash: trash.folder, ...(clone_links && { cloneLinks: clone_links.folder }) },
       guide: checked.guide,
       audiences: checked.audiences,
       areas: found.areas,

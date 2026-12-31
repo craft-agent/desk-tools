@@ -44,7 +44,8 @@ export async function checkForm(desk: Desk, { dir, form }: Project, signal?: Abo
   const known = new Set<string>()
   const missing: string[] = []
   const noFolder: string[] = []
-  for (const name of [...form.kept, folders.drafts, folders.trash]) {
+  const links = folders.cloneLinks === undefined ? [] : [folders.cloneLinks]
+  for (const name of [...form.kept, folders.drafts, folders.trash, ...links]) {
     const entry = await entryMeant(dir, name, entries)
     if (entry === undefined) {
       if (required.has(nameKey(name))) missing.push(name)

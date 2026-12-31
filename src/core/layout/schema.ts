@@ -45,6 +45,7 @@ export const layoutFileSchema = z.strictObject({
   records: z.strictObject({ folder: z.string() }).optional(),
   people: z.strictObject({ folder: z.string() }).optional(),
   clones: z.array(z.string()).max(MAX_CLONE_PLACES).optional(),
+  clone_links: z.strictObject({ folder: z.string() }).optional(),
   guide: z.string().optional(),
   form: formSchema.optional(),
   areas: z.array(areaSchema),
