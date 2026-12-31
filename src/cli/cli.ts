@@ -24,6 +24,7 @@ import { PROJECT } from "../project"
 import { usageError } from "./command-args"
 import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, type CommandIo } from "./command-io"
 import { runInitCommand } from "./init"
+import { runLinksCommand } from "./links"
 import { runTrashCommand } from "./trash"
 
 export { EXIT_FAILED, EXIT_OK, EXIT_USAGE }
@@ -91,7 +92,7 @@ function parseCommand(argv: string[], io: Pick<CliIo, "specs" | "env" | "profile
   if (name !== "run" && name !== "target") {
     const given = name === undefined ? "No command given" : `Unknown command "${name}"`
     throw usageError(
-      `${given}; use list, run <tool-id> --cwd <dir> [${PIN_FLAG} <hex>], target <tool-id> --cwd <dir> [${LANGUAGE_FLAG} <tag>] [${HARNESS_LANGUAGE_FLAG} <tag>], init [--check] or trash empty [--check].`,
+      `${given}; use list, run <tool-id> --cwd <dir> [${PIN_FLAG} <hex>], target <tool-id> --cwd <dir> [${LANGUAGE_FLAG} <tag>] [${HARNESS_LANGUAGE_FLAG} <tag>], init [--check], trash empty [--check] or links [--check].`,
     )
   }
 
@@ -222,6 +223,7 @@ function errorDetail(error: unknown): string {
 const PERSON_COMMANDS: Partial<Record<string, (argv: string[], io: CliIo) => Promise<number>>> = {
   init: runInitCommand,
   trash: runTrashCommand,
+  links: runLinksCommand,
 }
 
 /**
@@ -261,9 +263,10 @@ const PERSON_COMMANDS: Partial<Record<string, (argv: string[], io: CliIo) => Pro
  * as flags or `<envPrefix>_<OPTION>` variables, and `run` and `target` hand their
  * values to the tool as `options`. Standard output carries only the JSON document; a
  * mistake in the command line is one line on standard error and `EXIT_USAGE`.
- * `init` and `trash empty` are for a person, who makes or checks the desk's
- * layout with the one and deletes what lies in the trashes with the other (see
- * `PERSON_COMMANDS`). Resolves to the exit code.
+ * `init`, `trash empty` and `links` are for a person, who makes or checks the
+ * desk's layout with the first, deletes what lies in the trashes with the
+ * second and puts the links to clones in order with the third, also by a timer
+ * (see `PERSON_COMMANDS`). Resolves to the exit code.
  */
 export async function runCli(argv: string[], io: CliIo): Promise<number> {
   const [name, ...rest] = argv
