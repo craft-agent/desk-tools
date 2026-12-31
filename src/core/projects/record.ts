@@ -112,6 +112,11 @@ export type ProjectRecord = {
 
 export type RecordReading = Reading<ProjectRecord>
 
+/** Whether a record names a repository of the project's own, beside what it leaves out. */
+export function namesRepository({ repositories }: ProjectRecord): boolean {
+  return repositories.some(({ leftOut }) => !leftOut)
+}
+
 function otherKeys(value: unknown): string[] {
   const links = isRecord(value) && Array.isArray(value.links) ? value.links : []
   return [

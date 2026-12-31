@@ -6,17 +6,31 @@ import { folderReached } from "../layout/folders"
 import { realDisk, type Disk } from "../moves/disk"
 import { findKnownProject } from "../projects/find"
 import { brokenRecords, knownProjects, recordOf, unreadPlaces, type KnownProject } from "../projects/known"
+import { namesRepository, type RepositoryEntry } from "../projects/record"
 import { invalid } from "../records/refusals"
+import { fits } from "../repositories/address"
 import { findClones, type Clone } from "../repositories/clones"
 import { inPlaceOrder, linkPlaces } from "./places"
 import { orderFolder, type FolderOutcome } from "./project"
 import { wantedLinks } from "./wanted"
+
+/** What a change of a record has changed of its repositories. */
+export type RecordChange = {
+  /** The path of the project whose record was written. */
+  project: string
+  /** The entries that came or went. */
+  entries: readonly RepositoryEntry[]
+  /** Its record named a repository until now, so its links are not left alone for naming none. */
+  emptied: boolean
+}
 
 export type LinksArgs = {
   /** One project, by any of its names; all of them without it. */
   project?: string
   /** Change nothing and give what would be done. */
   check?: boolean
+  /** Only the projects that this change concerns. */
+  after?: RecordChange
 }
 
 /** What a run did, or would do, in the projects of a desk. */
@@ -39,7 +53,8 @@ export type LinksOrder = {
   above_clearance?: string[]
 }
 
-function linksFolder({ layout }: Desk): string {
+/** The name of the folder of the links, refused where the layout cannot keep any. */
+export function linksFolder({ layout }: Desk): string {
   const { cloneLinks, records } = layout.folders
   if (cloneLinks === undefined) {
     throw new ToolError(
@@ -57,9 +72,26 @@ function linksFolder({ layout }: Desk): string {
   return cloneLinks
 }
 
-/** Whether links are kept for a project: it has a folder, and its record can be read and names a repository. */
-function isLinked(project: KnownProject): boolean {
-  return project.folder !== undefined && (recordOf(project)?.repositories.some(({ leftOut }) => !leftOut) ?? false)
+/**
+ * Whether a change of a record concerns a project: it is that of the record, or
+ * has an entry that lies above or below one that came or went, or is the same.
+ * Nobody else can have won or lost a repository by the change.
+ */
+function isConcerned(project: KnownProject, { project: changed, entries }: RecordChange): boolean {
+  const own = recordOf(project)?.repositories ?? []
+  const meet = (held: RepositoryEntry, entry: RepositoryEntry) =>
+    fits(held.address, entry.address) || fits(entry.address, held.address)
+  return project.path === changed || own.some((held) => entries.some((entry) => meet(held, entry)))
+}
+
+/**
+ * Whether links are kept for a project: it has a folder, and its record can be
+ * read and names a repository, or is that of the one that has `emptied` it.
+ */
+function isLinked(project: KnownProject, emptied: string | undefined): boolean {
+  const record = recordOf(project)
+  if (project.folder === undefined || record === undefined) return false
+  return namesRepository(record) || project.path === emptied
 }
 
 async function idsOf(clones: readonly Clone[]): Promise<Map<string, string>> {
@@ -81,7 +113,7 @@ const hasNews = ({ made, replaced, taken_away, taken, elsewhere, unnamed, failed
  */
 export async function orderLinks(
   desk: Desk,
-  { project, check = false }: LinksArgs = {},
+  { project, check = false, after }: LinksArgs = {},
   { signal, disk = realDisk }: { signal?: AbortSignal; disk?: Disk } = {},
 ): Promise<LinksOrder> {
   const folder = linksFolder(desk)
@@ -93,7 +125,9 @@ export async function orderLinks(
   const clones = inPlaceOrder(found.clones, places)
   const ids = await idsOf(clones)
   const result: LinksOrder = { folder, projects: [], in_order: 0, in_order_projects: 0 }
-  const linked = asked.filter(isLinked)
+  const concerned = after === undefined ? asked : asked.filter((own) => isConcerned(own, after))
+  const emptied = after?.emptied ? after.project : undefined
+  const linked = concerned.filter((own) => isLinked(own, emptied))
   // What others of an audience above the clearance have is not known, though `open_places` lets the caller in.
   const above = linked.filter(({ audience }) => !desk.sight.within(audience))
   const unseen = found.incomplete || found.unread.length > 0

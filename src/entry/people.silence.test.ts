@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { readdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { deskOf, removeTemporaryFolders } from "../core/layout/load.testing"
+import { deskOf, removeTemporaryFolders, temporaryFolder } from "../core/layout/load.testing"
 import { isBoxName } from "../core/moves/box"
 import { putPerson, ROLODEX } from "../core/people/read.testing"
 import { putCard } from "../core/projects/known.testing"
@@ -43,6 +43,9 @@ const CALLS: Call[] = [
   { tool: "desk_project_ensure", args: { area: ROLODEX, name: RECORD } },
   { tool: "desk_project_edit", args: { project: "Acme", add_names: [RECORD] }, as: "edited" },
   { tool: "desk_project_edit", args: { project: RECORD_PATH, status: "ended" } },
+  { tool: "desk_project_link", args: {}, as: "linked" },
+  { tool: "desk_project_link", args: { project: NAME } },
+  { tool: "desk_project_link", args: { project: RECORD_PATH } },
   { tool: "desk_draft_ensure", args: { name: "notes", project: "Acme" }, as: "opened" },
   { tool: "desk_draft_ensure", args: { name: "notes", project: HANDLE } },
   { tool: "desk_draft_ensure", args: { name: NAME, no_project: true } },
@@ -103,6 +106,8 @@ async function desk(withPeople: boolean) {
   const changes = {
     form: { kept: ["docs"] },
     records: { folder: "cards" },
+    clones: [await temporaryFolder()],
+    clone_links: { folder: "repos" },
     ...(withPeople && { people: { folder: ROLODEX } }),
   }
   const made = await deskOf(areas, folders, changes)

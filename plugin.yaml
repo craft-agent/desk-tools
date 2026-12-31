@@ -20,6 +20,7 @@ provides_tools:
   - desk_person_restore
   - desk_project_edit
   - desk_project_ensure
+  - desk_project_link
   - desk_project_read
   - desk_trash_add
   - desk_trash_read
