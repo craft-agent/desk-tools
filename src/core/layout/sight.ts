@@ -13,6 +13,8 @@ export type Sight = {
   inbox: boolean
   /** Whether the clearance takes in what is restricted, which `open_places` does not change. */
   restricted: boolean
+  /** Whether the clearance takes an audience in, and with it every place of that audience and of each wider one. */
+  within(audience: Audience): boolean
   /** The area as a whole: its own audience is within the clearance, or the area is open. */
   area(area: LayoutArea): boolean
   /** Within the clearance, or the area or the project is open; a project without a folder has no `id`. */
@@ -81,6 +83,7 @@ export async function readSight(options: ToolOptions | undefined, layout: Layout
     drafts: opened.drafts || sees(layout.audiences.drafts),
     inbox: opened.inbox || sees(layout.audiences.inbox),
     restricted: sees("restricted"),
+    within: sees,
     area: (area) => opened.areas.has(area.name) || sees(area.audience),
     project: (area, id, audience) =>
       sees(audience) || opened.areas.has(area.name) || (id !== undefined && opened.projects.has(id)),

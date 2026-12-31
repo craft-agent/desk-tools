@@ -50,6 +50,11 @@ export function brokenRecords(projects: readonly KnownProject[]): string[] {
   return projects.flatMap(({ record }) => (record?.reading.state === "broken" ? [record.file] : []))
 }
 
+/** The areas that cannot be listed and the folders of records that cannot be read. */
+export function unreadPlaces({ areas, unread }: Pick<KnownProjects, "areas" | "unread">): string[] {
+  return [...areas.filter(({ unreadable }) => unreadable).map(({ area }) => area.name), ...unread]
+}
+
 export function sortedByPath(projects: readonly KnownProject[]): KnownProject[] {
   return [...projects].sort((a, b) => compareNames(a.path, b.path))
 }
